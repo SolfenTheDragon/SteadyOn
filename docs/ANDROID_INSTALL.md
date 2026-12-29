@@ -68,5 +68,8 @@ adb -s WATCH_IP:PORT install -r wearApp\build\outputs\apk\release\wearApp-releas
 
 ## 5. Check
 
+To see check-in alerts on the watch, the watch's own phone app (such as Pixel Watch) needs notification access. If alerts
+show only on the phone, turn it on in the phone's Settings under Notifications > Device & app notifications.
+
 Follow [SYNC_CHECKLIST.md](SYNC_CHECKLIST.md). If the devices don't connect, the two apps were probably signed with
 different keys, for example one debug and one release build.
