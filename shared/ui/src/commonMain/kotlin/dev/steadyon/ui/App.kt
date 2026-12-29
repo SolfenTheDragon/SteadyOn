@@ -47,7 +47,9 @@ fun App(model: AppModel, openCraving: Int = 0) {
             // Shown for an instant while the database opens.
             habit == null -> Stack(Modifier.fillMaxSize())
             habit.value == null -> Onboarding(model)
-            else -> Main(model, habit.value, settings[Settings.LESS_MOTION] == "true", openCraving)
+            else -> CompositionLocalProvider(LocalVaping provides habit.value.vaping) {
+                Main(model, habit.value, settings[Settings.LESS_MOTION] == "true", openCraving)
+            }
         }
     }
 }
@@ -88,7 +90,7 @@ private fun Main(model: AppModel, habit: Habit, lessMotion: Boolean, openCraving
             }
             composable(Routes.SLIP) { Slip(model, habit, slip, open, home) }
             composable(Routes.SETTINGS) { SettingsPage(model, habit, open) { nav.popBackStack() } }
-            composable(Routes.HELP) { HelpPage(model) { nav.popBackStack() } }
+            composable(Routes.HELP) { HelpPage(model, habit) { nav.popBackStack() } }
             composable(Routes.EXPORT) { ExportPage(model) { nav.popBackStack() } }
             composable(Routes.IMPORT) { ImportPage(model) { nav.popBackStack() } }
             composable(Routes.PRIVACY) { PrivacyPage { nav.popBackStack() } }

@@ -1,6 +1,7 @@
 package dev.steadyon.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import dev.steadyon.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -17,6 +18,10 @@ object SmokingPack {
     const val CDC_URL = "https://www.cdc.gov/tobacco/campaign/tips/quit-smoking/index.html"
     const val SMOKEFREE_URL = "https://smokefree.gov"
 
+    /** Average US price of a pack with all taxes, and of a disposable vape. Sources and dates are in docs/CONTENT_SOURCES.md. */
+    const val PACK_PRICE_USD = "10.15"
+    const val VAPE_PRICE_USD = "14.07"
+
     /** Stored IDs never change. Only the wording may. */
     val triggers: Map<String, StringResource> = linkedMapOf(
         "coffee" to Res.string.trigger_coffee,
@@ -29,6 +34,13 @@ object SmokingPack {
         "waking" to Res.string.trigger_waking,
     )
 }
+
+/** Whether the person vapes rather than smokes. Only the wording and the cost questions differ. */
+val LocalVaping = staticCompositionLocalOf { false }
+
+@Composable
+fun words(smoking: StringResource, vaping: StringResource, vararg values: Any): String =
+    stringResource(if (LocalVaping.current) vaping else smoking, *values)
 
 /** An unknown ID is the person's own words, or comes from a newer version. */
 @Composable

@@ -29,6 +29,9 @@ object Settings {
     const val LARGER_TEXT = "larger_text"
     const val LESS_MOTION = "less_motion"
     const val COMMON_TRIGGERS = "common_triggers"
+    /** What was typed, because the habit itself stores only the cost of one unit. */
+    const val PRICE = "price"
+    const val PRICE_COVERS = "price_covers"
     const val EXPORT_REMINDER_FROM = "export_reminder_from"
 }
 
@@ -37,16 +40,11 @@ data class Loaded<T>(val value: T)
 
 data class OnboardingAnswers(
     val goal: Goal = Goal.Stop,
-    val perDay: Double? = null,
-    val packPrice: Double? = null,
-    val packSize: Double? = null,
+    val amounts: Amounts = Amounts(),
     val triggers: Set<String> = emptySet(),
     val reason: String = "",
     val quitDate: LocalDate? = null,
 )
-
-fun costPerUnitMicros(packPrice: Double?, packSize: Double?): Long? =
-    if (packPrice == null || packSize == null || packSize <= 0) null else (packPrice / packSize * 1_000_000).toLong()
 
 /**
  * Behind every screen. Changes run in [scope], which outlives the screens, so a tap is saved even if the person
@@ -86,15 +84,31 @@ class AppModel(val repository: Repository, val device: DeviceContext, val platfo
         saveSetting(Settings.EXPORT_REMINDER_FROM, device.now().toEpochMilliseconds().toString())
     }
 
-    fun finishOnboarding(answers: OnboardingAnswers, name: String, unit: String) = change {
+    fun finishOnboarding(answers: OnboardingAnswers, name: String) = change {
         val habit = Habit(
-            device.newId(), name, "smoking", answers.goal, unit, answers.perDay,
-            costPerUnitMicros(answers.packPrice, answers.packSize), "USD", answers.quitDate, SmokingPack.ID,
+            device.newId(), name, "smoking", answers.goal, answers.amounts.unit, answers.amounts.baseline,
+            answers.amounts.costPerUnit, answers.amounts.currency, answers.quitDate, SmokingPack.ID,
         )
+        saveAmountTexts(answers.amounts)
         saveSetting(Settings.COMMON_TRIGGERS, answers.triggers.joinToString(","))
         saveSetting(Settings.EXPORT_REMINDER_FROM, device.now().toEpochMilliseconds().toString())
         saveHabit(habit)
         if (answers.reason.isNotBlank()) saveReason(ReasonRow(device.newId(), habit.id, answers.reason.trim(), 0))
+    }
+
+    private suspend fun Repository.saveAmountTexts(amounts: Amounts) {
+        saveSetting(Settings.PRICE, amounts.price)
+        saveSetting(Settings.PRICE_COVERS, amounts.covers)
+    }
+
+    fun saveGoal(habit: Habit, goal: Goal, amounts: Amounts) = change {
+        saveAmountTexts(amounts)
+        saveHabit(
+            habit.copy(
+                goal = goal, unit = amounts.unit, baselineUnitsPerDay = amounts.baseline, costPerUnitMicros = amounts.costPerUnit,
+                currency = amounts.currency,
+            ),
+        )
     }
 
     fun savePlan(existing: PlanRow?, habitId: String, trigger: String, response: String, position: Int) = change {

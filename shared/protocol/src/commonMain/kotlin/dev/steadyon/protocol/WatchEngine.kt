@@ -68,6 +68,7 @@ data class WatchView(
     val cravingsPassed: Int,
     val planPrompt: String?,
     val waitingToSync: Boolean,
+    val vaping: Boolean = false,
 )
 
 fun WatchState.view(today: LocalDate): WatchView {
@@ -82,7 +83,7 @@ fun WatchState.view(today: LocalDate): WatchView {
         val used = habit.useDaysBefore + dates.filter { it >= quitDate && it < today }.distinct().size
         maxOf(0, quitDate.daysUntil(today) - used)
     }
-    return WatchView(true, habit.goal, days, habit.cravingsPassed + pendingPassed(pending), habit.planPrompt, waiting)
+    return WatchView(true, habit.goal, days, habit.cravingsPassed + pendingPassed(pending), habit.planPrompt, waiting, habit.vaping)
 }
 
 /** The craving itself may already be on the phone while its outcome is still waiting here. */

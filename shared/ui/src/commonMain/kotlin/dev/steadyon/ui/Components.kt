@@ -219,11 +219,11 @@ fun TriggerChoices(selected: Set<String>, onToggle: (String) -> Unit) =
     }
 
 @Composable
-fun NumberField(text: String, label: String, onChange: (String) -> Unit) {
+fun NumberField(text: String, label: String, note: String? = null, onChange: (String) -> Unit) {
     val wrong = text.isNotBlank() && parseAmount(text) == null
     OutlinedTextField(
         text, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, isError = wrong, singleLine = true,
-        supportingText = if (wrong) ({ Text(stringResource(Res.string.number_error)) }) else null,
+        supportingText = (if (wrong) stringResource(Res.string.number_error) else note)?.let { { Text(it) } },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
     )
 }

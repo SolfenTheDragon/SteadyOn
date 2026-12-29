@@ -2,12 +2,13 @@
     <string name="app_name">SteadyOn</string>
     <string name="open_phone_app">Open SteadyOn on your phone to set it up.</string>
     <string name="days_stop">Smoke-free days</string>
+    <string name="days_stop_vape">Vape-free days</string>
     <string name="days_cut_down">Days without smoking</string>
+    <string name="days_cut_down_vape">Days without vaping</string>
     <string name="practice">Practice period</string>
     <string name="cravings_passed">Cravings passed: %1$d</string>
     <string name="craving">Craving</string>
     <string name="slipped">Slipped</string>
-    <string name="smoked_one">I smoked</string>
     <string name="medication">Used medication</string>
     <string name="medication_logged">Medication logged</string>
     <string name="let_it_pass">Let it pass</string>
@@ -17,6 +18,7 @@
     <string name="it_passed">It passed</string>
     <string name="still_here">Still here</string>
     <string name="i_smoked">I smoked</string>
+    <string name="i_vaped">I vaped</string>
     <string name="slip_logged">Logged. Everything you have built up is still here.</string>
     <string name="undo">Undo</string>
     <string name="waiting_to_sync">Waiting to sync</string>

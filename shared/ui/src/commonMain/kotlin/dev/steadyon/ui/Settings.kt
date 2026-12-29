@@ -31,7 +31,7 @@ fun SettingsPage(model: AppModel, habit: Habit, open: (String) -> Unit, onBack: 
     Page(stringResource(Res.string.settings), onBack) {
         Group(stringResource(Res.string.settings_quit_title)) {
             ListRow(
-                stringResource(Res.string.settings_goal), stringResource(if (habit.goal == Goal.Stop) Res.string.goal_stop else Res.string.goal_cut_down),
+                stringResource(Res.string.settings_goal), if (habit.goal == Goal.Stop) words(Res.string.goal_stop, Res.string.goal_stop_vape) else stringResource(Res.string.goal_cut_down),
             ) { editingGoal = true }
             ListRow(
                 stringResource(Res.string.settings_date), habit.quitDate?.let(::formatDate) ?: stringResource(Res.string.settings_no_date),
@@ -54,7 +54,7 @@ fun SettingsPage(model: AppModel, habit: Habit, open: (String) -> Unit, onBack: 
             DeleteAll(model)
         }
     }
-    if (editingGoal) GoalDialog(model, habit) { editingGoal = false }
+    if (editingGoal) GoalDialog(model, habit, settings) { editingGoal = false }
     if (editingDate) {
         var chosen by rememberSaveable { mutableStateOf(habit.quitDate?.toString()) }
         FormDialog(
@@ -65,25 +65,14 @@ fun SettingsPage(model: AppModel, habit: Habit, open: (String) -> Unit, onBack: 
 }
 
 @Composable
-private fun GoalDialog(model: AppModel, habit: Habit, onDismiss: () -> Unit) {
+private fun GoalDialog(model: AppModel, habit: Habit, settings: Map<String, String>, onDismiss: () -> Unit) {
     var goal by rememberSaveable { mutableStateOf(habit.goal) }
-    var perDay by rememberSaveable { mutableStateOf(habit.baselineUnitsPerDay?.let(::formatAmount).orEmpty()) }
-    // Shown as the price of a 20-pack, because only the cost of one cigarette is stored.
-    val oldPrice = habit.costPerUnitMicros?.let { formatMoney(it * 20, "USD").drop(1) }.orEmpty()
-    var price by rememberSaveable { mutableStateOf(oldPrice) }
-    var size by rememberSaveable { mutableStateOf("20") }
-    val fine = listOf(perDay, price, size).all { it.isBlank() || parseAmount(it) != null }
-    FormDialog(
-        stringResource(Res.string.settings_goal), fine, onDismiss,
-        onSave = {
-            val cost = if (price == oldPrice && size == "20") habit.costPerUnitMicros else costPerUnitMicros(parseAmount(price), parseAmount(size))
-            model.change { saveHabit(habit.copy(goal = goal, baselineUnitsPerDay = parseAmount(perDay), costPerUnitMicros = cost)) }
-        },
-        onDelete = null,
-    ) {
-        OptionRow(stringResource(Res.string.goal_stop), null, goal == Goal.Stop) { goal = Goal.Stop }
+    var amounts by rememberSaveable(stateSaver = Amounts.Saver) { mutableStateOf(Amounts.of(habit, settings)) }
+    FormDialog(stringResource(Res.string.settings_goal), amounts.valid, onDismiss, onSave = { model.saveGoal(habit, goal, amounts) }, onDelete = null) {
+        ProductChoices(amounts.vaping) { amounts = amounts.withVaping(it) }
+        OptionRow(stringResource(if (amounts.vaping) Res.string.goal_stop_vape else Res.string.goal_stop), null, goal == Goal.Stop) { goal = Goal.Stop }
         OptionRow(stringResource(Res.string.goal_cut_down), null, goal == Goal.CutDown) { goal = Goal.CutDown }
-        AmountFields(perDay, { perDay = it }, price, { price = it }, size, { size = it })
+        AmountFields(amounts) { amounts = it }
     }
 }
 
@@ -216,9 +205,10 @@ private fun Result(text: String) = Text(text, Modifier.semantics { liveRegion = 
 fun PrivacyPage(onBack: () -> Unit) = Page(stringResource(Res.string.privacy_title), onBack) { Text(stringResource(Res.string.privacy_body)) }
 
 @Composable
-fun HelpPage(model: AppModel, onBack: () -> Unit) = Page(stringResource(Res.string.help_title), onBack) {
+fun HelpPage(model: AppModel, habit: Habit, onBack: () -> Unit) = Page(stringResource(Res.string.help_title), onBack) {
     val platform = model.platform
     val message = stringResource(Res.string.help_message_text)
+    if (habit.currency != "USD") Text(stringResource(Res.string.help_outside_us), style = MaterialTheme.typography.titleMedium)
     Panel {
         Text(stringResource(Res.string.help_quitline_note))
         BigButton(stringResource(Res.string.help_call_quitline)) { platform.dial(SmokingPack.QUITLINE) }

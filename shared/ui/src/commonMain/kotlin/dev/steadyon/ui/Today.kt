@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import dev.steadyon.domain.DayMark
+import dev.steadyon.domain.formatMoneyShort
 import dev.steadyon.domain.lastWeek
 import kotlinx.datetime.LocalDate
 import androidx.compose.ui.platform.LocalDensity
@@ -62,7 +63,7 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
             }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 val started = stats?.days != null && habit.goal == Goal.Stop
-                QuietButton(stringResource(if (started) Res.string.i_slipped else Res.string.i_smoked_one), Modifier.weight(1f), onSlip)
+                QuietButton(if (started) stringResource(Res.string.i_slipped) else words(Res.string.i_smoked, Res.string.i_vaped), Modifier.weight(1f), onSlip)
                 QuietButton(stringResource(Res.string.used_medication), Modifier.weight(1f)) {
                     model.change {
                         val logged = logNow(EventKind.Medication) ?: return@change
@@ -125,16 +126,16 @@ private fun Hero(habit: Habit, stats: Stats, week: List<Pair<LocalDate, DayMark>
     }
     // Read out as one item: "Smoke-free days, 12".
     Column(Modifier.semantics(mergeDescendants = true) {}) {
-        Text(stringResource(if (habit.goal == Goal.Stop) Res.string.days_stop else Res.string.days_cut_down), style = MaterialTheme.typography.titleMedium)
+        Text(if (habit.goal == Goal.Stop) words(Res.string.days_stop, Res.string.days_stop_vape) else words(Res.string.days_cut_down, Res.string.days_cut_down_vape), style = MaterialTheme.typography.titleMedium)
         Text(days.withoutUse.toString(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.displayLarge)
         if (days.withoutUse < days.completed) Label(stringResource(Res.string.days_of, days.completed))
     }
     Week(week)
     stats.cutDown?.let { progress ->
-        Text(stringResource(Res.string.cut_down_today, formatAmount(progress.usedToday)))
+        Text(words(Res.string.cut_down_today, Res.string.cut_down_today_vape, formatAmount(progress.usedToday)))
         val usual = progress.usual
         Label(
-            if (usual == null) stringResource(Res.string.cut_down_total_only, formatAmount(progress.used))
+            if (usual == null) words(Res.string.cut_down_total_only, Res.string.cut_down_total_only_vape, formatAmount(progress.used))
             else stringResource(Res.string.cut_down_total, formatAmount(progress.used), formatAmount(usual)),
         )
     }
@@ -144,7 +145,7 @@ private fun Hero(habit: Habit, stats: Stats, week: List<Pair<LocalDate, DayMark>
 /** The last seven days, so one slip is seen beside the other days. Marks differ in shape, not only in color. */
 @Composable
 private fun Week(week: List<Pair<LocalDate, DayMark>>) {
-    val readOut = stringResource(Res.string.week_read_out, week.count { it.second == DayMark.WithoutUse })
+    val readOut = words(Res.string.week_read_out, Res.string.week_read_out_vape, week.count { it.second == DayMark.WithoutUse })
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = readOut }, Arrangement.SpaceBetween) {
         week.forEach { (date, mark) ->
@@ -212,7 +213,7 @@ private fun HowCounted() {
         { open = false },
         confirmButton = { TextButton({ open = false }) { Text(stringResource(Res.string.done)) } },
         title = { Text(stringResource(Res.string.counts_title)) },
-        text = { Text(stringResource(Res.string.counts_body), Modifier.verticalScroll(rememberScrollState())) },
+        text = { Text(words(Res.string.counts_body, Res.string.counts_body_vape), Modifier.verticalScroll(rememberScrollState())) },
     )
 }
 

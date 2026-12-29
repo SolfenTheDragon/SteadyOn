@@ -100,7 +100,7 @@ fun calculateStats(habit: Habit, events: Collection<Event>, now: Instant, zone: 
         cutDown = if (habit.goal == Goal.CutDown) {
             CutDownProgress(
                 used = uses.filter { it.localDate < today }.sumOf { it.unitsUsed },
-                usual = habit.baselineUnitsPerDay?.let { it * completed },
+                usual = habit.baselineUnitsPerDay?.takeIf { !habit.vaping }?.let { it * completed },
                 usedToday = uses.filter { it.localDate == today }.sumOf { it.unitsUsed },
             )
         } else {
@@ -113,7 +113,8 @@ fun calculateStats(habit: Habit, events: Collection<Event>, now: Instant, zone: 
 private fun savings(habit: Habit, uses: List<Event>, elapsedDays: Double): Savings {
     val usual = habit.baselineUnitsPerDay ?: return Savings.Unknown
     val cost = habit.costPerUnitMicros ?: return Savings.Unknown
-    val unitsAvoided = usual * elapsedDays - uses.sumOf { it.unitsUsed }
+    val unitsUsed = if (habit.vaping) uses.distinctBy { it.localDate }.size.toDouble() else uses.sumOf { it.unitsUsed }
+    val unitsAvoided = usual * elapsedDays - unitsUsed
     return Savings.Saved((unitsAvoided * cost).roundToLong().coerceAtLeast(0), habit.currency)
 }
 

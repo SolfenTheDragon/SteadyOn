@@ -23,10 +23,10 @@ fun Slip(model: AppModel, habit: Habit, events: List<Event>, open: (String) -> U
     val plan = plans.firstOrNull { it.trigger == trigger }
     Page(stringResource(Res.string.slip_title), bottom = { BigButton(stringResource(Res.string.done), onClick = onLeave) }) {
         val days = stats?.days
-        Text(stringResource(if (days == null) Res.string.slip_practice else Res.string.slip_body))
+        Text(if (days == null) stringResource(Res.string.slip_practice) else words(Res.string.slip_body, Res.string.slip_body_vape))
         if (days != null && days.completed > 0 && habit.goal == Goal.Stop) {
             Panel {
-                Text(stringResource(Res.string.slip_days, days.withoutUse, days.completed), style = MaterialTheme.typography.headlineSmall)
+                Text(words(Res.string.slip_days, Res.string.slip_days_vape, days.withoutUse, days.completed), style = MaterialTheme.typography.headlineSmall)
                 stats?.let { Label(stringResource(Res.string.passed_total, it.cravingsPassed)) }
             }
         }

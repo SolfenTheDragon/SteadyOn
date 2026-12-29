@@ -48,14 +48,12 @@ fun History(model: AppModel) {
 
 @Composable
 private fun eventName(event: Event): String = when (event.kind) {
-    EventKind.Craving -> stringResource(
-        when (event.outcome) {
-            CravingOutcome.Passed -> Res.string.event_craving_passed
-            CravingOutcome.Used -> Res.string.event_craving_used
-            else -> Res.string.event_craving
-        },
-    )
-    EventKind.Use -> stringResource(Res.string.event_use, formatAmount(event.unitsUsed))
+    EventKind.Craving -> when (event.outcome) {
+        CravingOutcome.Passed -> stringResource(Res.string.event_craving_passed)
+        CravingOutcome.Used -> words(Res.string.event_craving_used, Res.string.event_craving_used_vape)
+        else -> stringResource(Res.string.event_craving)
+    }
+    EventKind.Use -> words(Res.string.event_use, Res.string.event_use_vape, formatAmount(event.unitsUsed))
     EventKind.Medication -> stringResource(Res.string.event_medication)
     else -> stringResource(Res.string.event_check_in)
 }
@@ -122,7 +120,7 @@ private fun EditDialog(model: AppModel, event: Event, onDismiss: () -> Unit) {
     ) {
         Text("${formatDate(time.date)}, ${formatTime(time.time)}")
         QuietButton(stringResource(Res.string.edit_time)) { picking = 1 }
-        if (isUse) NumberField(amount, stringResource(Res.string.amount_label)) { amount = it }
+        if (isUse) NumberField(amount, words(Res.string.amount_label, Res.string.amount_label_vape)) { amount = it }
         if (event.kind == EventKind.Craving) {
             Details(trigger, { trigger = it }, strength, { strength = it })
         } else if (isUse) {

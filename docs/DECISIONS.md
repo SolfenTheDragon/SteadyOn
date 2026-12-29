@@ -30,6 +30,9 @@ Defaults that can still be changed unless marked as chosen by the user.
 | D25 | After a slip, Today hides the current run until it reaches a day | People leave when a counter returns to zero. See UX_RESEARCH.md |
 | D26 | Main buttons are a solid fill, not the light tint in the drawing | Google's studies found strong color, size and shape make a key action faster to spot. See UX_RESEARCH.md |
 | D27 | Every screen was redesigned after the UX research, at the user's request. It replaces the layout in the drawing but keeps its wording and tabs | See "The redesign" in UX_RESEARCH.md |
+| D28 | People choose cigarettes or vapes, their price and one of 40 currencies. US dollar prices start at the US average | Asked for by the user, 2026-12-29 |
+| D29 | For vapes, the price is divided by the days one lasts, and a day with any vaping saves nothing | Puffs can't be counted reliably, and this never overstates savings |
+| D30 | Changing currency clears the price instead of converting it | Converting needs exchange rates from the internet, and prices differ by country anyway |
 | D16 | English (US) text only in version 1, all in resource files | Can be translated later |
 
 ## Wiped phones (D9)

@@ -32,5 +32,6 @@ fun snapshotHabit(habit: Habit, events: Collection<Event>, today: LocalDate, pla
         recentUseDates = useDates.filter { it >= recentFrom!! },
         cravingsPassed = effective.count { it.kind == EventKind.Craving && it.outcome == CravingOutcome.Passed },
         planPrompt = planPrompt?.take(MAX_PLAN_PROMPT_LENGTH),
+        vaping = habit.vaping,
     )
 }

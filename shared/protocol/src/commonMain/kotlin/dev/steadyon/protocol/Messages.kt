@@ -43,6 +43,7 @@ data class SnapshotHabit(
     val recentUseDates: List<LocalDate>,
     val cravingsPassed: Int,
     val planPrompt: String?,
+    val vaping: Boolean = false,
 )
 
 private val json = Json {
@@ -95,6 +96,7 @@ private data class SnapshotWire(
     val recentUseDates: List<String>? = null,
     val cravingsPassed: Int? = null,
     val planPrompt: String? = null,
+    val vaping: Boolean? = null,
     @SerialName("ackedEventIds") val acked: List<String>? = null,
     @SerialName("erasedDatasetIds") val erased: List<String>? = null,
 )
@@ -154,6 +156,8 @@ private fun Snapshot.toWire() = SnapshotWire(
     recentUseDates = habit?.recentUseDates?.map { it.toString() },
     cravingsPassed = habit?.cravingsPassed,
     planPrompt = habit?.planPrompt,
+    // Left out for cigarettes, so older watch apps see nothing new.
+    vaping = habit?.vaping?.takeIf { it },
     acked = ackedEventIds,
     erased = erasedDatasetIds,
 )
@@ -192,6 +196,7 @@ private fun SnapshotWire.toSnapshot() = Snapshot(
             recentUseDates = recentUseDates.orEmpty().map(LocalDate::parse),
             cravingsPassed = cravingsPassed ?: 0,
             planPrompt = planPrompt,
+            vaping = vaping == true,
         )
     } else {
         null

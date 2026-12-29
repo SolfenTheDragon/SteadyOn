@@ -81,7 +81,7 @@ fun Craving(model: AppModel, lessMotion: Boolean, onLeave: () -> Unit, onSmoked:
                     tool = tools[(tools.indexOf(tool) + 1) % tools.size]
                     model.change { stillHere() }
                 }
-                QuietButton(stringResource(Res.string.i_smoked), Modifier.weight(1f), onSmoked)
+                QuietButton(words(Res.string.i_smoked, Res.string.i_vaped), Modifier.weight(1f), onSmoked)
             }
         },
     ) {

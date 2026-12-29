@@ -69,6 +69,9 @@ enum class Goal(val wire: String) {
     }
 }
 
+/** Vapes have no countable unit, so usual use is one "day of vaping" and its cost is what a day costs. */
+const val VAPE_UNIT = "vape"
+
 data class Habit(
     val id: String,
     val name: String,
@@ -83,4 +86,6 @@ data class Habit(
     /** Null means "not sure yet": the practice period. */
     val quitDate: LocalDate?,
     val contentPackId: String,
-)
+) {
+    val vaping: Boolean get() = unit == VAPE_UNIT
+}

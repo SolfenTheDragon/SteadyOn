@@ -1,6 +1,5 @@
 package dev.steadyon.ui
 
-import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -40,17 +39,6 @@ fun formatTime(time: LocalTime): String {
 }
 
 fun localTime(at: Instant, zone: TimeZone): LocalDateTime = at.toLocalDateTime(zone)
-
-fun formatMoney(micros: Long, currency: String): String {
-    val cents = (micros / 10_000.0).roundToLong()
-    val amount = "${abs(cents) / 100}.${(abs(cents) % 100).toString().padStart(2, '0')}"
-    return if (currency == "USD") "$$amount" else "$amount $currency"
-}
-
-/** Whole dollars, rounded down, for the Today screen. Small amounts keep their cents. */
-fun formatMoneyShort(micros: Long, currency: String): String =
-    if (micros < 10_000_000) formatMoney(micros, currency)
-    else formatMoney(micros / 1_000_000 * 1_000_000, currency).replace(".00", "")
 
 /** For the middle of a sentence. Leaves "I" and words like "TV" alone. */
 fun midSentence(text: String): String =

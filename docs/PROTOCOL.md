@@ -51,6 +51,7 @@ Events come from one habit and one dataset. The phone never sends events to the 
   resends that event and the ID returns.
 - `configured: false` means onboarding is not finished. The habit fields are then absent.
 - `planPrompt` is the person's own text, limited to 120 characters.
+- `vaping` is `true` for vapes and left out for cigarettes. It only changes the watch's wording.
 
 ### Why dates instead of a finished day count
 

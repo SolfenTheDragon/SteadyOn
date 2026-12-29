@@ -71,7 +71,7 @@ fun WatchApp(view: WatchView, session: CravingSession?, change: (suspend WatchEn
         when {
             !view.configured -> Message(stringResource(R.string.open_phone_app))
             session == null -> Status(view, slip, { slip = it }, change)
-            answering -> Result(change) { slip = it }
+            answering -> Result(view.vaping, change) { slip = it }
             else -> Timer(session) { answering = true }
         }
     }
@@ -120,7 +120,7 @@ private fun Status(view: WatchView, slip: SlipReceipt?, onSlip: (SlipReceipt?) -
         }
         item { Choice(stringResource(R.string.craving), main = true) { change { startCraving() } } }
         if (slip == null) {
-            val label = if (view.days != null && view.goal == Goal.Stop) R.string.slipped else R.string.smoked_one
+            val label = if (view.days != null && view.goal == Goal.Stop) R.string.slipped else if (view.vaping) R.string.i_vaped else R.string.i_smoked
             item {
                 Choice(stringResource(label), main = false) {
                     change {
@@ -154,7 +154,13 @@ private fun Days(view: WatchView) = Column(horizontalAlignment = Alignment.Cente
     } else {
         Text(days.toString(), style = MaterialTheme.typography.displayMedium)
         Text(
-            stringResource(if (view.goal == Goal.CutDown) R.string.days_cut_down else R.string.days_stop),
+            stringResource(
+                if (view.goal == Goal.CutDown) {
+                    if (view.vaping) R.string.days_cut_down_vape else R.string.days_cut_down
+                } else {
+                    if (view.vaping) R.string.days_stop_vape else R.string.days_stop
+                },
+            ),
             style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
         )
     }
@@ -209,7 +215,7 @@ private fun Timer(session: CravingSession, onAnswer: () -> Unit) {
 }
 
 @Composable
-private fun Result(change: (suspend WatchEngine.() -> Unit) -> Unit, onSlip: (SlipReceipt?) -> Unit) {
+private fun Result(vaping: Boolean, change: (suspend WatchEngine.() -> Unit) -> Unit, onSlip: (SlipReceipt?) -> Unit) {
     val haptics = rememberHaptics()
     Screen {
         item {
@@ -222,7 +228,7 @@ private fun Result(change: (suspend WatchEngine.() -> Unit) -> Unit, onSlip: (Sl
         }
         item { Choice(stringResource(R.string.still_here), main = false) { change { stillHere() } } }
         item {
-            Choice(stringResource(R.string.i_smoked), main = false) {
+            Choice(stringResource(if (vaping) R.string.i_vaped else R.string.i_smoked), main = false) {
                 change {
                     usedDuringCraving()?.let {
                         haptics.confirm()

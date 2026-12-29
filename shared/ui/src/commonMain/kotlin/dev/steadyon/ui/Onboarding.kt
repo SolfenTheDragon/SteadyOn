@@ -20,40 +20,33 @@ private const val LAST_STEP = 4
 fun Onboarding(model: AppModel) {
     var step by rememberSaveable { mutableStateOf(0) }
     var goal by rememberSaveable { mutableStateOf<String?>(null) }
-    var perDay by rememberSaveable { mutableStateOf("") }
-    var price by rememberSaveable { mutableStateOf("") }
-    var size by rememberSaveable { mutableStateOf("20") }
+    var amounts by rememberSaveable(stateSaver = Amounts.Saver) { mutableStateOf(Amounts()) }
     var triggers by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var reason by rememberSaveable { mutableStateOf("") }
     var date by rememberSaveable { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
 
-    val numbersFine = listOf(perDay, price, size).all { it.isBlank() || parseAmount(it) != null }
     val finish = {
         saving = true
         model.finishOnboarding(
             OnboardingAnswers(
-                Goal.fromWire(goal!!)!!, parseAmount(perDay), parseAmount(price), parseAmount(size), triggers.toSet(), reason,
+                Goal.fromWire(goal!!)!!, amounts, triggers.toSet(), reason,
                 date?.let(LocalDate::parse),
             ),
-            name = "Smoking", unit = "cigarette",
+            name = if (amounts.vaping) "Vaping" else "Smoking",
         )
     }
 
     // Steps 2 to 4 can be skipped. Skipping also clears a half-typed answer.
     val answered = when (step) {
-        1 -> perDay.isNotBlank() || price.isNotBlank()
+        1 -> amounts.answered
         2 -> triggers.isNotEmpty()
         3 -> reason.isNotBlank()
         else -> true
     }
     val skip: () -> Unit = {
         when (step) {
-            1 -> {
-                perDay = ""
-                price = ""
-                size = "20"
-            }
+            1 -> amounts = amounts.cleared()
             2 -> triggers = emptyList()
             3 -> reason = ""
         }
@@ -73,7 +66,7 @@ fun Onboarding(model: AppModel) {
             if (step == LAST_STEP) {
                 BigButton(stringResource(Res.string.finish), enabled = !saving, onClick = finish)
             } else if (step > 0) {
-                BigButton(stringResource(Res.string.next), enabled = numbersFine && answered) { step++ }
+                BigButton(stringResource(Res.string.next), enabled = amounts.valid && answered) { step++ }
                 TextButton(skip, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.skip)) }
             }
         },
@@ -81,17 +74,19 @@ fun Onboarding(model: AppModel) {
         when (step) {
             0 -> {
                 Text(stringResource(Res.string.welcome_body))
+                Subheading(stringResource(Res.string.product_title))
+                ProductChoices(amounts.vaping) { amounts = amounts.withVaping(it) }
                 Subheading(stringResource(Res.string.goal_title))
                 val choose = { chosen: Goal ->
                     goal = chosen.wire
                     step = 1
                 }
-                OptionRow(stringResource(Res.string.goal_stop), stringResource(Res.string.goal_stop_note), goal == Goal.Stop.wire) { choose(Goal.Stop) }
+                OptionRow(stringResource(if (amounts.vaping) Res.string.goal_stop_vape else Res.string.goal_stop), stringResource(Res.string.goal_stop_note), goal == Goal.Stop.wire) { choose(Goal.Stop) }
                 OptionRow(stringResource(Res.string.goal_cut_down), stringResource(Res.string.goal_cut_down_note), goal == Goal.CutDown.wire) { choose(Goal.CutDown) }
             }
             1 -> {
-                Question(Res.string.usual_title, Res.string.usual_note)
-                AmountFields(perDay, { perDay = it }, price, { price = it }, size, { size = it })
+                Question(if (amounts.vaping) Res.string.usual_title_vape else Res.string.usual_title, Res.string.usual_note)
+                AmountFields(amounts) { amounts = it }
             }
             2 -> {
                 Question(Res.string.triggers_title, Res.string.triggers_note)
@@ -113,15 +108,6 @@ fun Onboarding(model: AppModel) {
 private fun Question(title: StringResource, note: StringResource) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Heading(stringResource(title))
     Label(stringResource(note))
-}
-
-@Composable
-fun AmountFields(
-    perDay: String, onPerDay: (String) -> Unit, price: String, onPrice: (String) -> Unit, size: String, onSize: (String) -> Unit,
-) {
-    NumberField(perDay, stringResource(Res.string.usual_per_day), onPerDay)
-    NumberField(price, stringResource(Res.string.pack_price), onPrice)
-    NumberField(size, stringResource(Res.string.pack_size), onSize)
 }
 
 @Composable
