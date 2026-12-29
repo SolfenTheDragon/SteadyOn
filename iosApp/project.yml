@@ -46,6 +46,11 @@ targets:
     type: application
     platform: watchOS
     sources: [Watch, Shared]
+    info:
+      path: Watch/Info.plist
+      properties:
+        # Lets the breathing taps go on when the wrist drops. Needs no paid membership.
+        WKBackgroundModes: [mindfulness]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.steadyon.app.watchkitapp

@@ -38,7 +38,7 @@ public final class WatchEngine {
         now: @escaping () -> Date = { Date() },
         zone: @escaping () -> String = { TimeZone.current.identifier },
         newId: @escaping () -> String = { UUID().uuidString.lowercased() },
-        timerLength: TimeInterval = 180
+        timerLength: TimeInterval = cravingTimer
     ) throws {
         self.storage = storage
         self.transport = transport
@@ -74,9 +74,11 @@ public final class WatchEngine {
     /// Safe to repeat: the phone ignores IDs it already has.
     public func resendAll() { send(state.outbox) }
 
-    /// Logs the craving when the timer starts, so it counts even if the person walks away.
+    /// Logs the craving when the timer starts, so it counts even if the person walks away. A timer that is still
+    /// active is kept, so a double tap or a tap on the complication adds nothing.
     @discardableResult
     public func startCraving() throws -> CravingSession? {
+        if let running = state.activeSession(at: now()) { return running }
         guard let craving = newItem(.craving) else { return nil }
         let session = CravingSession(
             datasetId: craving.datasetId, habitId: craving.event.habitId, cravingId: craving.event.id,
@@ -89,6 +91,7 @@ public final class WatchEngine {
         return session
     }
 
+    /// Leaves the craving logged without an outcome.
     public func stopTimer() throws {
         try change { state in
             state.session = nil

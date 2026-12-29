@@ -39,6 +39,10 @@ Defaults that can still be changed unless marked as chosen by the user.
 | D34 | With a cut-down goal, logging a cigarette no longer shows the after-a-slip message | Smoking less is the goal there, so one cigarette isn't a slip |
 | D35 | Setup offers "I have a saved copy" | Restoring after setup kept the new start date instead of the saved one, because this phone's settings win (D21) |
 | D36 | Restoring a copy that has alerts asks for notification permission | Otherwise they stay silent on a new phone with nothing to say why |
+| D37 | Starting a craving keeps a timer that is still running, or that ended less than ten minutes ago without an answer | A double tap or a second tap on the tile must not count twice, and an old unanswered timer must not block a new craving |
+| D38 | The complication shows a bare number, never what it counts. The tile, which must be swiped to, says it | Other people can see a watch face |
+| D39 | The watch timer keeps the screen on instead of using a background service | Android blocks vibration from an app whose screen is off. A service would need a lasting notification and more permissions. On Apple Watch, a mindfulness session is meant to keep the taps going |
+| D40 | The watch's result screen also offers "Stop timer" | For a timer opened by accident. The craving stays logged without an answer, as on the phone |
 | D16 | English (US) text only in version 1, all in resource files | Can be translated later |
 
 ## Wiped phones (D9)

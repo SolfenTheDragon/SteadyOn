@@ -1,5 +1,6 @@
 package dev.steadyon.wear
 
+import android.media.AudioAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.compose.foundation.BorderStroke
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -26,9 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
@@ -42,18 +46,20 @@ import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import dev.steadyon.domain.Goal
+import dev.steadyon.protocol.CRAVING_TIMER
 import dev.steadyon.protocol.CravingSession
 import dev.steadyon.protocol.SlipReceipt
 import dev.steadyon.protocol.WatchEngine
 import dev.steadyon.protocol.WatchView
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
-private val TIMER = 3.minutes
+private val TIMER = CRAVING_TIMER
 private const val IN_MS = 4000L
 private const val OUT_MS = 6000L
+private val HALF_BUTTON = 24.dp
+private val CLOCK = 30.dp
 
 /** The phone app's dark colors. */
 private val colors = ColorScheme(
@@ -62,16 +68,33 @@ private val colors = ColorScheme(
     secondaryContainer = Color(0xFF1F4540), onSecondaryContainer = Color(0xFFD3E9E4),
 )
 
-/** At most three screens: status, timer and result. [change] runs work that must outlive the screen. */
+/**
+ * At most three screens: status, timer and result. [change] runs work that must outlive the screen. [openings] counts
+ * taps on the tile or watch face, which return to a running timer even from the result screen.
+ */
 @Composable
-fun WatchApp(view: WatchView, session: CravingSession?, change: (suspend WatchEngine.() -> Unit) -> Unit) = MaterialTheme(colors) {
-    var answering by rememberSaveable(session?.cravingId, session?.endsAt?.toEpochMilliseconds()) { mutableStateOf(false) }
+fun WatchApp(view: WatchView, session: CravingSession?, opening: Boolean, openings: Int, change: (suspend WatchEngine.() -> Unit) -> Unit) = MaterialTheme(colors) {
+    var answering by rememberSaveable(session?.cravingId, session?.endsAt?.toEpochMilliseconds(), openings) { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    // Ignores taps while one is being saved, so a double tap logs one thing.
+    val once = { block: suspend WatchEngine.() -> Unit ->
+        if (!busy) {
+            busy = true
+            change {
+                try {
+                    block()
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
     var slip by remember { mutableStateOf<SlipReceipt?>(null) }
     AppScaffold {
         when {
             !view.configured -> Message(stringResource(R.string.open_phone_app))
-            session == null -> Status(view, slip, { slip = it }, change)
-            answering -> Result(view.vaping, change) { slip = it }
+            session == null -> if (!opening) Status(view, slip, { slip = it }, once)
+            answering -> Result(view.vaping, once) { slip = it }
             else -> Timer(session) { answering = true }
         }
     }
@@ -80,11 +103,16 @@ fun WatchApp(view: WatchView, session: CravingSession?, change: (suspend WatchEn
 @Composable
 private fun Message(text: String) = Box(Modifier.fillMaxSize().padding(28.dp), Alignment.Center) { Text(text, textAlign = TextAlign.Center) }
 
-/** Margins grow with the screen, so a round edge doesn't cut the buttons. */
+/**
+ * Margins grow with the screen, so a round edge doesn't cut the buttons. Opens with item [startAt] in the middle, or
+ * lower on a small screen, where the item [above] it would be hidden by the clock.
+ */
 @Composable
-private fun Screen(startAt: Int = 1, content: ScalingLazyListScope.() -> Unit) = BoxWithConstraints {
+private fun Screen(startAt: Int = 1, above: Dp = 0.dp, content: ScalingLazyListScope.() -> Unit) = BoxWithConstraints {
+    val room = maxHeight / 2 - HALF_BUTTON - above - CLOCK
+    val offset = with(LocalDensity.current) { room.coerceAtMost(0.dp).roundToPx() }
     ScalingLazyColumn(
-        Modifier.fillMaxSize(), state = rememberScalingLazyListState(initialCenterItemIndex = startAt),
+        Modifier.fillMaxSize(), state = rememberScalingLazyListState(startAt, offset),
         contentPadding = PaddingValues(horizontal = maxWidth * 0.14f, vertical = 32.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally, content = content,
     )
@@ -106,13 +134,17 @@ private fun Status(view: WatchView, slip: SlipReceipt?, onSlip: (SlipReceipt?) -
             medicationLogged = false
         }
     }
-    Screen {
+    // Starts again from the top of what matters when the message appears or goes.
+    key(slip != null) { Screen(startAt = if (slip != null) 0 else 1, above = if (slip != null) 0.dp else 64.dp) {
         if (slip != null) {
             item { Text(stringResource(R.string.slip_logged), textAlign = TextAlign.Center) }
             item {
                 Choice(stringResource(R.string.undo), main = false) {
-                    onSlip(null)
-                    change { undo(slip) }
+                    change {
+                        undo(slip)
+                        haptics.confirm()
+                        onSlip(null)
+                    }
                 }
             }
         } else {
@@ -136,14 +168,24 @@ private fun Status(view: WatchView, slip: SlipReceipt?, onSlip: (SlipReceipt?) -
             Choice(stringResource(if (medicationLogged) R.string.medication_logged else R.string.medication), main = false) {
                 // Ignored while the confirmation shows, so a double tap logs one.
                 if (!medicationLogged) {
-                    medicationLogged = true
-                    change { if (usedMedication()) haptics.confirm() }
+                    change {
+                        if (usedMedication()) {
+                            haptics.confirm()
+                            medicationLogged = true
+                        }
+                    }
                 }
             }
         }
         item { Text(stringResource(R.string.cravings_passed, view.cravingsPassed), style = MaterialTheme.typography.bodySmall) }
         if (view.waitingToSync) item { Text(stringResource(R.string.waiting_to_sync), style = MaterialTheme.typography.bodySmall) }
-    }
+    } }
+}
+
+fun dayLabel(view: WatchView) = if (view.goal == Goal.CutDown) {
+    if (view.vaping) R.string.days_cut_down_vape else R.string.days_cut_down
+} else {
+    if (view.vaping) R.string.days_stop_vape else R.string.days_stop
 }
 
 @Composable
@@ -154,13 +196,7 @@ private fun Days(view: WatchView) = Column(horizontalAlignment = Alignment.Cente
     } else {
         Text(days.toString(), style = MaterialTheme.typography.displayMedium)
         Text(
-            stringResource(
-                if (view.goal == Goal.CutDown) {
-                    if (view.vaping) R.string.days_cut_down_vape else R.string.days_cut_down
-                } else {
-                    if (view.vaping) R.string.days_stop_vape else R.string.days_stop
-                },
-            ),
+            stringResource(dayLabel(view)),
             style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
         )
     }
@@ -175,9 +211,10 @@ private fun Timer(session: CravingSession, onAnswer: () -> Unit) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
-    val left by produceState(TIMER, session.endsAt) {
+    fun timeLeft() = (session.endsAt - AndroidDevice.now()).coerceIn(Duration.ZERO, TIMER)
+    val left by produceState(timeLeft(), session.endsAt) {
         while (true) {
-            value = (session.endsAt - AndroidDevice.now()).coerceIn(Duration.ZERO, TIMER)
+            value = timeLeft()
             if (value == Duration.ZERO) break
             delay(250)
         }
@@ -217,7 +254,7 @@ private fun Timer(session: CravingSession, onAnswer: () -> Unit) {
 @Composable
 private fun Result(vaping: Boolean, change: (suspend WatchEngine.() -> Unit) -> Unit, onSlip: (SlipReceipt?) -> Unit) {
     val haptics = rememberHaptics()
-    Screen {
+    Screen(above = 52.dp) {
         item {
             Choice(stringResource(R.string.it_passed), main = true) {
                 change {
@@ -237,6 +274,8 @@ private fun Result(vaping: Boolean, change: (suspend WatchEngine.() -> Unit) -> 
                 }
             }
         }
+        // For a timer opened by accident, or no wish to answer. The craving stays logged.
+        item { Choice(stringResource(R.string.stop_timer), main = false) { change { stopTimer() } } }
     }
 }
 
@@ -254,11 +293,16 @@ private fun Choice(text: String, main: Boolean, onClick: () -> Unit) = Button(
 
 /** Breathing in is one longer pulse and out is two short ones, so the guide works without looking. */
 private class Haptics(private val vibrator: Vibrator?) {
-    fun breatheIn() = play(VibrationEffect.createOneShot(350, VibrationEffect.DEFAULT_AMPLITUDE))
-    fun breatheOut() = play(VibrationEffect.createWaveform(longArrayOf(0, 80, 120, 80), -1))
-    fun confirm() = play(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
-    private fun play(effect: VibrationEffect) {
-        vibrator?.vibrate(effect)
+    fun breatheIn() = guide(VibrationEffect.createOneShot(350, VibrationEffect.DEFAULT_AMPLITUDE))
+    fun breatheOut() = guide(VibrationEffect.createWaveform(longArrayOf(0, 80, 120, 80), -1))
+    fun confirm() {
+        vibrator?.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
+    }
+
+    // Not touch feedback, which some people turn off. The newer call for this needs Android 13.
+    @Suppress("DEPRECATION")
+    private fun guide(effect: VibrationEffect) {
+        vibrator?.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
     }
 }
 

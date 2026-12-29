@@ -32,11 +32,18 @@ struct SteadyOnWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "days", provider: DayProvider()) { entry in
             Group {
-                if let days = entry.days { Text("\(days)") } else { Image(systemName: "timer") }
+                // Others can see a watch face, so it never says what is being counted.
+                if let days = entry.days {
+                    Text("\(days)").font(.title2).minimumScaleFactor(0.5).accessibilityLabel(Text("widget_days \(days)"))
+                } else {
+                    Image(systemName: "timer").accessibilityLabel(Text("widget_open"))
+                }
             }
+            .widgetURL(cravingURL)
             .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("SteadyOn")
+        .description("widget_description")
         .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline])
     }
 }

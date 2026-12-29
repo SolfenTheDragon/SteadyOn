@@ -49,6 +49,13 @@ private func object(_ data: Data) throws -> NSDictionary {
     }
 }
 
+@Test func theWatchLearnsAboutVapes() throws {
+    let data = try Data(contentsOf: root.appendingPathComponent("valid/snapshot_vaping.json"))
+    guard case let .snapshot(snapshot)? = decodeMessage(data) else { throw ProtocolError.invalid }
+    let today = try #require(LocalDate("2026-01-14"))
+    #expect(WatchState(watchId: "w", snapshot: snapshot).view(today: today).vaping)
+}
+
 private struct ViewCase: Decodable {
     struct Expected: Decodable {
         var configured: Bool

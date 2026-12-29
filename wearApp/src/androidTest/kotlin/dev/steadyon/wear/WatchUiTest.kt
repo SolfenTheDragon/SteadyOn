@@ -2,6 +2,10 @@ package dev.steadyon.wear
 
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -22,6 +26,7 @@ import dev.steadyon.protocol.WatchEngine
 import dev.steadyon.protocol.WatchState
 import dev.steadyon.protocol.WatchStorage
 import dev.steadyon.protocol.WatchTransport
+import dev.steadyon.protocol.activeSession
 import dev.steadyon.protocol.view
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +41,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,6 +67,8 @@ class WatchUiTest {
         override fun save(state: WatchState) { saved = state }
     }
     private val engine = WatchEngine(memory, away, device)
+    private var opening by mutableStateOf(false)
+    private var openings by mutableIntStateOf(0)
     private val today get() = device.now().toLocalDateTime(TimeZone.UTC).date
 
     @After
@@ -73,7 +81,7 @@ class WatchUiTest {
         }
         compose.setContent {
             val state by engine.state.collectAsState()
-            WatchApp(state.view(today), state.session) { block -> scope.launch { engine.block() } }
+            WatchApp(state.view(today), state.activeSession(device.now()), opening, openings) { block -> scope.launch { engine.block() } }
         }
     }
 
@@ -154,6 +162,66 @@ class WatchUiTest {
         tap("Medication logged")
         compose.waitForIdle()
         assertEquals(EventKind.Medication, waiting().single().kind)
+    }
+
+    @Test
+    fun stillHereRestartsTheSameCraving() {
+        start()
+        tap("Craving")
+        waitFor("How is it?")
+        tap("How is it?")
+        tap("Still here")
+        waitForEvents(2)
+        waitFor("How is it?")
+        assertEquals(CravingOutcome.StillHere, waiting().last().outcome)
+        assertEquals(waiting()[0].id, engine.state.value.session?.cravingId)
+    }
+
+    @Test
+    fun stoppingTheTimerKeepsTheCravingWithoutAnAnswer() {
+        start()
+        tap("Craving")
+        waitFor("How is it?")
+        tap("How is it?")
+        tap("Stop timer")
+        waitFor("12")
+        assertEquals(EventKind.Craving, waiting().single().kind)
+        assertNull(engine.state.value.session)
+    }
+
+    @Test
+    fun aDoubleTapOnSlippedLogsOne() {
+        start()
+        scrollTo("Slipped")
+        val slipped = compose.onNode(hasText("Slipped") and hasClickAction())
+        // Both taps land before the screen can change.
+        val click = slipped.fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread {
+            click()
+            click()
+        }
+        waitFor("Undo")
+        assertEquals(EventKind.Use, waiting().single().kind)
+    }
+
+    @Test
+    fun openingFromTheTileGoesStraightToTheTimer() {
+        opening = true
+        start()
+        compose.waitForIdle()
+        // Nothing to tap by mistake while the craving is being saved.
+        compose.onNode(hasClickAction()).assertDoesNotExist()
+        openings++
+        runBlocking { engine.startCraving() }
+        opening = false
+        waitFor("How is it?")
+        // Tapping it again from the result screen returns to the running timer.
+        tap("How is it?")
+        waitFor("It passed")
+        openings++
+        runBlocking { engine.startCraving() }
+        waitFor("How is it?")
+        assertEquals(EventKind.Craving, waiting().single().kind)
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onNodeWithText(text: String) = onNode(hasText(text))

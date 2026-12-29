@@ -23,7 +23,7 @@ The complication reads the day count through an App Group, `group.dev.steadyon.a
 as available to free accounts on [iOS](https://developer.apple.com/help/account/reference/supported-capabilities-ios/)
 and [watchOS](https://developer.apple.com/help/account/reference/supported-capabilities-watchos/), but this hasn't been
 tried. To turn it on, add the App Groups capability with that name to `SteadyOnWatch` and `SteadyOnWatchWidget`.
-Without it everything else works, and the complication shows a plain icon that opens the app.
+Without it everything else works, and the complication shows a plain icon that still opens the timer.
 
 ## Other people's devices, paid account
 

@@ -24,6 +24,8 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 private const val MAX_ERASED_IDS = 20
+val CRAVING_TIMER = 3.minutes
+private val ANSWER_WINDOW = 10.minutes
 
 data class OutboxItem(val datasetId: String, val event: Event)
 
@@ -58,6 +60,13 @@ fun WatchState.receive(incoming: Snapshot): WatchState {
         snapshot = if (isNewer) incoming else saved,
     )
 }
+
+/**
+ * The timer to show. One left unanswered for ten minutes is over: the craving stays logged without an outcome, and
+ * the next one can start. An end time further off than the timer is long means the clock was moved back.
+ */
+fun WatchState.activeSession(now: Instant): CravingSession? =
+    session?.takeIf { it.endsAt - now in -ANSWER_WINDOW..CRAVING_TIMER + 1.minutes }
 
 /** What the watch shows: the snapshot plus events the phone has not confirmed. */
 data class WatchView(
@@ -129,7 +138,7 @@ class WatchEngine(
     private val storage: WatchStorage,
     private val transport: WatchTransport,
     private val device: DeviceContext,
-    private val timerLength: Duration = 3.minutes,
+    private val timerLength: Duration = CRAVING_TIMER,
 ) {
     private val mutex = Mutex()
     private val current = MutableStateFlow(storage.load() ?: WatchState(device.newId()).also(storage::save))
@@ -157,9 +166,13 @@ class WatchEngine(
     /** Safe to repeat: the phone ignores IDs it already has. */
     suspend fun resendAll() = send(state.value.outbox)
 
-    /** Logs the craving when the timer starts, so it counts even if the person walks away. */
+    /**
+     * Logs the craving when the timer starts, so it counts even if the person walks away. A timer that is still
+     * active is kept, so a double tap or a tap on the tile adds nothing.
+     */
     suspend fun startCraving(): CravingSession? {
         val saved = change { state ->
+            if (state.activeSession(device.now()) != null) return@change state to emptyList()
             val craving = state.newItem(EventKind.Craving) ?: return@change null
             val session = CravingSession(craving.datasetId, craving.event.habitId, craving.event.id, device.now() + timerLength)
             state.copy(session = session) to listOf(craving)
@@ -167,6 +180,7 @@ class WatchEngine(
         return saved.session
     }
 
+    /** Leaves the craving logged without an outcome. */
     suspend fun stopTimer() {
         change { it.copy(session = null) to emptyList() }
     }

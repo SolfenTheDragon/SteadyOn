@@ -3,6 +3,7 @@ package dev.steadyon.wear
 import android.app.Application
 import android.util.AtomicFile
 import android.util.Log
+import dev.steadyon.domain.timeZoneOrUtc
 import dev.steadyon.protocol.DeviceContext
 import dev.steadyon.protocol.WatchEngine
 import dev.steadyon.protocol.WatchState
@@ -18,11 +19,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.datetime.toLocalDateTime
 
 object AndroidDevice : DeviceContext {
     override fun now() = Clock.System.now()
     override fun zoneId(): String = TimeZone.getDefault().id
     override fun newId() = UUID.randomUUID().toString()
+    fun today() = now().toLocalDateTime(timeZoneOrUtc(zoneId())).date
 }
 
 /** AtomicFile syncs to disk before replacing the old file, so a crash leaves either the old or the new state. */
@@ -56,7 +59,23 @@ class FileWatchStorage(private val path: File) : WatchStorage {
 class WearApplication : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val link by lazy { WearPhoneLink(this) }
-    val engine by lazy { WatchEngine(FileWatchStorage(File(filesDir, "watch_state.json")), link, AndroidDevice) }
+    val engine by lazy {
+        WatchEngine(FileWatchStorage(File(filesDir, "watch_state.json")), link, AndroidDevice).also(::refreshOnChange)
+    }
+
+    /** Compares with the state as loaded, so starting the app only to draw the tile doesn't ask for another drawing. */
+    private fun refreshOnChange(engine: WatchEngine) {
+        var shown = engine.state.value.glance(AndroidDevice.today())
+        scope.launch {
+            engine.state.collect { state ->
+                val glance = state.glance(AndroidDevice.today())
+                if (glance != shown) {
+                    shown = glance
+                    refreshGlances()
+                }
+            }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()

@@ -12,7 +12,7 @@ Inspected and versions checked on 2026-12-29.
 | JDK | OpenJDK 21.0.6 bundled with Android Studio; not on PATH, `JAVA_HOME` unset |
 | Android Studio | 2025.1.2 |
 | Android SDK | Platforms 34-36, build-tools 34-36, platform-tools 36.0.0, emulator 36.1.9 |
-| Emulators | One phone (API 36, with Play Store). No Wear OS image |
+| Emulators | One phone (API 36, with Play Store). No Wear OS image at the start; one was added later |
 | Acceleration | WHPX installed and usable |
 | Git / GitHub CLI | Installed; `gh` is signed in. This folder is not yet a repository |
 

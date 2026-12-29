@@ -31,7 +31,8 @@ Phone: Android 16. Watch: Wear OS, Android 14 image. Counts read from the phone'
 | Answer given while disconnected waits on the watch | Passed: 1 waiting, nothing on the phone |
 | It survives a force stop of the watch app while disconnected | Passed |
 | It arrives once after reconnecting | Passed, after refreshing the emulator link (below) |
-| Steps 3, 5 to 7, 9 and 10, and anything on real devices | **Not run** |
+| Milestone 3: ten events made with the watch's network off, then a watch restart (steps 5 and 6) | Passed: each arrived once, with neither app opened |
+| Steps 3, 7, 9 and 10, and anything on real devices | **Not run** |
 
 After the cut, Google's service kept a dead network connection open and did not redial within a minute. The refresh
 command below fixed it. Real watches use Bluetooth, so check steps 4 to 7 on real devices.

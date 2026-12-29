@@ -1,13 +1,13 @@
 # Progress
 
-Last updated 2026-12-29. **Milestone 2 (phone app) is finished except for two real-device checks, and waits for a go-ahead.**
+Last updated 2026-12-29. **Milestone 3 (watch apps) is finished on Wear OS, except for real-device checks. The Apple Watch app is written but not compiled. Milestone 4 waits for a go-ahead.**
 
 | Milestone | State |
 | --- | --- |
 | 0. Foundation | Done on Android and Wear OS. Apple apps: **not compiled** |
 | 1. Engine and sync | Done. Exactly-once sync was shown on paired emulators |
 | 2. Phone app | Built and checked on emulators. Mirrored alerts and spoken TalkBack need real devices |
-| 3. Watch apps | Basic three-screen watch app works. Tile and complication not started. Haptics are written but not felt on a real watch |
+| 3. Watch apps | Wear OS: done and checked on the emulator pair, with the tile and complication. Apple Watch: screens, haptics and complication written, **not compiled** |
 | 4. Hardening | Not started |
 
 ## Later instructions, on top of the brief
@@ -20,10 +20,8 @@ Last updated 2026-12-29. **Milestone 2 (phone app) is finished except for two re
 
 ## Next steps, in order
 
-**Milestone 2 is waiting for the user's go-ahead.** Two of its checks could not be finished on emulators and need real
+**Milestone 4 (hardening), as in the brief, after the user's go-ahead.** Some checks from Milestones 2 and 3 need real
 devices (see "Only the user can do these").
-
-**Then:** Milestone 3 and 4, as in the brief.
 
 **Only the user can do these:**
 
@@ -31,6 +29,8 @@ devices (see "Only the user can do these").
   mirrors no notifications at all, not even a plain system one.
 - With TalkBack on a real phone: swipe through Today and a craving and listen. On the emulator, focus started in a sensible
   place and the touch targets checked had names and were at least 48 dp, but swiping and speech could not be driven.
+- On a real watch: can you follow the breathing vibrations without looking? Do they go on when you lower your wrist? They
+  stop if you cover the screen to turn it off (D39). Also add the tile and the complication from the watch's own menus.
 - Open the CDC and 988 links by hand, run the keystore script, try real devices, and approve
   the Apple workflow (paid by the minute, started by hand only).
 
@@ -38,8 +38,13 @@ devices (see "Only the user can do these").
 
 | Check | Result |
 | --- | --- |
-| Shared logic tests | 87 pass, 0 fail |
-| UI tests on the emulators | Phone 11 pass, watch 5 pass: setup, craving, slip, undo, restore, Help, alert to timer |
+| Shared logic tests | 90 pass, 0 fail |
+| UI tests on the emulators | Phone 11 pass (before Milestone 3, which didn't change the phone screens). Watch 9 pass: every button, double taps, opening from the tile |
+| Every watch action with the watch's network off | 10 events waited through a force stop and a watch restart, then arrived exactly once without opening either app. 8 more did the same in a second round |
+| Tile and complication | Both open the timer. A second tap returns to the running timer and adds no craving. A time zone change is handled |
+| Midnight with the phone away | The watch face went from 12 to 13 at once, the tile within about 18 seconds |
+| Watch vibrations | Android's log shows the breathing pulses played while the screen was on. Not felt by anyone |
+| Smallest round watch screen (192 dp) with the largest watch text | Looked at every screen and the tile. The clock hid the day count and "Logged."; fixed. No square screen was tried |
 | Seen at 200% text | Today, craving, after a slip, plan, history and its editor, achievements, Help, top of Settings. The "History" tab broke in two and was fixed |
 | Practice period, less motion, "hard week" note, reached savings goal, first day after a cigarette | Looked at, correct |
 | Alert buttons on the phone | "Start timer" opens it. "Not today" kept a second alert that day silent, and the next day's came |
@@ -49,7 +54,7 @@ devices (see "Only the user can do these").
 | Help buttons | Dialer opens with 1-800-784-8669 and 988, messages opens a new conversation. Nothing dialed or sent. The prefilled text and the links were checked only by the automated test |
 | Phone and watch release builds | Build, also with the latest code. An earlier phone one was signed with a test key and ran on the emulator |
 | Shared iPhone Kotlin code | Compiles |
-| Swift watch logic (`iosApp/WatchCore`) | 18 tests passed in Docker earlier. Swift screens, widget and Xcode project: not compiled |
+| Swift watch logic (`iosApp/WatchCore`) | 21 tests pass in Docker. Swift screens, widget and Xcode project: **not compiled**, only checked for syntax errors |
 | New user to first passed craving | 1 min 41 s, tapped by a script |
 | Update from the Milestone 1 build | Kept all 8 events |
 | Craving timer after a force-stop | Kept running |
@@ -103,7 +108,21 @@ MSYS_NO_PATHCONV=1 "$ADB" -s emulator-5556 shell am broadcast -a com.google.andr
 
 **Tapping through the app:** `python scripts/ui.py 5554 "tap=Settings" show "shot=screen.png"`. Run one at a time per device.
 
+**Tile and complication on the watch emulator:** run these with `adb -s emulator-5556 shell`. Not every watch face has a free slot; this one does.
+
+```bash
+am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component dev.steadyon.app/dev.steadyon.wear.CravingTile
+am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0
+FACE=com.google.android.wearable.watchface.rwf/com.google.android.wearable.watchface.accessible.AccessibleWatchFaceService
+am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set-watchface --ecn component $FACE
+am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set-complication --ecn component dev.steadyon.app/dev.steadyon.wear.DaysComplication --ecn watchface $FACE --ei slot 0 --ei type 3
+```
+
 **Known traps**
+
+- To really cut the watch off, use `cmd connectivity airplane-mode enable` and `svc wifi disable` on the watch. Removing
+  the port forward alone leaves the old connection working.
+- After `am force-stop`, Android ignores taps on the app's complication and sends it no broadcasts until it is opened.
 
 - If an emulator dies while starting, add `-no-window -no-audio -no-snapshot -gpu swiftshader_indirect`. That fixed it on 2026-12-29.
 - Restarting the phone emulator drops its link to the watch. Run the two commands above again.
@@ -121,7 +140,7 @@ MSYS_NO_PATHCONV=1 "$ADB" -s emulator-5556 shell am broadcast -a com.google.andr
 | Why something is the way it is | [DECISIONS.md](DECISIONS.md) |
 | Versions and machine setup | [PLAN.md](PLAN.md) |
 | Phone and watch messages | [PROTOCOL.md](PROTOCOL.md) |
-| Hand checks for sync | [SYNC_CHECKLIST.md](SYNC_CHECKLIST.md) (steps 3, 5-7, 9 and 10 not run) |
+| Hand checks for sync | [SYNC_CHECKLIST.md](SYNC_CHECKLIST.md) (steps 3, 7, 9 and 10 not run) |
 | Alerts on each platform | [ALERTS.md](ALERTS.md) |
 | Sources for health facts and prices | [CONTENT_SOURCES.md](CONTENT_SOURCES.md) |
 | Ideas not to start yet | [LATER.md](LATER.md) |

@@ -90,7 +90,9 @@ may be lost safely.
    3. Remove `ackedEventIds` from the outbox, even if the snapshot is old.
    4. Save the snapshot if the dataset differs or the revision is not lower than the saved one.
    5. Save all of this as one atomic write.
-4. A dataset change does not drop queued events. They are still sent with their original `datasetId`.
+4. Starting a craving keeps the current timer if it is running or ended less than ten minutes ago. An older one lapses: its
+   craving stays logged without an outcome.
+5. A dataset change does not drop queued events. They are still sent with their original `datasetId`.
 
 ## Phone rules
 

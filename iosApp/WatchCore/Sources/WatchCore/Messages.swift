@@ -76,6 +76,8 @@ public struct Snapshot: Codable, Equatable, Sendable {
     public var recentUseDates: [LocalDate]?
     public var cravingsPassed: Int?
     public var planPrompt: String?
+    /// Only sent for vapes.
+    public var vaping: Bool?
     public var ackedEventIds: [String]?
     public var erasedDatasetIds: [String]?
 

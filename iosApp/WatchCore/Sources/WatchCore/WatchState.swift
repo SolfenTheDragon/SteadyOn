@@ -1,6 +1,8 @@
 import Foundation
 
 private let maxErasedIds = 20
+public let cravingTimer: TimeInterval = 180
+private let answerWindow: TimeInterval = 600
 
 public struct OutboxItem: Codable, Equatable, Sendable {
     public var datasetId: String
@@ -20,6 +22,12 @@ public struct CravingSession: Codable, Equatable, Sendable {
     public var endsAt: Date
 }
 
+/// Rounded up, so the timer starts at 3:00 and reaches 0:00 only when it is over.
+public func clockText(_ left: TimeInterval) -> String {
+    let seconds = Int(left.rounded(.up))
+    return "\(seconds / 60):" + (seconds % 60 < 10 ? "0" : "") + "\(seconds % 60)"
+}
+
 /// What the watch shows: the snapshot plus events the phone has not confirmed.
 public struct WatchView: Equatable, Sendable {
     public var configured: Bool
@@ -29,6 +37,7 @@ public struct WatchView: Equatable, Sendable {
     public var cravingsPassed: Int
     public var planPrompt: String?
     public var waitingToSync: Bool
+    public var vaping = false
 }
 
 /// Everything the watch keeps. Always saved as a whole.
@@ -85,8 +94,17 @@ public struct WatchState: Codable, Equatable, Sendable {
             days: days,
             cravingsPassed: (snapshot.cravingsPassed ?? 0) + Self.pendingPassed(pending, deleted: deleted),
             planPrompt: snapshot.planPrompt,
-            waitingToSync: !outbox.isEmpty
+            waitingToSync: !outbox.isEmpty,
+            vaping: snapshot.vaping == true
         )
+    }
+
+    /// The timer to show. One left unanswered for ten minutes is over: the craving stays logged without an outcome,
+    /// and the next one can start. An end time further off than the timer is long means the clock was moved back.
+    public func activeSession(at now: Date) -> CravingSession? {
+        guard let session else { return nil }
+        let left = session.endsAt.timeIntervalSince(now)
+        return (-answerWindow...cravingTimer + 60).contains(left) ? session : nil
     }
 
     /// The craving itself may already be on the phone while its outcome is still waiting here.

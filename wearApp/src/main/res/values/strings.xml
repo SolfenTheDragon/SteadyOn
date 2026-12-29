@@ -14,6 +14,14 @@
     <string name="let_it_pass">Let it pass</string>
     <string name="breathe_in">Breathe in</string>
     <string name="breathe_out">Breathe out</string>
+    <string name="stop_timer">Stop timer</string>
+    <string name="tile_description">Your days, and a button that starts the craving timer</string>
+    <string name="complication_timer">Timer</string>
+    <string name="complication_open">Start the craving timer</string>
+    <plurals name="complication_days">
+        <item quantity="one">%1$d day. Start the craving timer</item>
+        <item quantity="other">%1$d days. Start the craving timer</item>
+    </plurals>
     <string name="answer">How is it?</string>
     <string name="it_passed">It passed</string>
     <string name="still_here">Still here</string>

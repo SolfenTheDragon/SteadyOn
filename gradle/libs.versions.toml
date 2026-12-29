@@ -15,6 +15,9 @@ libsodium = "0.9.6"
 wearCompose = "1.7.2"
 # Must match the Compose UI version that wearCompose brings in.
 wearComposeUi = "1.10.0"
+wearTiles = "1.6.2"
+wearProtoLayout = "1.4.2"
+wearComplications = "1.3.0"
 testRunner = "1.7.0"
 testJunit = "1.3.0"
 playServicesWearable = "20.0.1"
@@ -53,6 +56,9 @@ play-services-wearable = { module = "com.google.android.gms:play-services-wearab
 wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wearCompose" }
 compose-ui-test = { module = "androidx.compose.ui:ui-test-junit4", version.ref = "compose" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "compose" }
+wear-tiles = { module = "androidx.wear.tiles:tiles", version.ref = "wearTiles" }
+wear-protolayout-material3 = { module = "androidx.wear.protolayout:protolayout-material3", version.ref = "wearProtoLayout" }
+wear-complications = { module = "androidx.wear.watchface:watchface-complications-data-source-ktx", version.ref = "wearComplications" }
 wear-ui-test = { module = "androidx.compose.ui:ui-test-junit4", version.ref = "wearComposeUi" }
 wear-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "wearComposeUi" }
 test-runner = { module = "androidx.test:runner", version.ref = "testRunner" }

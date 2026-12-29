@@ -143,6 +143,21 @@ private final class World {
         #expect(world.engine.state.session == session)
     }
 
+    @Test func startingAgainKeepsARunningTimerButNotAnOldOne() throws {
+        let world = try World()
+        let first = try #require(try world.engine.startCraving())
+        world.clock.now += 12 * 60
+        #expect(try world.engine.startCraving() == first)
+        #expect(world.engine.state.outbox.count == 1)
+        world.clock.now += 2 * 60
+        #expect(world.engine.state.activeSession(at: world.clock.now) == nil)
+        let second = try #require(try world.engine.startCraving())
+        #expect(second.cravingId != first.cravingId)
+        world.clock.now -= 5 * 3600
+        #expect(try world.engine.startCraving()?.cravingId != second.cravingId)
+        #expect(world.engine.state.outbox.count == 3)
+    }
+
     @Test func offlineTapsSurviveARestartAndDaysMoveOn() throws {
         let world = try World()
         world.wire.connected = false
@@ -245,6 +260,10 @@ private final class World {
         #expect(world.phone.events == logged)
         #expect(world.view.cravingsPassed == world.phone.cravingsPassed)
     }
+}
+
+@Test func theTimerReadsLikeAClock() {
+    #expect([180, 179.4, 65, 9.1, 0.2, 0].map(clockText) == ["3:00", "3:00", "1:05", "0:10", "0:01", "0:00"])
 }
 
 @Suite struct LocalDateTests {

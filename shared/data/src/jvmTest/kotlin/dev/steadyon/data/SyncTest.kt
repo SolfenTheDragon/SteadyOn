@@ -2,6 +2,7 @@ package dev.steadyon.data
 
 import dev.steadyon.domain.Event
 import dev.steadyon.domain.EventKind
+import dev.steadyon.protocol.activeSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -9,6 +10,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -76,6 +78,72 @@ class SyncTest : SyncTestBase() {
         watch.connected = true
         settle(phone, watch)
         assertEquals(1, phone.stats().cravingsPassed)
+    }
+
+    @Test
+    fun startingAgainKeepsARunningTimerButNotAnOldOne() = runBlocking {
+        val phone = readyPhone()
+        val watch = TestWatch(clock)
+        settle(phone, watch)
+        val first = assertNotNull(watch.engine.startCraving())
+        clock.now += 1.minutes
+        assertEquals(first, watch.engine.startCraving())
+        // Just ended: still waiting for its answer.
+        clock.now += 11.minutes
+        assertEquals(first, watch.engine.startCraving())
+        assertEquals(1, watch.outbox.size)
+
+        clock.now += 2.minutes
+        assertNull(watch.engine.state.value.activeSession(clock.now))
+        val second = assertNotNull(watch.engine.startCraving())
+        assertTrue(second.cravingId != first.cravingId)
+        watch.engine.passed()
+        settle(phone, watch)
+        assertEquals(1, phone.stats().cravingsPassed)
+        assertEquals(2, phone.events().count { it.kind == EventKind.Craving })
+    }
+
+    @Test
+    fun aClockMovedBackDoesNotLeaveTheTimerStuck() = runBlocking {
+        val phone = readyPhone()
+        val watch = TestWatch(clock)
+        settle(phone, watch)
+        val first = assertNotNull(watch.engine.startCraving())
+        clock.now -= 5.hours
+        assertNull(watch.engine.state.value.activeSession(clock.now))
+        assertTrue(assertNotNull(watch.engine.startCraving()).cravingId != first.cravingId)
+    }
+
+    @Test
+    fun everyWatchActionWorksWithThePhoneAwayAndArrivesOnce() = runBlocking {
+        val phone = readyPhone()
+        val watch = TestWatch(clock)
+        settle(phone, watch)
+        watch.connected = false
+        val engine = watch.engine
+        engine.startCraving()
+        clock.now += 3.minutes
+        engine.stillHere()
+        clock.now += 3.minutes
+        engine.passed()
+        engine.startCraving()
+        engine.stopTimer()
+        engine.startCraving()
+        engine.undo(assertNotNull(engine.usedDuringCraving()))
+        engine.slipped()
+        engine.undo(assertNotNull(engine.slipped()))
+        assertTrue(engine.usedMedication())
+        val logged = watch.outbox.map { it.event.id }.toSet()
+        assertEquals(1, watch.view().cravingsPassed)
+        assertTrue(watch.view().waitingToSync)
+        watch.restart()
+        watch.connected = true
+        repeat(2) { settle(phone, watch) }
+        assertEquals(logged, phone.events().map { it.id }.toSet())
+        assertEquals(logged.size, phone.events().size)
+        assertEquals(1, phone.stats().cravingsPassed)
+        assertEquals(1, watch.view().cravingsPassed)
+        assertTrue(!watch.view().waitingToSync)
     }
 
     @Test
