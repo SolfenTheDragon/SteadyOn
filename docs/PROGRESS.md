@@ -44,7 +44,7 @@ the Apple workflow (paid by the minute, started by hand only).
 | --- | --- |
 | Shared logic tests | 85 pass, 0 fail |
 | Phone and watch release builds | Build. The phone one was signed with a test key and ran on the emulator |
-| Shared iPhone Kotlin code | Compiles, before the last small change to Today |
+| Shared iPhone Kotlin code | Compiles |
 | Swift watch logic (`iosApp/WatchCore`) | 18 tests passed in Docker earlier. Swift screens, widget and Xcode project: not compiled |
 | New user to first passed craving | 1 min 41 s, tapped by a script |
 | Update from the Milestone 1 build | Kept all 8 events |
