@@ -1,6 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+/** From keystore.properties or, if absent, STEADYON_* environment variables. Null means unsigned release builds. */
+val signing: Map<String, String>? = run {
+    val file = rootProject.file("keystore.properties")
+    val saved = Properties().apply { if (file.exists()) file.inputStream().use(::load) }
+    fun value(key: String, variable: String) = saved.getProperty(key) ?: providers.environmentVariable(variable).orNull
+    val store = value("storeFile", "STEADYON_STORE_FILE") ?: return@run null
+    val password = value("storePassword", "STEADYON_STORE_PASSWORD") ?: return@run null
+    mapOf("file" to store, "password" to password, "alias" to (value("keyAlias", "STEADYON_KEY_ALIAS") ?: "steadyon"))
 }
 
 android {
@@ -18,6 +30,16 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
         versionName = "0.1.0"
+    }
+
+    signing?.let { values ->
+        signingConfigs.create("release") {
+            storeFile = file(values.getValue("file"))
+            storePassword = values.getValue("password")
+            keyAlias = values.getValue("alias")
+            keyPassword = values.getValue("password")
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
 
     buildFeatures.compose = true

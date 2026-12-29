@@ -34,3 +34,13 @@ Each phone database gets a random dataset ID, which every watch event carries.
   offline to erase its copy.
 - **After a reinstall or new phone:** the ID is unknown. The phone shows the number of unsent logs and asks once
   whether to add or discard them. Importing an export marks its ID as accepted, so matching logs are then added without asking.
+
+## How Apple code is checked without a Mac
+
+| Part | Check on Windows |
+| --- | --- |
+| Shared Kotlin, including the iPhone's WatchConnectivity link and database setup | Compiled for the iOS simulator target, but not linked or run |
+| `iosApp/WatchCore` (watch protocol, queue, day count) | Compiled and tested with Swift 6.2 on Linux: `docker run --rm -v "<repo>/iosApp/WatchCore:/src:ro" -v "<repo>/protocol-fixtures:/fixtures:ro" -e FIXTURES=/fixtures swift:6.2-noble bash -c 'cp -r /src /work && cd /work && swift test'` |
+| Swift screens, watch link, complication and Xcode project | **Not compiled.** They need Apple's SDK |
+
+For this reason the iPhone's watch link is written in Kotlin, and logic in the uncompiled Swift files is kept minimal.
