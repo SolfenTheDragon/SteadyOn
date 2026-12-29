@@ -25,6 +25,8 @@ Defaults that can still be changed unless marked as chosen by the user.
 | D20 | Apple builds wait. The workflow file exists but no repository is created or pushed | Chosen by the user, 2026-12-29 |
 | D21 | Import keeps this phone's habit settings and adds the file's history to them | Merging must never overwrite what is already here |
 | D22 | Export passphrases need at least 10 characters | The file may be stored anywhere, so its passphrase is its only protection |
+| D23 | Screens follow the drawing in the research document, with two differences: "Used medication" (not "Used gum"), and a smoke-free day count on the watch (not "Day 12") | The brief's wording covers every medication, and "Day 12" would be wrong after a slip |
+| D24 | With discreet mode off, alerts say the chosen time "is often a tough time". Discreet mode stays on by default | Wording from the research document |
 | D16 | English (US) text only in version 1, all in resource files | Can be translated later |
 
 ## Wiped phones (D9)

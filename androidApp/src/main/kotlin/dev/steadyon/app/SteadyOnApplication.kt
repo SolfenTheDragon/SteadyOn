@@ -1,9 +1,6 @@
 package dev.steadyon.app
 
 import android.app.Application
-import android.content.Intent
-import android.content.IntentFilter
-import androidx.core.content.ContextCompat
 import androidx.room3.Room
 import dev.steadyon.data.DATABASE_FILE_NAME
 import dev.steadyon.data.Repository
@@ -36,9 +33,19 @@ class SteadyOnApplication : Application() {
 
     val watchLink by lazy { PhoneWatchLink(this, repository) }
 
+    private val alerts by lazy { AlertScheduler(this, repository) }
+
+    suspend fun onDataChanged() {
+        alerts.reschedule()
+        watchLink.publish()
+    }
+
     override fun onCreate() {
         super.onCreate()
         // Picks up anything that arrived while the app was not running, and repairs a lost confirmation.
-        scope.launch { watchLink.syncNow() }
+        scope.launch {
+            watchLink.syncNow()
+            alerts.reschedule()
+        }
     }
 }

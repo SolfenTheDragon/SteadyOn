@@ -1,0 +1,113 @@
+package dev.steadyon.ui
+
+import dev.steadyon.data.PlanRow
+import dev.steadyon.data.ReasonRow
+import dev.steadyon.data.Repository
+import dev.steadyon.domain.Event
+import dev.steadyon.domain.EventKind
+import dev.steadyon.domain.Goal
+import dev.steadyon.domain.Habit
+import dev.steadyon.domain.effectiveEvents
+import dev.steadyon.domain.timeZoneOrUtc
+import dev.steadyon.protocol.DeviceContext
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+
+object Settings {
+    const val DISCREET = "discreet"
+    const val LARGER_TEXT = "larger_text"
+    const val LESS_MOTION = "less_motion"
+    const val COMMON_TRIGGERS = "common_triggers"
+    const val EXPORT_REMINDER_FROM = "export_reminder_from"
+}
+
+/** Tells "no habit yet" apart from "still reading the database". */
+data class Loaded<T>(val value: T)
+
+data class OnboardingAnswers(
+    val goal: Goal = Goal.Stop,
+    val perDay: Double? = null,
+    val packPrice: Double? = null,
+    val packSize: Double? = null,
+    val triggers: Set<String> = emptySet(),
+    val reason: String = "",
+    val quitDate: LocalDate? = null,
+)
+
+fun costPerUnitMicros(packPrice: Double?, packSize: Double?): Long? =
+    if (packPrice == null || packSize == null || packSize <= 0) null else (packPrice / packSize * 1_000_000).toLong()
+
+/**
+ * Behind every screen. Changes run in [scope], which outlives the screens, so a tap is saved even if the person
+ * leaves at once.
+ */
+class AppModel(val repository: Repository, val device: DeviceContext, val platform: Platform, private val scope: CoroutineScope) {
+    private val ticks = flow {
+        while (true) {
+            emit(Unit)
+            delay(20.seconds)
+        }
+    }
+
+    val zone: TimeZone get() = timeZoneOrUtc(device.zoneId())
+    val today: LocalDate get() = device.now().toLocalDateTime(zone).date
+
+    val habit: Flow<Loaded<Habit?>> = repository.habit.map { Loaded(it) }
+    val stats = repository.stats(ticks)
+    val history: Flow<List<Event>> = repository.events.map { effectiveEvents(it).asReversed() }
+
+    /** Two weeks after setup or after the last copy. */
+    val exportDue: Flow<Boolean> = combine(repository.settings, ticks) { settings, _ ->
+        val from = settings[Settings.EXPORT_REMINDER_FROM]?.toLongOrNull() ?: return@combine false
+        device.now() - Instant.fromEpochMilliseconds(from) >= 14.days
+    }
+
+    fun change(block: suspend Repository.() -> Unit) {
+        scope.launch {
+            repository.block()
+            platform.onDataChanged()
+        }
+    }
+
+    fun setting(key: String, value: Boolean) = change { saveSetting(key, value.toString()) }
+
+    fun restartExportReminder() = change {
+        saveSetting(Settings.EXPORT_REMINDER_FROM, device.now().toEpochMilliseconds().toString())
+    }
+
+    fun finishOnboarding(answers: OnboardingAnswers, name: String, unit: String) = change {
+        val habit = Habit(
+            device.newId(), name, "smoking", answers.goal, unit, answers.perDay,
+            costPerUnitMicros(answers.packPrice, answers.packSize), "USD", answers.quitDate, SmokingPack.ID,
+        )
+        saveSetting(Settings.COMMON_TRIGGERS, answers.triggers.joinToString(","))
+        saveSetting(Settings.EXPORT_REMINDER_FROM, device.now().toEpochMilliseconds().toString())
+        saveHabit(habit)
+        if (answers.reason.isNotBlank()) saveReason(ReasonRow(device.newId(), habit.id, answers.reason.trim(), 0))
+    }
+
+    fun savePlan(existing: PlanRow?, habitId: String, trigger: String, response: String, position: Int) = change {
+        savePlan(PlanRow(existing?.id ?: device.newId(), habitId, trigger, response.trim(), existing?.position ?: position))
+    }
+
+    fun addReason(habitId: String, text: String, position: Int) = change {
+        saveReason(ReasonRow(device.newId(), habitId, text.trim(), position))
+    }
+
+    /** [done] runs after the events are saved, never before. */
+    fun slip(duringCraving: Boolean, done: (List<Event>) -> Unit) = change {
+        val events = if (duringCraving) usedDuringCraving() else logNow(EventKind.Use)?.let(::listOf)
+        if (events != null) done(events)
+    }
+}

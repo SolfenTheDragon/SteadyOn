@@ -6,4 +6,5 @@ Not started, and not to be started without a decision.
 - Weekly summaries
 - Home screen widgets
 - Other habits, using the same engine
+- Alerts that taper off as weeks pass, treating needing the app less as success (from the research document)
 - Languages other than English

@@ -1,8 +1,205 @@
 <resources>
-    <string name="sync_test_title">Watch sync check</string>
-    <string name="sync_test_set_up">Use sample settings</string>
-    <string name="sync_test_log">Log a passed craving</string>
-    <string name="sync_test_days">Smoke-free days: %1$d</string>
-    <string name="sync_test_passed">Cravings passed: %1$d</string>
-    <string name="sync_test_events">Stored events: %1$d</string>
+    <!-- General -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="done">Done</string>
+    <string name="add">Add</string>
+    <string name="delete">Delete</string>
+    <string name="undo">Undo</string>
+    <string name="skip">Skip</string>
+    <string name="next">Next</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_plan">Plan</string>
+    <string name="tab_history">History</string>
+    <string name="settings">Settings</string>
+
+    <!-- Triggers -->
+    <string name="trigger_coffee">Coffee</string>
+    <string name="trigger_meal">After a meal</string>
+    <string name="trigger_stress">Stress</string>
+    <string name="trigger_boredom">Boredom</string>
+    <string name="trigger_driving">Driving</string>
+    <string name="trigger_social">Being with others</string>
+    <string name="trigger_drinks">Having a drink</string>
+    <string name="trigger_waking">Waking up</string>
+
+    <!-- Onboarding -->
+    <string name="welcome_title">Welcome</string>
+    <string name="welcome_body">A few quick questions. You can skip all but the first, and change anything later. Your answers stay on this phone.</string>
+    <string name="goal_title">What would you like to do?</string>
+    <string name="goal_stop">Stop smoking</string>
+    <string name="goal_cut_down">Cut down</string>
+    <string name="usual_title">How much do you usually smoke?</string>
+    <string name="usual_per_day">Cigarettes per day</string>
+    <string name="pack_price">Price of a pack (US$)</string>
+    <string name="pack_size">Cigarettes in a pack</string>
+    <string name="number_error">Enter a number, or leave it empty.</string>
+    <string name="triggers_title">When do cravings usually come?</string>
+    <string name="reason_title">What is one reason you want this?</string>
+    <string name="reason_label">Your reason</string>
+    <string name="date_title">When would you like to start?</string>
+    <string name="date_today">Today</string>
+    <string name="date_choose">Choose a date</string>
+    <string name="date_unsure">Not sure yet</string>
+    <string name="date_chosen">Starting %1$s</string>
+    <string name="practice_note">Until then you will be in a practice period. Just log cravings and cigarettes as they happen. This shows what sets them off, so you can plan for it.</string>
+    <string name="finish">Finish</string>
+
+    <!-- Today -->
+    <string name="days_stop">Smoke-free days</string>
+    <string name="days_cut_down">Days without smoking</string>
+    <string name="not_started">Money saved: not started yet</string>
+    <string name="money_unknown">Add your usual amount and cost in Settings</string>
+    <string name="current_run">Current run: %1$s</string>
+    <string name="run_days">%1$d days %2$d hours</string>
+    <string name="run_hours">%1$d hours %2$d minutes</string>
+    <string name="cut_down_today">Smoked today: %1$s</string>
+    <string name="cut_down_total">%1$s smoked, compared with your usual %2$s</string>
+    <string name="cut_down_total_only">%1$s smoked so far</string>
+    <string name="practice_title">Practice period</string>
+    <string name="practice_starts">Your start date is %1$s.</string>
+    <string name="practice_unset">Choose a start date in Settings when you are ready.</string>
+    <string name="passed_and_saved">%1$d cravings passed, %2$s saved</string>
+    <string name="passed_only">Cravings passed: %1$d</string>
+    <string name="plan_short">If %1$s, then %2$s</string>
+    <string name="plan_sentence">If: %1$s\nThen: %2$s</string>
+    <string name="no_plan">Write a plan for a moment that is usually hard.</string>
+    <string name="craving_now">Craving right now</string>
+    <string name="craving_resume">Back to your timer</string>
+    <string name="i_slipped">I slipped</string>
+    <string name="i_smoked_one">I smoked</string>
+    <string name="used_medication">Used medication</string>
+    <string name="medication_logged">Medication logged</string>
+    <string name="held_title">Your watch has logs from before</string>
+    <string name="held_body">Logs waiting: %1$d. They were made before this app was set up here. Add them to your history?</string>
+    <string name="discard">Discard</string>
+    <string name="export_reminder">Your history is only on this phone. Save a copy you can restore later.</string>
+    <string name="export_now">Save a copy</string>
+    <string name="not_now">Not now</string>
+
+    <!-- Craving -->
+    <string name="craving_title">You can ride this out</string>
+    <string name="craving_fact">Cravings usually fade within a few minutes.</string>
+    <string name="time_left">%1$s left</string>
+    <string name="time_done">Time is up. How is it now?</string>
+    <string name="tool_breathe">Breathe</string>
+    <string name="tool_notice">Notice it</string>
+    <string name="tool_reasons">My reasons</string>
+    <string name="tool_plan">My plan</string>
+    <string name="breathe_in">Breathe in</string>
+    <string name="breathe_out">Breathe out</string>
+    <string name="notice_text">Where in your body do you feel it?\n\nYou don\'t have to fight it or act on it. Watch it rise, and watch it fade.</string>
+    <string name="no_reasons">You have not added a reason yet. You can add one under Plan.</string>
+    <string name="it_passed">It passed</string>
+    <string name="still_here">Still here</string>
+    <string name="still_here_note">That\'s okay. The timer has started again. You could try something different this time.</string>
+    <string name="i_smoked">I smoked</string>
+    <string name="stop_timer">Stop timer</string>
+    <string name="passed_title">You got through it</string>
+    <string name="details_title">Want to note anything? It\'s optional.</string>
+    <string name="details_trigger">What set it off?</string>
+    <string name="details_strength">How strong was it?</string>
+    <string name="strength_value">Strength %1$d of 5</string>
+
+    <!-- After a slip -->
+    <string name="slip_title">Thanks for logging it</string>
+    <string name="slip_body">One cigarette doesn\'t undo what you have done. Everything you have built up is still here.</string>
+    <string name="slip_days">%1$d of %2$d days smoke-free</string>
+    <string name="slip_practice">Logging this helps show what sets cravings off.</string>
+    <string name="slip_next">One thing that may help next</string>
+    <string name="slip_note_trigger">Note what set it off</string>
+    <string name="slip_adjust_plan">Adjust a plan</string>
+    <string name="slip_get_help">Talk to someone</string>
+    <string name="undone">Removed</string>
+
+    <!-- Plan -->
+    <string name="plans_title">If-then plans</string>
+    <string name="plan_if">If this happens</string>
+    <string name="plan_then">Then I will</string>
+    <string name="plan_example">For example: take a short walk</string>
+    <string name="reasons_title">My reasons</string>
+
+    <!-- History -->
+    <string name="history_empty">Nothing logged yet.</string>
+    <string name="event_craving">Craving</string>
+    <string name="event_craving_passed">Craving, passed</string>
+    <string name="event_craving_used">Craving, smoked</string>
+    <string name="event_use">Smoked: %1$s</string>
+    <string name="event_medication">Used medication</string>
+    <string name="event_check_in">Check-in</string>
+    <string name="future_event">This time is in the future. The watch or phone clock may have been wrong.</string>
+    <string name="edit_title">Edit entry</string>
+    <string name="edit_time">Change date and time</string>
+    <string name="note_label">Note</string>
+    <string name="amount_label">Cigarettes</string>
+    <string name="patterns_title">Your cravings</string>
+    <string name="patterns_wait">After 10 logged cravings, you will see when they tend to come. So far: %1$d.</string>
+    <string name="by_time">By time of day</string>
+    <string name="by_trigger">By trigger</string>
+    <string name="time_night">Night, 12 to 6 AM</string>
+    <string name="time_morning">Morning, 6 AM to noon</string>
+    <string name="time_afternoon">Afternoon, noon to 6 PM</string>
+    <string name="time_evening">Evening, 6 PM to midnight</string>
+
+    <!-- Alerts. The discreet text must never mention smoking. -->
+    <string name="alert_text_discreet">Time for a quick check-in?</string>
+    <string name="alert_text_open">%1$s is often a tough time. Want a head start on it?</string>
+    <string name="alert_start_timer">Start timer</string>
+    <string name="alert_all_good">All good</string>
+    <string name="alert_not_today">Not today</string>
+    <string name="alert_channel">Check-ins</string>
+
+    <!-- Help -->
+    <string name="help_title">Help</string>
+    <string name="help_call_quitline">Call 1-800-QUIT-NOW</string>
+    <string name="help_quitline_note">Free telephone counseling to help you quit.</string>
+    <string name="help_message">Message someone you trust</string>
+    <string name="help_message_note">Opens your messages app. Nothing is sent until you choose a person and press send.</string>
+    <string name="help_message_text">Hi, I could use some support right now. Do you have a few minutes?</string>
+    <string name="help_best_chance">Combining counseling with medication gives you the best chance of quitting. Ask a doctor or pharmacist which medication is right for you.</string>
+    <string name="help_cdc">CDC: How to quit</string>
+    <string name="help_smokefree">Smokefree.gov</string>
+    <string name="help_urgent">If you need help urgently (US)</string>
+    <string name="help_988">Call 988 for crisis support</string>
+    <string name="help_911">Call 911 in an emergency</string>
+    <string name="help_disclaimer">This app offers support and tracking. It is not medical treatment.</string>
+
+    <!-- Settings -->
+    <string name="settings_goal">My goal and amounts</string>
+    <string name="settings_start_date">Start date: %1$s</string>
+    <string name="settings_no_date">Start date: not chosen</string>
+    <string name="alerts_title">Check-in alerts</string>
+    <string name="alerts_note">None unless you add them. One or two a day is usually enough.</string>
+    <string name="alert_add">Add an alert</string>
+    <string name="alert_denied">Notifications are turned off for this app. You can turn them on in your phone\'s settings.</string>
+    <string name="alert_ignored">You have not responded to the %1$s alert lately. Would another time suit you better?</string>
+    <string name="alert_move">Change time</string>
+    <string name="alert_keep">Keep it</string>
+    <string name="remove">Remove</string>
+    <string name="discreet">Discreet alerts</string>
+    <string name="discreet_note">Alerts never mention smoking.</string>
+    <string name="display_title">Text and motion</string>
+    <string name="larger_text">Larger text</string>
+    <string name="less_motion">Less motion</string>
+    <string name="data_title">My data</string>
+    <string name="export_title">Save a copy</string>
+    <string name="import_title">Restore a copy</string>
+    <string name="passphrase">Passphrase</string>
+    <string name="passphrase_again">Passphrase again</string>
+    <string name="passphrase_rules">At least 10 characters. It can\'t be recovered: if you forget it, nobody can open the file.</string>
+    <string name="passphrase_mismatch">The passphrases don\'t match.</string>
+    <string name="export_done">Copy saved</string>
+    <string name="export_failed">The copy was not saved.</string>
+    <string name="import_choose">Choose file</string>
+    <string name="import_done">Restored. New entries: %1$d</string>
+    <string name="import_wrong">Wrong passphrase, or the file is damaged. Nothing was changed.</string>
+    <string name="import_not_export">That file isn\'t a copy from this app. Nothing was changed.</string>
+    <string name="import_newer">That copy was made by a newer version of this app. Update the app, then try again. Nothing was changed.</string>
+    <string name="working">Working…</string>
+    <string name="delete_all">Delete all my data</string>
+    <string name="delete_all_body">This permanently erases your history, plans and settings from this phone, and from your watch the next time it connects. It can\'t be undone.</string>
+    <string name="delete_all_confirm">Delete everything</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_body">Your data stays on your phone. There is no account, advertising or tracking, and the app has no server. The person who gave you this app can\'t see any of it unless you send them something.\n\nIf you use the watch app, your phone and watch share only what the watch needs: your start date, recent days you smoked, cravings passed, one plan, and what you log on the watch. On Android, when Bluetooth is unavailable, this may pass through Google\'s servers. It is end-to-end encrypted, so Google can\'t read it.\n\nYour data is kept out of cloud backups. If you lose this phone, only a copy you saved yourself can bring it back.\n\nDeleting all data erases everything here. One random code stays, so an old watch can\'t bring erased logs back. It says nothing about you.</string>
 </resources>

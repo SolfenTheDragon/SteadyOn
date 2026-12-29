@@ -32,6 +32,7 @@ kotlin {
             api(libs.compose.ui)
             api(libs.compose.material3)
             implementation(libs.compose.resources)
+            implementation(libs.navigation.compose)
             implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {

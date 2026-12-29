@@ -19,3 +19,31 @@ tap must add exactly one. Write "not run" for anything you skip.
 Bluetooth off alone isn't enough for step 4: Android may carry the data over Wi-Fi or the internet, end-to-end
 encrypted. Also, **Force stop** in Android settings blocks an app from receiving anything until it is opened again.
 This is an Android rule; the watch keeps its events until then.
+
+## Results on emulators, 2026-12-29
+
+Phone: Android 16. Watch: Wear OS, Android 14 image. Counts read from the phone's database and the watch's queue.
+
+| Check | Result |
+| --- | --- |
+| Phone's existing data appears on the watch | Passed |
+| One tap on the watch arrives once | Passed: 1 new event, queue empty |
+| Answer given while disconnected waits on the watch | Passed: 1 waiting, nothing on the phone |
+| It survives a force stop of the watch app while disconnected | Passed |
+| It arrives once after reconnecting | Passed, after refreshing the emulator link (below) |
+| Steps 3, 5 to 7, 9 and 10, and anything on real devices | **Not run** |
+
+After the cut, Google's service kept a dead network connection open and did not redial within a minute. The refresh
+command below fixed it. Real watches use Bluetooth, so check steps 4 to 7 on real devices.
+
+## Pairing two emulators without Android Studio
+
+The phone needs the Google Pixel Watch app from the Play Store.
+
+```
+adb -s <phone> forward tcp:5601 tcp:5601
+adb -s <phone> shell am start -n com.google.android.apps.wear.companion/.EmulatorActivity --es emulator-name <watch AVD>
+adb -s <watch> shell am broadcast -a com.google.android.gms.wearable.EMULATOR --es operation refresh-emulator-connection
+```
+
+Run the first line again whenever the phone emulator or adb restarts.
