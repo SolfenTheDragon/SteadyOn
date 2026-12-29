@@ -32,6 +32,11 @@ object Settings {
     /** What was typed, because the habit itself stores only the cost of one unit. */
     const val PRICE = "price"
     const val PRICE_COVERS = "price_covers"
+    const val SAVING_FOR = "saving_for"
+    const val SAVING_PRICE = "saving_price"
+    /** The largest total already shown on Today. */
+    const val SEEN_DAYS = "seen_days"
+    const val SEEN_CRAVINGS = "seen_cravings"
     const val EXPORT_REMINDER_FROM = "export_reminder_from"
 }
 
@@ -103,6 +108,8 @@ class AppModel(val repository: Repository, val device: DeviceContext, val platfo
 
     fun saveGoal(habit: Habit, goal: Goal, amounts: Amounts) = change {
         saveAmountTexts(amounts)
+        // A price in the old currency would be wrong.
+        if (amounts.currency != habit.currency) saveSetting(Settings.SAVING_PRICE, "")
         saveHabit(
             habit.copy(
                 goal = goal, unit = amounts.unit, baselineUnitsPerDay = amounts.baseline, costPerUnitMicros = amounts.costPerUnit,
@@ -113,6 +120,11 @@ class AppModel(val repository: Repository, val device: DeviceContext, val platfo
 
     fun savePlan(existing: PlanRow?, habitId: String, trigger: String, response: String, position: Int) = change {
         savePlan(PlanRow(existing?.id ?: device.newId(), habitId, trigger, response.trim(), existing?.position ?: position))
+    }
+
+    fun savingFor(name: String, price: String) = change {
+        saveSetting(Settings.SAVING_FOR, name)
+        saveSetting(Settings.SAVING_PRICE, price)
     }
 
     fun addReason(habitId: String, text: String, position: Int) = change {

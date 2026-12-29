@@ -69,7 +69,7 @@ The layouts are our own judgment, guided by the findings. They have not been tri
 
 ## Not adopted
 
-- **Badges, missions, mascots, games:** ruled out by the brief, and some people found that style childish.
+- **Badges, missions, mascots, games:** plain milestones were added later (PSYCHOLOGY_RESEARCH.md). The rest is ruled out by the brief, and some people found that style childish.
 - **Community or advisor chat:** needs a server and accounts. Help links to a phone line and a chosen person instead.
 - **Running clock as the main number:** it returns to zero after a slip.
 - **Health recovery bars:** popular, but percentages like "Lung function 100%" are medical claims we can't support.

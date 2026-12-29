@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.steadyon.ui.resources.*
+import dev.steadyon.domain.WinKind
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private enum class Tool { Breathe, Notice, Reasons, Plan }
@@ -61,8 +63,10 @@ fun Craving(model: AppModel, lessMotion: Boolean, onLeave: () -> Unit, onSmoked:
     var tool by rememberSaveable { mutableStateOf(Tool.Breathe) }
     val reasons by model.repository.reasons.collectAsState(emptyList())
     val plans by model.repository.plans.collectAsState(emptyList())
+    val events by remember { model.history }.collectAsState(emptyList())
+    val helped = helpedBefore(events)
     // An empty tool would only disappoint at a hard moment.
-    val tools = Tool.entries.filter { (it != Tool.Reasons || reasons.isNotEmpty()) && (it != Tool.Plan || plans.isNotEmpty()) }
+    val tools = Tool.entries.filter { (it != Tool.Reasons || reasons.isNotEmpty()) && (it != Tool.Plan || plans.isNotEmpty() || helped.isNotEmpty()) }
 
     Page(
         null, centered = true,
@@ -107,6 +111,10 @@ fun Craving(model: AppModel, lessMotion: Boolean, onLeave: () -> Unit, onSmoked:
                         stringResource(Res.string.plan_short, midSentence(triggerName(it.trigger)), midSentence(it.response)),
                         style = MaterialTheme.typography.titleMedium,
                     )
+                }
+                if (helped.isNotEmpty()) {
+                    Label(stringResource(Res.string.helped_before))
+                    helped.forEach { Text(it, style = MaterialTheme.typography.titleMedium) }
                 }
             }
         }
@@ -166,19 +174,34 @@ private fun TimerRing(left: Duration, breathing: Boolean, lessMotion: Boolean) {
 private fun Passed(model: AppModel, cravingId: String, onDone: () -> Unit) {
     var trigger by rememberSaveable { mutableStateOf<String?>(null) }
     var strength by rememberSaveable { mutableStateOf<Int?>(null) }
+    var helped by rememberSaveable { mutableStateOf<String?>(null) }
+    val events by remember { model.history }.collectAsState(emptyList())
+    val stats by remember { model.stats }.collectAsState(null)
     Page(
         stringResource(Res.string.passed_title),
         bottom = {
             BigButton(stringResource(Res.string.done)) {
-                if (trigger != null || strength != null) model.change { correct(cravingId, trigger = trigger, strength = strength) }
+                val count = stats?.cravingsPassed
+                model.change {
+                    if (trigger != null || strength != null || helped != null) correct(cravingId, trigger = trigger, note = helped, strength = strength)
+                    // Said here already, so Today doesn't repeat it.
+                    if (count != null) saveSetting(Settings.SEEN_CRAVINGS, count.toString())
+                }
                 onDone()
             }
         },
     ) {
-        val stats by remember { model.stats }.collectAsState(null)
-        stats?.let { Text(stringResource(Res.string.passed_total, it.cravingsPassed), style = MaterialTheme.typography.titleMedium) }
+        Text(stringResource(Res.string.passed_note))
+        stats?.let { Text(winText(WinKind.CravingsPassed, it.cravingsPassed), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineSmall) }
+        // This craving's own trigger isn't saved until Done.
+        val before = timesPassed(events, trigger)
+        trigger?.takeIf { before > 0 }?.let {
+            Text(pluralStringResource(Res.plurals.passed_trigger, before + 1, before + 1, triggerName(it)), style = MaterialTheme.typography.titleMedium)
+        }
         Panel {
             Label(stringResource(Res.string.details_title))
+            Subheading(stringResource(Res.string.helped_title))
+            HelpedChoices(helped) { helped = it }
             Details(trigger, { trigger = it }, strength, { strength = it })
         }
     }

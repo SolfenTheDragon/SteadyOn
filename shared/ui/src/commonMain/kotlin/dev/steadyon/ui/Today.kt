@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.contentDescription
 import dev.steadyon.domain.DayMark
 import dev.steadyon.domain.formatMoneyShort
 import dev.steadyon.domain.lastWeek
+import dev.steadyon.domain.wins
 import kotlinx.datetime.LocalDate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
@@ -42,11 +43,13 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
     val held by model.repository.heldCount.collectAsState(0)
     val exportDue by remember { model.exportDue }.collectAsState(false)
     val alerts by model.repository.alerts.collectAsState(emptyList())
+    val settings by model.repository.settings.collectAsState(null)
     val scope = rememberCoroutineScope()
     val medicationLogged = stringResource(Res.string.medication_logged)
     val undo = stringResource(Res.string.undo)
 
-    val events by remember { model.history }.collectAsState(emptyList())
+    // Null until read. An empty log would look like one without slips, and show too many days for a moment.
+    val events by remember { model.history }.collectAsState(null)
     Page(
         title = null,
         top = {
@@ -76,6 +79,9 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
             }
         },
     ) {
+        val today = model.today
+        val reached = remember(habit, events, today) { events?.let { wins(habit, it, model.device.now(), model.zone) }.orEmpty() }
+        val newWin = settings?.let { unseenWin(reached, it) }
         val asking = alerts.firstOrNull { it.shouldAskToChange }
         if (held > 0) {
             Panel {
@@ -86,6 +92,8 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
                     QuietButton(stringResource(Res.string.discard)) { model.change { discardHeldEvents() } }
                 }
             }
+        } else if (newWin != null) {
+            WinCard(model, newWin) { open(Routes.WINS) }
         } else if (asking != null) {
             AskAboutAlert(model, asking)
         } else if (exportDue) {
@@ -98,8 +106,9 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
             }
         }
 
-        stats?.let { stats ->
-            Hero(habit, stats, lastWeek(habit, events, model.device.now(), model.zone)) { open(Routes.SETTINGS) }
+        val log = events
+        if (log != null) stats?.let { stats ->
+            Hero(habit, stats, lastWeek(habit, log, model.device.now(), model.zone)) { open(Routes.SETTINGS) }
             Tiles(stats) { open(Routes.SETTINGS) }
         }
         val plan = plans.firstOrNull()
@@ -110,6 +119,12 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
                 else stringResource(Res.string.plan_short, midSentence(triggerName(plan.trigger)), midSentence(plan.response)),
                 style = MaterialTheme.typography.titleMedium,
             )
+        }
+        if (newWin == null) reached.firstOrNull()?.let {
+            PanelButton({ open(Routes.WINS) }) {
+                Label(stringResource(Res.string.wins_title))
+                Text(winText(it.kind, it.count), style = MaterialTheme.typography.titleMedium)
+            }
         }
         if (stats?.days != null) HowCounted()
     }
@@ -124,6 +139,11 @@ private fun Hero(habit: Habit, stats: Stats, week: List<Pair<LocalDate, DayMark>
         if (habit.quitDate == null) QuietButton(stringResource(Res.string.date_choose), onClick = onSetDate)
         return@Panel
     }
+    if (days.completed == 0) {
+        // A large zero would be a poor welcome to a day that takes effort.
+        Heading(stringResource(Res.string.first_day))
+        if (week.last().second != DayMark.Used) Text(stringResource(Res.string.first_day_note))
+    } else
     // Read out as one item: "Smoke-free days, 12".
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Text(if (habit.goal == Goal.Stop) words(Res.string.days_stop, Res.string.days_stop_vape) else words(Res.string.days_cut_down, Res.string.days_cut_down_vape), style = MaterialTheme.typography.titleMedium)
@@ -134,7 +154,8 @@ private fun Hero(habit: Habit, stats: Stats, week: List<Pair<LocalDate, DayMark>
     stats.cutDown?.let { progress ->
         Text(words(Res.string.cut_down_today, Res.string.cut_down_today_vape, formatAmount(progress.usedToday)))
         val usual = progress.usual
-        Label(
+        // The totals cover full days only, so there is nothing to compare on the first.
+        if (days.completed > 0) Label(
             if (usual == null) words(Res.string.cut_down_total_only, Res.string.cut_down_total_only_vape, formatAmount(progress.used))
             else stringResource(Res.string.cut_down_total, formatAmount(progress.used), formatAmount(usual)),
         )

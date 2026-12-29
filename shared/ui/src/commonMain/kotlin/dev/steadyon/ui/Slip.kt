@@ -12,6 +12,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.steadyon.ui.resources.*
+import dev.steadyon.domain.DayMark
+import dev.steadyon.domain.WinKind
+import dev.steadyon.domain.lastWeek
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -20,15 +24,27 @@ fun Slip(model: AppModel, habit: Habit, events: List<Event>, open: (String) -> U
     val plans by model.repository.plans.collectAsState(emptyList())
     var trigger by rememberSaveable { mutableStateOf<String?>(null) }
     var planning by rememberSaveable { mutableStateOf(false) }
+    val history by remember { model.history }.collectAsState(emptyList())
+    val helped = helpedBefore(history)
     val plan = plans.firstOrNull { it.trigger == trigger }
     Page(stringResource(Res.string.slip_title), bottom = { BigButton(stringResource(Res.string.done), onClick = onLeave) }) {
         val days = stats?.days
-        Text(if (days == null) stringResource(Res.string.slip_practice) else words(Res.string.slip_body, Res.string.slip_body_vape))
-        if (days != null && days.completed > 0 && habit.goal == Goal.Stop) {
+        val stopping = days != null && habit.goal == Goal.Stop
+        Text(if (stopping) words(Res.string.slip_body, Res.string.slip_body_vape) else stringResource(Res.string.slip_practice))
+        stats?.cutDown?.let { Text(words(Res.string.cut_down_today, Res.string.cut_down_today_vape, formatAmount(it.usedToday)), style = MaterialTheme.typography.titleMedium) }
+        // Proof from their own log that they can do this. A zero would be the opposite, so it is left out.
+        val cravings = stats?.cravingsPassed ?: 0
+        val withDays = stopping && days != null && days.withoutUse > 0
+        if (withDays || cravings > 0) {
             Panel {
-                Text(words(Res.string.slip_days, Res.string.slip_days_vape, days.withoutUse, days.completed), style = MaterialTheme.typography.headlineSmall)
-                stats?.let { Label(stringResource(Res.string.passed_total, it.cravingsPassed)) }
+                if (withDays) Text(words(Res.string.slip_days, Res.string.slip_days_vape, days!!.withoutUse, days.completed), style = MaterialTheme.typography.headlineSmall)
+                if (cravings > 0) Text(winText(WinKind.CravingsPassed, cravings), style = MaterialTheme.typography.titleMedium)
             }
+        }
+        val hardWeek = stopping && lastWeek(habit, history, model.device.now(), model.zone).count { it.second == DayMark.Used } >= 3
+        if (hardWeek) Panel {
+            Text(stringResource(Res.string.slip_hard_week))
+            QuietButton(stringResource(Res.string.slip_get_help)) { open(Routes.HELP) }
         }
         // One next step: naming what set it off, which then turns into a plan.
         Panel {
@@ -38,6 +54,9 @@ fun Slip(model: AppModel, habit: Habit, events: List<Event>, open: (String) -> U
                 events.lastOrNull { it.kind == EventKind.Use }?.let { use -> model.change { correct(use.id, trigger = chosen) } }
             }
             if (trigger != null) {
+                val before = timesPassed(history, trigger)
+                if (before > 0) Text(pluralStringResource(Res.plurals.slip_trigger_before, before, before, triggerName(trigger!!)), style = MaterialTheme.typography.titleMedium)
+                if (helped.isNotEmpty()) Text(stringResource(Res.string.slip_helped, helped.joinToString(", ") { midSentence(it) }))
                 if (plan != null) Text(stringResource(Res.string.plan_short, midSentence(triggerName(plan.trigger)), midSentence(plan.response)))
                 QuietButton(stringResource(if (plan == null) Res.string.slip_make_plan else Res.string.slip_change_plan)) { planning = true }
             }
@@ -49,7 +68,7 @@ fun Slip(model: AppModel, habit: Habit, events: List<Event>, open: (String) -> U
                 onLeave()
             }) { Text(stringResource(Res.string.undo)) }
         }
-        TextButton({ open(Routes.HELP) }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(Res.string.slip_get_help)) }
+        if (!hardWeek) TextButton({ open(Routes.HELP) }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(Res.string.slip_get_help)) }
     }
     if (planning) {
         PlanDialog(

@@ -33,6 +33,10 @@ Defaults that can still be changed unless marked as chosen by the user.
 | D28 | People choose cigarettes or vapes, their price and one of 40 currencies. US dollar prices start at the US average | Asked for by the user, 2026-12-29 |
 | D29 | For vapes, the price is divided by the days one lasts, and a day with any vaping saves nothing | Puffs can't be counted reliably, and this never overstates savings |
 | D30 | Changing currency clears the price instead of converting it | Converting needs exchange rates from the internet, and prices differ by country anyway |
+| D31 | Milestones are worked out from totals in the log, never from days in a row, and shown once as a plain card | A slip can't take one away. See PSYCHOLOGY_RESEARCH.md. The brief rules out confetti and streak warnings |
+| D32 | "What helped?" is saved as the craving's note. Only the ready-made answers are shown again later | Notes already export, edit and delete. Free notes may be about something private |
+| D33 | The thing being saved for and its price stay on this phone and are not in exports | Settings are never exported. It takes seconds to enter again |
+| D34 | With a cut-down goal, logging a cigarette no longer shows the after-a-slip message | Smoking less is the goal there, so one cigarette isn't a slip |
 | D16 | English (US) text only in version 1, all in resource files | Can be translated later |
 
 ## Wiped phones (D9)

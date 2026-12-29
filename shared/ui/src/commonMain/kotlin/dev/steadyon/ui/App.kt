@@ -31,6 +31,7 @@ object Routes {
     const val SLIP = "slip"
     const val SETTINGS = "settings"
     const val HELP = "help"
+    const val WINS = "wins"
     const val EXPORT = "export"
     const val IMPORT = "import"
     const val PRIVACY = "privacy"
@@ -90,6 +91,7 @@ private fun Main(model: AppModel, habit: Habit, lessMotion: Boolean, openCraving
             }
             composable(Routes.SLIP) { Slip(model, habit, slip, open, home) }
             composable(Routes.SETTINGS) { SettingsPage(model, habit, open) { nav.popBackStack() } }
+            composable(Routes.WINS) { WinsPage(model, habit) { nav.popBackStack() } }
             composable(Routes.HELP) { HelpPage(model, habit) { nav.popBackStack() } }
             composable(Routes.EXPORT) { ExportPage(model) { nav.popBackStack() } }
             composable(Routes.IMPORT) { ImportPage(model) { nav.popBackStack() } }
