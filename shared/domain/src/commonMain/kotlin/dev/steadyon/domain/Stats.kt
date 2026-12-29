@@ -3,12 +3,14 @@ package dev.steadyon.domain
 import kotlin.math.max
 import kotlin.math.roundToLong
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.toLocalDateTime
@@ -37,7 +39,29 @@ data class Stats(
     val savings: Savings,
     /** Only for a cut-down goal that has started. */
     val cutDown: CutDownProgress?,
-)
+    val usedSinceStart: Boolean = false,
+) {
+    /** Hidden after a use until it reaches a day, because a counter back at zero makes people give up (docs/UX_RESEARCH.md). */
+    val runToShow: Duration? get() = currentRun?.takeIf { !usedSinceStart || it >= 1.days }
+}
+
+enum class DayMark { NotStarted, WithoutUse, Used, Today }
+
+/** The last seven days, today last. Today counts as without use only once it is over. */
+fun lastWeek(habit: Habit, events: Collection<Event>, now: Instant, zone: TimeZone): List<Pair<LocalDate, DayMark>> {
+    val today = now.toLocalDateTime(zone).date
+    val used = effectiveEvents(events).filter { it.habitId == habit.id && it.unitsUsed > 0 }.map { it.localDate }.toSet()
+    return (6 downTo 0).map { back ->
+        val date = today.minus(back, DateTimeUnit.DAY)
+        val quitDate = habit.quitDate
+        date to when {
+            quitDate == null || date < quitDate -> DayMark.NotStarted
+            date in used -> DayMark.Used
+            date == today -> DayMark.Today
+            else -> DayMark.WithoutUse
+        }
+    }
+}
 
 /** A stored zone ID may be unknown on another device; UTC keeps the event rather than losing it. */
 fun timeZoneOrUtc(id: String): TimeZone =
@@ -82,6 +106,7 @@ fun calculateStats(habit: Habit, events: Collection<Event>, now: Instant, zone: 
         } else {
             null
         },
+        usedSinceStart = uses.isNotEmpty(),
     )
 }
 

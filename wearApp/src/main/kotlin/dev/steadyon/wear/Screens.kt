@@ -58,7 +58,8 @@ private const val OUT_MS = 6000L
 /** The phone app's dark colors. */
 private val colors = ColorScheme(
     primary = Color(0xFF9BD1CA), onPrimary = Color(0xFF003733),
-    primaryContainer = Color(0xFF1F4F4A), onPrimaryContainer = Color(0xFFCDE8E3),
+    primaryContainer = Color(0xFF1F4540), onPrimaryContainer = Color(0xFFD3E9E4),
+    secondaryContainer = Color(0xFF1F4540), onSecondaryContainer = Color(0xFFD3E9E4),
 )
 
 /** At most three screens: status, timer and result. [change] runs work that must outlive the screen. */
@@ -194,7 +195,10 @@ private fun Timer(session: CravingSession, onAnswer: () -> Unit) {
         }
     }
     Box(Modifier.fillMaxSize(), Alignment.Center) {
-        CircularProgressIndicator(progress = { (left / TIMER).toFloat() }, modifier = Modifier.fillMaxSize().padding(4.dp), strokeWidth = 4.dp)
+        // The gap at the top leaves room for the clock.
+        CircularProgressIndicator(
+            progress = { (left / TIMER).toFloat() }, modifier = Modifier.fillMaxSize().padding(4.dp), startAngle = 295f, endAngle = 245f, strokeWidth = 4.dp,
+        )
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val seconds = (left.inWholeMilliseconds + 999) / 1000
             Text("${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}", style = MaterialTheme.typography.displayMedium)
@@ -230,16 +234,16 @@ private fun Result(change: (suspend WatchEngine.() -> Unit) -> Unit, onSlip: (Sl
     }
 }
 
-/** The main choice has a tinted fill and a strong border; the others only a thin border. */
+/** The main choice has a solid fill, as on the phone; the others only a thin border. */
 @Composable
 private fun Choice(text: String, main: Boolean, onClick: () -> Unit) = Button(
     onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(12.dp, 6.dp),
     colors = if (main) {
-        ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+        ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
     } else {
         ButtonDefaults.outlinedButtonColors()
     },
-    border = BorderStroke(if (main) 2.dp else 1.dp, if (main) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
+    border = if (main) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
 ) { Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
 
 /** Breathing in is one longer pulse and out is two short ones, so the guide works without looking. */

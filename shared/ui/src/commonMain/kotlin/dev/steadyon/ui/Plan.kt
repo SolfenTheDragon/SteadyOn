@@ -19,31 +19,43 @@ fun Plan(model: AppModel, habit: Habit, open: (String) -> Unit) {
     val settings by model.repository.settings.collectAsState(emptyMap())
     var editing by remember { mutableStateOf<PlanRow?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
-    var reason by rememberSaveable { mutableStateOf("") }
+    var addingReason by rememberSaveable { mutableStateOf(false) }
     Page(stringResource(Res.string.tab_plan)) {
         Subheading(stringResource(Res.string.plans_title))
-        if (plans.isEmpty()) Text(stringResource(Res.string.no_plan))
+        Text(stringResource(Res.string.plans_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
         plans.forEach { plan ->
-            Card({ editing = plan }, Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.plan_sentence, triggerName(plan.trigger), plan.response), Modifier.padding(16.dp))
+            PanelButton({ editing = plan }) {
+                Label(stringResource(Res.string.plan_if_short))
+                Text(triggerName(plan.trigger), style = MaterialTheme.typography.titleMedium)
+                Label(stringResource(Res.string.plan_then_short))
+                Text(plan.response, style = MaterialTheme.typography.titleMedium)
             }
         }
-        QuietButton(stringResource(Res.string.add)) { adding = true }
+        if (plans.isEmpty()) BigButton(stringResource(Res.string.plan_add)) { adding = true }
+        else QuietButton(stringResource(Res.string.plan_add), Modifier.fillMaxWidth()) { adding = true }
+        Spacer(Modifier.height(8.dp))
         Subheading(stringResource(Res.string.reasons_title))
-        reasons.forEach { row ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(row.text, Modifier.weight(1f))
-                TextButton({ model.change { deleteReason(row.id) } }) { Text(stringResource(Res.string.remove)) }
+        if (reasons.isNotEmpty()) Panel {
+            reasons.forEach { row ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(row.text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    TextButton({ model.change { deleteReason(row.id) } }) { Text(stringResource(Res.string.remove)) }
+                }
             }
         }
-        OutlinedTextField(reason, { reason = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.reason_label)) })
-        if (reason.isNotBlank()) {
-            QuietButton(stringResource(Res.string.add)) {
-                model.addReason(habit.id, reason, reasons.size)
-                reason = ""
-            }
+        QuietButton(stringResource(Res.string.reason_add), Modifier.fillMaxWidth()) { addingReason = true }
+        Spacer(Modifier.height(8.dp))
+        PanelButton({ open(Routes.HELP) }) {
+            Text(stringResource(Res.string.slip_get_help), style = MaterialTheme.typography.titleMedium)
+            Label(stringResource(Res.string.help_quitline_note))
         }
-        QuietButton(stringResource(Res.string.help_title)) { open(Routes.HELP) }
+    }
+    if (addingReason) {
+        var reason by rememberSaveable { mutableStateOf("") }
+        FormDialog(
+            stringResource(Res.string.reason_title), canSave = reason.isNotBlank(), { addingReason = false },
+            onSave = { model.addReason(habit.id, reason, reasons.size) }, onDelete = null,
+        ) { ReasonFields(reason) { reason = it } }
     }
     if (adding || editing != null) {
         val common = settings[Settings.COMMON_TRIGGERS].orEmpty().split(',').firstOrNull { it.isNotEmpty() && plans.none { p -> p.trigger == it } }
@@ -60,7 +72,13 @@ fun Plan(model: AppModel, habit: Habit, open: (String) -> Unit) {
 }
 
 @Composable
-private fun PlanDialog(plan: PlanRow?, suggested: String?, onDismiss: () -> Unit, onDelete: (PlanRow) -> Unit, onSave: (String, String) -> Unit) {
+fun ReasonFields(reason: String, onChange: (String) -> Unit) {
+    Ideas(listOf(Res.string.reason_health, Res.string.reason_family, Res.string.reason_money, Res.string.reason_control), reason, onChange)
+    OutlinedTextField(reason, onChange, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.reason_label)) })
+}
+
+@Composable
+fun PlanDialog(plan: PlanRow?, suggested: String?, onDismiss: () -> Unit, onDelete: (PlanRow) -> Unit, onSave: (String, String) -> Unit) {
     var trigger by rememberSaveable { mutableStateOf(plan?.trigger ?: suggested) }
     var response by rememberSaveable { mutableStateOf(plan?.response.orEmpty()) }
     FormDialog(
@@ -69,9 +87,10 @@ private fun PlanDialog(plan: PlanRow?, suggested: String?, onDismiss: () -> Unit
     ) {
         Subheading(stringResource(Res.string.plan_if))
         TriggerChoices(setOfNotNull(trigger)) { trigger = it }
+        Subheading(stringResource(Res.string.plan_then))
+        Ideas(listOf(Res.string.idea_walk, Res.string.idea_water, Res.string.idea_breathe, Res.string.idea_text), response) { response = it }
         OutlinedTextField(
-            response, { response = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.plan_then)) },
-            supportingText = { Text(stringResource(Res.string.plan_example)) },
+            response, { response = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.plan_own)) },
         )
     }
 }

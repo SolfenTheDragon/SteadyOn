@@ -34,23 +34,40 @@
     <string name="usual_per_day">Cigarettes per day</string>
     <string name="pack_price">Price of a pack (US$)</string>
     <string name="pack_size">Cigarettes in a pack</string>
+    <string name="step_of">Step %1$d of %2$d</string>
+    <string name="goal_stop_note">Choose a day to start, now or later.</string>
+    <string name="goal_cut_down_note">Smoke less than usual, at your own pace.</string>
+    <string name="usual_note">Used only to work out the money you save.</string>
+    <string name="triggers_note">Choose any that fit.</string>
+    <string name="reason_note">You will see it during a craving.</string>
     <string name="number_error">Enter a number, or leave it empty.</string>
     <string name="triggers_title">When do cravings usually come?</string>
     <string name="reason_title">What is one reason you want this?</string>
+    <string name="reason_health">My health</string>
+    <string name="reason_family">My family</string>
+    <string name="reason_money">Saving money</string>
+    <string name="reason_control">Feeling in control</string>
     <string name="reason_label">Your reason</string>
     <string name="date_title">When would you like to start?</string>
     <string name="date_today">Today</string>
     <string name="date_choose">Choose a date</string>
     <string name="date_unsure">Not sure yet</string>
-    <string name="date_chosen">Starting %1$s</string>
     <string name="practice_note">Until then you will be in a practice period. Just log cravings and cigarettes as they happen. This shows what sets them off, so you can plan for it.</string>
     <string name="finish">Finish</string>
 
     <!-- Today -->
     <string name="days_stop">Smoke-free days</string>
     <string name="days_cut_down">Days without smoking</string>
-    <string name="not_started">Money saved: not started yet</string>
-    <string name="money_unknown">Add your usual amount and cost in Settings</string>
+    <string name="days_of">of %1$d days so far</string>
+    <string name="week_read_out">Days without smoking in the last 7: %1$d</string>
+    <string name="passed_label">cravings passed</string>
+    <string name="saved_label">saved</string>
+    <string name="not_started">Not started yet</string>
+    <string name="money_label">money saved</string>
+    <string name="money_unknown">Add your costs</string>
+    <string name="plan_label">Your plan</string>
+    <string name="counts_title">How this is counted</string>
+    <string name="counts_body">Days without smoking are full days since your start date with no cigarettes logged. Today is added once it is over.\n\nCravings passed are the ones you marked "It passed".\n\nMoney saved is what you would usually have spent since your start date, minus what you logged.\n\nLogging a cigarette never resets these totals.</string>
     <string name="current_run">Current run: %1$s</string>
     <string name="run_days">%1$d days %2$d hours</string>
     <string name="run_hours">%1$d hours %2$d minutes</string>
@@ -59,9 +76,7 @@
     <string name="cut_down_total_only">%1$s smoked so far</string>
     <string name="practice_title">Practice period</string>
     <string name="practice_starts">Your start date is %1$s.</string>
-    <string name="practice_unset">Choose a start date in Settings when you are ready.</string>
-    <string name="passed_and_saved">%1$d cravings passed, %2$s saved</string>
-    <string name="passed_only">Cravings passed: %1$d</string>
+    <string name="practice_unset">Choose a start date when you are ready.</string>
     <string name="plan_short">If %1$s, then %2$s</string>
     <string name="plan_sentence">If: %1$s\nThen: %2$s</string>
     <string name="no_plan">Write a plan for a moment that is usually hard.</string>
@@ -81,21 +96,21 @@
     <!-- Craving -->
     <string name="craving_title">You can ride this out</string>
     <string name="craving_fact">Cravings usually fade within a few minutes.</string>
-    <string name="time_left">%1$s left</string>
+    <string name="time_left">%1$s</string>
     <string name="time_done">Time is up. How is it now?</string>
     <string name="tool_breathe">Breathe</string>
     <string name="tool_notice">Notice it</string>
-    <string name="tool_reasons">My reasons</string>
-    <string name="tool_plan">My plan</string>
+    <string name="tool_reasons">Reasons</string>
+    <string name="tool_plan">Plan</string>
     <string name="breathe_in">Breathe in</string>
     <string name="breathe_out">Breathe out</string>
     <string name="notice_text">Where in your body do you feel it?\n\nYou don't have to fight it or act on it. Watch it rise, and watch it fade.</string>
-    <string name="no_reasons">You have not added a reason yet. You can add one under Plan.</string>
     <string name="it_passed">It passed</string>
     <string name="still_here">Still here</string>
-    <string name="still_here_note">That's okay. The timer has started again. You could try something different this time.</string>
+    <string name="still_here_note">That's okay. The timer has started again. Here is something different to try.</string>
     <string name="i_smoked">I smoked</string>
     <string name="stop_timer">Stop timer</string>
+    <string name="passed_total">Cravings passed so far: %1$d</string>
     <string name="passed_title">You got through it</string>
     <string name="details_title">Want to note anything? It's optional.</string>
     <string name="details_trigger">What set it off?</string>
@@ -107,17 +122,25 @@
     <string name="slip_body">One cigarette doesn't undo what you have done. Everything you have built up is still here.</string>
     <string name="slip_days">%1$d of %2$d days smoke-free</string>
     <string name="slip_practice">Logging this helps show what sets cravings off.</string>
-    <string name="slip_next">One thing that may help next</string>
-    <string name="slip_note_trigger">Note what set it off</string>
-    <string name="slip_adjust_plan">Adjust a plan</string>
+    <string name="slip_mistake">Logged by mistake?</string>
+    <string name="slip_make_plan">Plan for next time</string>
+    <string name="slip_change_plan">Change this plan</string>
     <string name="slip_get_help">Talk to someone</string>
-    <string name="undone">Removed</string>
 
     <!-- Plan -->
     <string name="plans_title">If-then plans</string>
     <string name="plan_if">If this happens</string>
     <string name="plan_then">Then I will</string>
-    <string name="plan_example">For example: take a short walk</string>
+    <string name="plans_note">Decide now what you will do when a hard moment comes.</string>
+    <string name="plan_add">Add a plan</string>
+    <string name="plan_if_short">If</string>
+    <string name="plan_then_short">Then</string>
+    <string name="idea_walk">Take a short walk</string>
+    <string name="idea_water">Drink a glass of water</string>
+    <string name="idea_breathe">Breathe slowly for a minute</string>
+    <string name="idea_text">Text a friend</string>
+    <string name="reason_add">Add a reason</string>
+    <string name="plan_own">Or write your own</string>
     <string name="reasons_title">My reasons</string>
 
     <!-- History -->
@@ -134,6 +157,7 @@
     <string name="note_label">Note</string>
     <string name="amount_label">Cigarettes</string>
     <string name="patterns_title">Your cravings</string>
+    <string name="most_often">Most often: %1$s</string>
     <string name="patterns_wait">After 10 logged cravings, you will see when they tend to come. So far: %1$d.</string>
     <string name="by_time">By time of day</string>
     <string name="by_trigger">By trigger</string>
@@ -160,6 +184,7 @@
     <string name="help_best_chance">Combining counseling with medication gives you the best chance of quitting. Ask a doctor or pharmacist which medication is right for you.</string>
     <string name="help_cdc">CDC: How to quit</string>
     <string name="help_smokefree">Smokefree.gov</string>
+    <string name="help_read">Read more</string>
     <string name="help_urgent">If you need help urgently (US)</string>
     <string name="help_988">Call 988 for crisis support</string>
     <string name="help_911">Call 911 in an emergency</string>
@@ -167,8 +192,9 @@
 
     <!-- Settings -->
     <string name="settings_goal">My goal and amounts</string>
-    <string name="settings_start_date">Start date: %1$s</string>
-    <string name="settings_no_date">Start date: not chosen</string>
+    <string name="settings_quit_title">My goal</string>
+    <string name="settings_date">Start date</string>
+    <string name="settings_no_date">Not chosen</string>
     <string name="alerts_title">Check-in alerts</string>
     <string name="alerts_note">None unless you add them. One or two a day is usually enough.</string>
     <string name="alert_add">Add an alert</string>
@@ -182,6 +208,7 @@
     <string name="display_title">Text and motion</string>
     <string name="larger_text">Larger text</string>
     <string name="less_motion">Less motion</string>
+    <string name="export_note">An encrypted file only you can open</string>
     <string name="data_title">My data</string>
     <string name="export_title">Save a copy</string>
     <string name="import_title">Restore a copy</string>

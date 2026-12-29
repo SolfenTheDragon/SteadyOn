@@ -7,6 +7,7 @@ import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.datetime.TimeZone
 
 class StatsTest {
     @Test
@@ -92,6 +93,27 @@ class StatsTest {
     fun anUnknownZoneDoesNotLoseTheEvent() {
         val slip = event(Use, "2026-01-03T12:00").copy(zoneId = "Mars/Olympus")
         assertEquals(DayCount(8, 9), stats(habit("2026-01-01"), "2026-01-10T09:00", slip).days)
+    }
+
+    @Test
+    fun runIsHiddenAfterAUseUntilItReachesADay() {
+        val slip = event(Use, "2026-01-05T12:00")
+        assertNull(stats(habit("2026-01-01"), "2026-01-05T12:05", slip).runToShow)
+        assertNull(stats(habit("2026-01-01"), "2026-01-06T11:59", slip).runToShow)
+        assertEquals(24.hours, stats(habit("2026-01-01"), "2026-01-06T12:00", slip).runToShow)
+        // On the first day nothing was lost, so the hours are worth showing.
+        assertEquals(5.hours, stats(habit("2026-01-01"), "2026-01-01T05:00").runToShow)
+    }
+
+    @Test
+    fun lastWeekShowsEachDayOnce() {
+        val slip = event(Use, "2026-01-05T12:00")
+        val week = lastWeek(habit("2026-01-03"), listOf(slip), at("2026-01-07T09:00"), TimeZone.of(NEW_YORK))
+        assertEquals(
+            listOf(DayMark.NotStarted, DayMark.NotStarted, DayMark.WithoutUse, DayMark.WithoutUse, DayMark.Used, DayMark.WithoutUse, DayMark.Today),
+            week.map { it.second },
+        )
+        assertEquals(DayMark.Used, lastWeek(habit("2026-01-03"), listOf(slip), at("2026-01-05T13:00"), TimeZone.of(NEW_YORK)).last().second)
     }
 
     @Test

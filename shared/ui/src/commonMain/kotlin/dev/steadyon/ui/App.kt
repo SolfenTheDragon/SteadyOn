@@ -3,6 +3,7 @@ package dev.steadyon.ui
 import androidx.compose.foundation.layout.Box as Stack
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavHostController
@@ -97,24 +98,22 @@ private fun Main(model: AppModel, habit: Habit, lessMotion: Boolean, openCraving
 
 private val tabs = linkedMapOf(Routes.TODAY to Res.string.tab_today, Routes.PLAN to Res.string.tab_plan, Routes.HISTORY to Res.string.tab_history)
 
-/** Words only. The current tab is shown by bold text and a line, not only by color. */
+/** Words only. The current tab is shown by bold text and a shape, not only by color. */
 @Composable
 private fun Tabs(current: String?, onOpen: (String) -> Unit) = Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
     Row(Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup()) {
         tabs.forEach { (route, name) ->
             val selected = route == current
             Column(
-                Modifier.weight(1f).selectable(selected, role = Role.Tab) { onOpen(route) }.heightIn(min = 56.dp).padding(8.dp),
+                Modifier.weight(1f).selectable(selected, role = Role.Tab) { onOpen(route) }.heightIn(min = 60.dp).padding(8.dp),
                 Arrangement.Center, Alignment.CenterHorizontally,
             ) {
-                Text(
-                    stringResource(name), fontWeight = if (selected) FontWeight.SemiBold else null,
-                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 Surface(
-                    Modifier.padding(top = 4.dp).size(24.dp, 2.dp),
-                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {}
+                    shape = RoundedCornerShape(50), color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                ) { Text(
+                    stringResource(name), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontWeight = if (selected) FontWeight.SemiBold else null,
+                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                ) }
             }
         }
     }

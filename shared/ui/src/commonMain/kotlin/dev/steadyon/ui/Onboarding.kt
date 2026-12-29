@@ -1,7 +1,9 @@
 package dev.steadyon.ui
 
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import dev.steadyon.domain.Goal
+import org.jetbrains.compose.resources.StringResource
 import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -38,14 +40,41 @@ fun Onboarding(model: AppModel) {
         )
     }
 
+    // Steps 2 to 4 can be skipped. Skipping also clears a half-typed answer.
+    val answered = when (step) {
+        1 -> perDay.isNotBlank() || price.isNotBlank()
+        2 -> triggers.isNotEmpty()
+        3 -> reason.isNotBlank()
+        else -> true
+    }
+    val skip: () -> Unit = {
+        when (step) {
+            1 -> {
+                perDay = ""
+                price = ""
+                size = "20"
+            }
+            2 -> triggers = emptyList()
+            3 -> reason = ""
+        }
+        step++
+    }
+
     Page(
         title = if (step == 0) stringResource(Res.string.welcome_title) else null,
         onBack = if (step > 0) ({ step-- }) else null,
+        top = {
+            if (step > 0) Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Label(stringResource(Res.string.step_of, step + 1, LAST_STEP + 1))
+                LinearProgressIndicator({ (step + 1f) / (LAST_STEP + 1) }, Modifier.fillMaxWidth().clearAndSetSemantics {}, drawStopIndicator = {})
+            }
+        },
         bottom = {
             if (step == LAST_STEP) {
                 BigButton(stringResource(Res.string.finish), enabled = !saving, onClick = finish)
             } else if (step > 0) {
-                BigButton(stringResource(Res.string.next), enabled = numbersFine) { step++ }
+                BigButton(stringResource(Res.string.next), enabled = numbersFine && answered) { step++ }
+                TextButton(skip, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.skip)) }
             }
         },
     ) {
@@ -57,20 +86,20 @@ fun Onboarding(model: AppModel) {
                     goal = chosen.wire
                     step = 1
                 }
-                BigButton(stringResource(Res.string.goal_stop)) { choose(Goal.Stop) }
-                BigButton(stringResource(Res.string.goal_cut_down)) { choose(Goal.CutDown) }
+                OptionRow(stringResource(Res.string.goal_stop), stringResource(Res.string.goal_stop_note), goal == Goal.Stop.wire) { choose(Goal.Stop) }
+                OptionRow(stringResource(Res.string.goal_cut_down), stringResource(Res.string.goal_cut_down_note), goal == Goal.CutDown.wire) { choose(Goal.CutDown) }
             }
             1 -> {
-                Heading(stringResource(Res.string.usual_title))
+                Question(Res.string.usual_title, Res.string.usual_note)
                 AmountFields(perDay, { perDay = it }, price, { price = it }, size, { size = it })
             }
             2 -> {
-                Heading(stringResource(Res.string.triggers_title))
+                Question(Res.string.triggers_title, Res.string.triggers_note)
                 TriggerChoices(triggers.toSet()) { id -> triggers = if (id in triggers) triggers - id else triggers + id }
             }
             3 -> {
-                Heading(stringResource(Res.string.reason_title))
-                OutlinedTextField(reason, { reason = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.reason_label)) })
+                Question(Res.string.reason_title, Res.string.reason_note)
+                ReasonFields(reason) { reason = it }
             }
             else -> {
                 Heading(stringResource(Res.string.date_title))
@@ -78,6 +107,12 @@ fun Onboarding(model: AppModel) {
             }
         }
     }
+}
+
+@Composable
+private fun Question(title: StringResource, note: StringResource) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Heading(stringResource(title))
+    Label(stringResource(note))
 }
 
 @Composable
@@ -92,10 +127,10 @@ fun AmountFields(
 @Composable
 fun StartDateChoices(today: LocalDate, chosen: LocalDate?, onChoose: (LocalDate?) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    Choice(stringResource(Res.string.date_today), chosen == today) { onChoose(today) }
-    Choice(stringResource(Res.string.date_choose), chosen != null && chosen != today) { picking = true }
-    Choice(stringResource(Res.string.date_unsure), chosen == null) { onChoose(null) }
-    if (chosen != null) Text(stringResource(Res.string.date_chosen, formatDate(chosen)))
+    OptionRow(stringResource(Res.string.date_today), null, chosen == today) { onChoose(today) }
+    val other = chosen?.takeIf { it != today }
+    OptionRow(stringResource(Res.string.date_choose), other?.let(::formatDate), other != null) { picking = true }
+    OptionRow(stringResource(Res.string.date_unsure), null, chosen == null) { onChoose(null) }
     if (chosen == null || chosen > today) Text(stringResource(Res.string.practice_note))
     if (picking) DateDialog(chosen ?: today, { picking = false }, onChoose)
 }

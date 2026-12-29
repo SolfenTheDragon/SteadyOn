@@ -29,29 +29,30 @@ fun SettingsPage(model: AppModel, habit: Habit, open: (String) -> Unit, onBack: 
     var editingGoal by rememberSaveable { mutableStateOf(false) }
     var editingDate by rememberSaveable { mutableStateOf(false) }
     Page(stringResource(Res.string.settings), onBack) {
-        QuietButton(stringResource(Res.string.settings_goal), Modifier.fillMaxWidth()) { editingGoal = true }
-        val date = habit.quitDate
-        QuietButton(
-            if (date == null) stringResource(Res.string.settings_no_date) else stringResource(Res.string.settings_start_date, formatDate(date)),
-            Modifier.fillMaxWidth(),
-        ) { editingDate = true }
-
-        Subheading(stringResource(Res.string.alerts_title))
-        Alerts(model, habit)
-        SwitchRow(stringResource(Res.string.discreet), stringResource(Res.string.discreet_note), settings[Settings.DISCREET] != "false") {
-            model.setting(Settings.DISCREET, it)
+        Group(stringResource(Res.string.settings_quit_title)) {
+            ListRow(
+                stringResource(Res.string.settings_goal), stringResource(if (habit.goal == Goal.Stop) Res.string.goal_stop else Res.string.goal_cut_down),
+            ) { editingGoal = true }
+            ListRow(
+                stringResource(Res.string.settings_date), habit.quitDate?.let(::formatDate) ?: stringResource(Res.string.settings_no_date),
+            ) { editingDate = true }
         }
-
-        Subheading(stringResource(Res.string.display_title))
-        SwitchRow(stringResource(Res.string.larger_text), null, settings[Settings.LARGER_TEXT] == "true") { model.setting(Settings.LARGER_TEXT, it) }
-        SwitchRow(stringResource(Res.string.less_motion), null, settings[Settings.LESS_MOTION] == "true") { model.setting(Settings.LESS_MOTION, it) }
-
-        Subheading(stringResource(Res.string.data_title))
-        QuietButton(stringResource(Res.string.export_title), Modifier.fillMaxWidth()) { open(Routes.EXPORT) }
-        QuietButton(stringResource(Res.string.import_title), Modifier.fillMaxWidth()) { open(Routes.IMPORT) }
-        QuietButton(stringResource(Res.string.privacy_title), Modifier.fillMaxWidth()) { open(Routes.PRIVACY) }
-        QuietButton(stringResource(Res.string.help_title), Modifier.fillMaxWidth()) { open(Routes.HELP) }
-        DeleteAll(model)
+        Group(stringResource(Res.string.alerts_title)) {
+            Alerts(model, habit)
+            SwitchRow(stringResource(Res.string.discreet), stringResource(Res.string.discreet_note), settings[Settings.DISCREET] != "false") {
+                model.setting(Settings.DISCREET, it)
+            }
+        }
+        Group(stringResource(Res.string.display_title)) {
+            SwitchRow(stringResource(Res.string.larger_text), null, settings[Settings.LARGER_TEXT] == "true") { model.setting(Settings.LARGER_TEXT, it) }
+            SwitchRow(stringResource(Res.string.less_motion), null, settings[Settings.LESS_MOTION] == "true") { model.setting(Settings.LESS_MOTION, it) }
+        }
+        Group(stringResource(Res.string.data_title)) {
+            ListRow(stringResource(Res.string.export_title), stringResource(Res.string.export_note)) { open(Routes.EXPORT) }
+            ListRow(stringResource(Res.string.import_title)) { open(Routes.IMPORT) }
+            ListRow(stringResource(Res.string.privacy_title)) { open(Routes.PRIVACY) }
+            DeleteAll(model)
+        }
     }
     if (editingGoal) GoalDialog(model, habit) { editingGoal = false }
     if (editingDate) {
@@ -80,8 +81,8 @@ private fun GoalDialog(model: AppModel, habit: Habit, onDismiss: () -> Unit) {
         },
         onDelete = null,
     ) {
-        Choice(stringResource(Res.string.goal_stop), goal == Goal.Stop) { goal = Goal.Stop }
-        Choice(stringResource(Res.string.goal_cut_down), goal == Goal.CutDown) { goal = Goal.CutDown }
+        OptionRow(stringResource(Res.string.goal_stop), null, goal == Goal.Stop) { goal = Goal.Stop }
+        OptionRow(stringResource(Res.string.goal_cut_down), null, goal == Goal.CutDown) { goal = Goal.CutDown }
         AmountFields(perDay, { perDay = it }, price, { price = it }, size, { size = it })
     }
 }
@@ -92,21 +93,21 @@ private fun Alerts(model: AppModel, habit: Habit) {
     val scope = rememberCoroutineScope()
     var denied by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
-    Text(stringResource(Res.string.alerts_note), style = MaterialTheme.typography.bodyMedium)
+    Column(Modifier.padding(20.dp, 8.dp)) { Label(stringResource(Res.string.alerts_note)) }
     alerts.forEach { alert ->
         SwitchRow(formatTime(alert.time), null, alert.enabled) { on -> model.change { saveAlert(alert.copy(enabled = on, ignoredCount = 0)) } }
-        Row {
+        Row(Modifier.padding(horizontal = 8.dp)) {
             TextButton({ picking = alert.id }) { Text(stringResource(Res.string.alert_move)) }
             TextButton({ model.change { deleteAlert(alert.id) } }) { Text(stringResource(Res.string.remove)) }
         }
     }
-    QuietButton(stringResource(Res.string.alert_add)) {
+    QuietButton(stringResource(Res.string.alert_add), Modifier.padding(20.dp, 4.dp)) {
         scope.launch {
             denied = !model.platform.requestNotificationPermission()
             if (!denied) picking = ""
         }
     }
-    if (denied) Text(stringResource(Res.string.alert_denied))
+    if (denied) Text(stringResource(Res.string.alert_denied), Modifier.padding(20.dp, 4.dp))
     picking?.let { id ->
         val existing = alerts.firstOrNull { it.id == id }
         TimeDialog(existing?.time ?: LocalTime(9, 0), { picking = null }) { time ->
@@ -119,7 +120,7 @@ private fun Alerts(model: AppModel, habit: Habit) {
 
 /** Shown once, after three ignored alerts at the same time. */
 @Composable
-fun AskAboutAlert(model: AppModel, alert: Alert) = Box {
+fun AskAboutAlert(model: AppModel, alert: Alert) = Panel {
     var picking by rememberSaveable { mutableStateOf(false) }
     Text(stringResource(Res.string.alert_ignored, formatTime(alert.time)))
     QuietButton(stringResource(Res.string.alert_move)) { picking = true }
@@ -133,7 +134,7 @@ fun AskAboutAlert(model: AppModel, alert: Alert) = Box {
 @Composable
 private fun DeleteAll(model: AppModel) {
     var asking by rememberSaveable { mutableStateOf(false) }
-    TextButton({ asking = true }) { Text(stringResource(Res.string.delete_all)) }
+    ListRow(stringResource(Res.string.delete_all)) { asking = true }
     if (asking) {
         AlertDialog(
             { asking = false }, title = { Text(stringResource(Res.string.delete_all)) }, text = { Text(stringResource(Res.string.delete_all_body)) },
@@ -218,15 +219,22 @@ fun PrivacyPage(onBack: () -> Unit) = Page(stringResource(Res.string.privacy_tit
 fun HelpPage(model: AppModel, onBack: () -> Unit) = Page(stringResource(Res.string.help_title), onBack) {
     val platform = model.platform
     val message = stringResource(Res.string.help_message_text)
-    BigButton(stringResource(Res.string.help_call_quitline)) { platform.dial(SmokingPack.QUITLINE) }
-    Text(stringResource(Res.string.help_quitline_note))
-    BigButton(stringResource(Res.string.help_message)) { platform.composeMessage(message) }
-    Text(stringResource(Res.string.help_message_note))
+    Panel {
+        Text(stringResource(Res.string.help_quitline_note))
+        BigButton(stringResource(Res.string.help_call_quitline)) { platform.dial(SmokingPack.QUITLINE) }
+    }
+    Panel {
+        QuietButton(stringResource(Res.string.help_message), Modifier.fillMaxWidth()) { platform.composeMessage(message) }
+        Label(stringResource(Res.string.help_message_note))
+    }
+    Group(stringResource(Res.string.help_urgent)) {
+        ListRow(stringResource(Res.string.help_988)) { platform.dial("988") }
+        ListRow(stringResource(Res.string.help_911)) { platform.dial("911") }
+    }
     Text(stringResource(Res.string.help_best_chance))
-    QuietButton(stringResource(Res.string.help_cdc)) { platform.openUrl(SmokingPack.CDC_URL) }
-    QuietButton(stringResource(Res.string.help_smokefree)) { platform.openUrl(SmokingPack.SMOKEFREE_URL) }
-    Subheading(stringResource(Res.string.help_urgent))
-    QuietButton(stringResource(Res.string.help_988)) { platform.dial("988") }
-    QuietButton(stringResource(Res.string.help_911)) { platform.dial("911") }
-    Text(stringResource(Res.string.help_disclaimer), style = MaterialTheme.typography.bodyMedium)
+    Group(stringResource(Res.string.help_read)) {
+        ListRow(stringResource(Res.string.help_cdc)) { platform.openUrl(SmokingPack.CDC_URL) }
+        ListRow(stringResource(Res.string.help_smokefree)) { platform.openUrl(SmokingPack.SMOKEFREE_URL) }
+    }
+    Label(stringResource(Res.string.help_disclaimer))
 }

@@ -33,7 +33,7 @@ private const val ACTION_NOT_TODAY = "dev.steadyon.app.NOT_TODAY"
 private const val QUIET_DATE = "alerts_quiet_date"
 private fun shownKey(alertId: String) = "alert_shown_$alertId"
 private const val WINDOW_MS = 10 * 60_000L
-private const val SAME_ALERT_MS = 2 * 60 * 60_000L
+private const val EXTRA_AT = "at"
 
 private fun waitingKey(alertId: String) = "alert_waiting_$alertId"
 
@@ -58,16 +58,16 @@ class AlertScheduler(private val context: Context, private val repository: Repos
             alarms.cancel(broadcast(context, ACTION_SHOW_ASLEEP, id))
         }
         for ((id, at) in due) {
-            alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MS, broadcast(context, ACTION_SHOW, id))
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, broadcast(context, ACTION_SHOW_ASLEEP, id))
+            alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MS, broadcast(context, ACTION_SHOW, id, at))
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, broadcast(context, ACTION_SHOW_ASLEEP, id, at))
         }
         saved.edit().putStringSet("ids", due.keys).apply()
     }
 }
 
 /** The data URI makes each alert's intent distinct, so one never replaces another. */
-private fun broadcast(context: Context, action: String, alertId: String): PendingIntent = PendingIntent.getBroadcast(
-    context, 0, Intent(action, Uri.parse("steadyon:$alertId"), context, AlertReceiver::class.java),
+private fun broadcast(context: Context, action: String, alertId: String, at: Long = 0): PendingIntent = PendingIntent.getBroadcast(
+    context, 0, Intent(action, Uri.parse("steadyon:$alertId"), context, AlertReceiver::class.java).putExtra(EXTRA_AT, at),
     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
 )
 
@@ -90,7 +90,7 @@ class AlertReceiver : BroadcastReceiver() {
     private suspend fun handle(app: SteadyOnApplication, intent: Intent) {
         val alertId = intent.data?.schemeSpecificPart
         when (intent.action) {
-            ACTION_SHOW, ACTION_SHOW_ASLEEP -> if (alertId != null) show(app, alertId)
+            ACTION_SHOW, ACTION_SHOW_ASLEEP -> if (alertId != null) show(app, alertId, intent.getLongExtra(EXTRA_AT, 0))
             ACTION_ALL_GOOD -> if (alertId != null) {
                 answer(app, alertId)
                 app.repository.logNow(EventKind.CheckIn)
@@ -105,15 +105,13 @@ class AlertReceiver : BroadcastReceiver() {
     }
 
     @SuppressLint("MissingPermission") // canNotify checks it.
-    private suspend fun show(app: SteadyOnApplication, alertId: String) {
+    private suspend fun show(app: SteadyOnApplication, alertId: String, at: Long) {
         val settings = app.repository.settings.first()
         val alert = app.repository.alerts.first().firstOrNull { it.id == alertId && it.enabled } ?: return
         if (settings[QUIET_DATE] == today() || !canNotify(app)) return
         // Both alarms can arrive together when the phone wakes.
-        val now = AndroidDevice.now().toEpochMilliseconds()
-        val lastShown = settings[shownKey(alertId)]?.toLongOrNull()
-        if (lastShown != null && now - lastShown in 0 until SAME_ALERT_MS) return
-        app.repository.saveSetting(shownKey(alertId), now.toString())
+        if (settings[shownKey(alertId)] == at.toString()) return
+        app.repository.saveSetting(shownKey(alertId), at.toString())
         // Still unanswered since last time: that one was ignored.
         if (settings[waitingKey(alertId)] == "true") app.repository.alertIgnored(alertId)
         app.repository.saveSetting(waitingKey(alertId), "true")

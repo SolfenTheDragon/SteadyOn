@@ -1,7 +1,6 @@
 package dev.steadyon.ui
 
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,20 +23,21 @@ fun History(model: AppModel) {
     val events by remember { model.history }.collectAsState(emptyList())
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     LazyColumn(
-        Modifier.fillMaxSize().safeDrawingPadding(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxSize().safeDrawingPadding(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item { Heading(stringResource(Res.string.tab_history)) }
         if (events.isEmpty()) item { Text(stringResource(Res.string.history_empty)) } else item { Patterns(events) }
         events.groupBy { it.localDate }.entries.sortedByDescending { it.key }.forEach { (date, ofDay) ->
-            item(key = date.toString()) { Subheading(formatDate(date)) }
-            items(ofDay, key = { it.id }) { event ->
-                Card({ editingId = event.id }, Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text("${formatTime(localTime(event.occurredAt, timeZoneOrUtc(event.zoneId)).time)}  ${eventName(event)}")
-                        event.trigger?.let { Text(triggerName(it), style = MaterialTheme.typography.bodyMedium) }
-                        event.strength?.let { Text(stringResource(Res.string.strength_value, it), style = MaterialTheme.typography.bodyMedium) }
-                        event.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                        if (event.occurredAt > model.device.now() + 5.minutes) Text(stringResource(Res.string.future_event))
+            item(key = date.toString()) {
+                Group(formatDay(date)) {
+                    ofDay.forEachIndexed { index, event ->
+                        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        val details = listOfNotNull(
+                            formatTime(localTime(event.occurredAt, timeZoneOrUtc(event.zoneId)).time), event.trigger?.let { triggerName(it) },
+                            event.strength?.let { stringResource(Res.string.strength_value, it) }, event.note,
+                            if (event.occurredAt > model.device.now() + 5.minutes) stringResource(Res.string.future_event) else null,
+                        )
+                        ListRow(eventName(event), details.joinToString(" · ")) { editingId = event.id }
                     }
                 }
             }
@@ -61,19 +61,23 @@ private fun eventName(event: Event): String = when (event.kind) {
 }
 
 @Composable
-private fun Patterns(events: List<Event>) = Box {
+private fun Patterns(events: List<Event>) = Panel {
     Subheading(stringResource(Res.string.patterns_title))
     val patterns = remember(events) { cravingPatterns(events) }
     if (patterns == null) {
         Text(stringResource(Res.string.patterns_wait, events.count { it.kind == EventKind.Craving }))
-        return@Box
+        return@Panel
     }
-    Text(stringResource(Res.string.by_time))
     val parts = listOf(Res.string.time_night, Res.string.time_morning, Res.string.time_afternoon, Res.string.time_evening)
     val counts = patterns.byHour.chunked(6).map { it.sum() }
+    // Said in words only when one part of the day clearly leads.
+    if (counts.count { it == counts.max() } == 1) {
+        Text(stringResource(Res.string.most_often, stringResource(parts[counts.indexOf(counts.max())])), style = MaterialTheme.typography.titleLarge)
+    }
+    Label(stringResource(Res.string.by_time))
     parts.zip(counts).forEach { (name, count) -> Bar(stringResource(name), count, counts.max()) }
     if (patterns.byTrigger.isNotEmpty()) {
-        Text(stringResource(Res.string.by_trigger))
+        Label(stringResource(Res.string.by_trigger))
         patterns.byTrigger.forEach { (id, count) -> Bar(triggerName(id), count, patterns.byTrigger.first().second) }
     }
 }

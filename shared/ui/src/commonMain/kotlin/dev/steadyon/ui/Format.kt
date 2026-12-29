@@ -8,6 +8,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.format.DayOfWeekNames
 import kotlinx.datetime.format.MonthNames
 import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
@@ -19,6 +20,17 @@ private val dateFormat = LocalDate.Format {
     chars(", ")
     year()
 }
+
+private val dayFormat = LocalDate.Format {
+    dayOfWeek(DayOfWeekNames.ENGLISH_FULL)
+    chars(", ")
+    monthName(MonthNames.ENGLISH_ABBREVIATED)
+    char(' ')
+    day(kotlinx.datetime.format.Padding.NONE)
+}
+
+/** Without the year, for days close to today. */
+fun formatDay(date: LocalDate): String = dayFormat.format(date)
 
 fun formatDate(date: LocalDate): String = dateFormat.format(date)
 

@@ -7,4 +7,5 @@ Not started, and not to be started without a decision.
 - Home screen widgets
 - Other habits, using the same engine
 - Alerts that taper off as weeks pass, treating needing the app less as success (from the research document)
+- Triggers in the person's own words, a common request in studies (docs/UX_RESEARCH.md)
 - Languages other than English

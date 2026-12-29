@@ -27,6 +27,9 @@ Defaults that can still be changed unless marked as chosen by the user.
 | D22 | Export passphrases need at least 10 characters | The file may be stored anywhere, so its passphrase is its only protection |
 | D23 | Screens follow the drawing in the research document, with two differences: "Used medication" (not "Used gum"), and a smoke-free day count on the watch (not "Day 12") | The brief's wording covers every medication, and "Day 12" would be wrong after a slip |
 | D24 | With discreet mode off, alerts say the chosen time "is often a tough time". Discreet mode stays on by default | Wording from the research document |
+| D25 | After a slip, Today hides the current run until it reaches a day | People leave when a counter returns to zero. See UX_RESEARCH.md |
+| D26 | Main buttons are a solid fill, not the light tint in the drawing | Google's studies found strong color, size and shape make a key action faster to spot. See UX_RESEARCH.md |
+| D27 | Every screen was redesigned after the UX research, at the user's request. It replaces the layout in the drawing but keeps its wording and tabs | See "The redesign" in UX_RESEARCH.md |
 | D16 | English (US) text only in version 1, all in resource files | Can be translated later |
 
 ## Wiped phones (D9)

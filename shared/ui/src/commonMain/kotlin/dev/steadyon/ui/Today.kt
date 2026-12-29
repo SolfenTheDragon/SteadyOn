@@ -1,11 +1,22 @@
 package dev.steadyon.ui
 
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import dev.steadyon.domain.DayMark
+import dev.steadyon.domain.lastWeek
+import kotlinx.datetime.LocalDate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import dev.steadyon.data.PlanRow
 import dev.steadyon.domain.EventKind
 import dev.steadyon.domain.Goal
 import dev.steadyon.domain.Habit
@@ -34,13 +45,18 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
     val medicationLogged = stringResource(Res.string.medication_logged)
     val undo = stringResource(Res.string.undo)
 
-    // At large text sizes the plan scrolls with the page, so the buttons never crowd it out.
-    val pinPlan = LocalDensity.current.fontScale < 1.3f
+    val events by remember { model.history }.collectAsState(emptyList())
     Page(
-        title = null, centered = true,
-        top = { TextButton({ open(Routes.SETTINGS) }, Modifier.align(Alignment.End)) { Text(stringResource(Res.string.settings)) } },
+        title = null,
+        top = {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(formatDay(model.today), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                TextButton({ open(Routes.HELP) }) { Text(stringResource(Res.string.help_title)) }
+                TextButton({ open(Routes.SETTINGS) }) { Text(stringResource(Res.string.settings)) }
+            }
+        },
         bottom = {
-            BigButton(stringResource(if (session == null) Res.string.craving_now else Res.string.craving_resume)) {
+            BigButton(stringResource(if (session == null) Res.string.craving_now else Res.string.craving_resume), Modifier.heightIn(min = 72.dp)) {
                 // The timer screen opens at once and starts the timer itself.
                 open(Routes.CRAVING)
             }
@@ -57,14 +73,11 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
                     }
                 }
             }
-            if (pinPlan) PlanStrip(plans.firstOrNull()) { open(Routes.PLAN) }
         },
     ) {
-        stats?.let { Numbers(habit, it) }
-
         val asking = alerts.firstOrNull { it.shouldAskToChange }
         if (held > 0) {
-            Box {
+            Panel {
                 Subheading(stringResource(Res.string.held_title))
                 Text(stringResource(Res.string.held_body, held))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,7 +88,7 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
         } else if (asking != null) {
             AskAboutAlert(model, asking)
         } else if (exportDue) {
-            Box {
+            Panel {
                 Text(stringResource(Res.string.export_reminder))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QuietButton(stringResource(Res.string.export_now)) { open(Routes.EXPORT) }
@@ -84,56 +97,124 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
             }
         }
 
-        if (!pinPlan) PlanStrip(plans.firstOrNull()) { open(Routes.PLAN) }
+        stats?.let { stats ->
+            Hero(habit, stats, lastWeek(habit, events, model.device.now(), model.zone)) { open(Routes.SETTINGS) }
+            Tiles(stats) { open(Routes.SETTINGS) }
+        }
+        val plan = plans.firstOrNull()
+        PanelButton({ open(Routes.PLAN) }) {
+            Label(stringResource(Res.string.plan_label))
+            Text(
+                if (plan == null) stringResource(Res.string.no_plan)
+                else stringResource(Res.string.plan_short, midSentence(triggerName(plan.trigger)), midSentence(plan.response)),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        if (stats?.days != null) HowCounted()
     }
 }
 
-/** One if-then plan the person wrote. Opens the Plan tab. */
 @Composable
-private fun PlanStrip(plan: PlanRow?, onClick: () -> Unit) =
-    Surface(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-        Text(
-            if (plan == null) stringResource(Res.string.no_plan)
-            else stringResource(Res.string.plan_short, midSentence(triggerName(plan.trigger)), midSentence(plan.response)),
-            Modifier.padding(horizontal = 16.dp, vertical = 14.dp), textAlign = TextAlign.Center,
-        )
-    }
-
-@Composable
-private fun Numbers(habit: Habit, stats: Stats) = Column(
-    Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
-) {
+private fun Hero(habit: Habit, stats: Stats, week: List<Pair<LocalDate, DayMark>>, onSetDate: () -> Unit) = Panel {
     val days = stats.days
     if (days == null) {
         Heading(stringResource(Res.string.practice_title))
-        Quiet(habit.quitDate?.let { stringResource(Res.string.practice_starts, formatDate(it)) } ?: stringResource(Res.string.practice_unset))
-    } else {
-        // Read out as one item: "Smoke-free days, 12".
-        Column(Modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(if (habit.goal == Goal.Stop) Res.string.days_stop else Res.string.days_cut_down), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(days.withoutUse.toString(), style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.SemiBold)
-        }
+        Text(habit.quitDate?.let { stringResource(Res.string.practice_starts, formatDate(it)) } ?: stringResource(Res.string.practice_unset))
+        if (habit.quitDate == null) QuietButton(stringResource(Res.string.date_choose), onClick = onSetDate)
+        return@Panel
     }
-    when (val savings = stats.savings) {
-        is Savings.Saved -> Quiet(stringResource(Res.string.passed_and_saved, stats.cravingsPassed, formatMoneyShort(savings.micros, savings.currency)))
-        else -> {
-            Quiet(stringResource(Res.string.passed_only, stats.cravingsPassed))
-            Quiet(stringResource(if (savings == Savings.NotStarted) Res.string.not_started else Res.string.money_unknown))
-        }
+    // Read out as one item: "Smoke-free days, 12".
+    Column(Modifier.semantics(mergeDescendants = true) {}) {
+        Text(stringResource(if (habit.goal == Goal.Stop) Res.string.days_stop else Res.string.days_cut_down), style = MaterialTheme.typography.titleMedium)
+        Text(days.withoutUse.toString(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.displayLarge)
+        if (days.withoutUse < days.completed) Label(stringResource(Res.string.days_of, days.completed))
     }
+    Week(week)
     stats.cutDown?.let { progress ->
-        Quiet(stringResource(Res.string.cut_down_today, formatAmount(progress.usedToday)))
+        Text(stringResource(Res.string.cut_down_today, formatAmount(progress.usedToday)))
         val usual = progress.usual
-        Quiet(
+        Label(
             if (usual == null) stringResource(Res.string.cut_down_total_only, formatAmount(progress.used))
             else stringResource(Res.string.cut_down_total, formatAmount(progress.used), formatAmount(usual)),
         )
     }
-    stats.currentRun?.let { Quiet(stringResource(Res.string.current_run, formatRun(it))) }
+    stats.runToShow?.let { Label(stringResource(Res.string.current_run, formatRun(it))) }
+}
+
+/** The last seven days, so one slip is seen beside the other days. Marks differ in shape, not only in color. */
+@Composable
+private fun Week(week: List<Pair<LocalDate, DayMark>>) {
+    val readOut = stringResource(Res.string.week_read_out, week.count { it.second == DayMark.WithoutUse })
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = readOut }, Arrangement.SpaceBetween) {
+        week.forEach { (date, mark) ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Surface(
+                    Modifier.size(32.dp), CircleShape, if (mark == DayMark.WithoutUse) colors.primary else Color.Transparent,
+                    border = when (mark) {
+                        DayMark.WithoutUse -> null
+                        DayMark.Today -> BorderStroke(2.dp, colors.primary)
+                        DayMark.Used -> BorderStroke(1.dp, colors.outline)
+                        DayMark.NotStarted -> BorderStroke(1.dp, colors.outlineVariant)
+                    },
+                ) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val middle = size.width / 2
+                        val line = 2.dp.toPx()
+                        if (mark == DayMark.WithoutUse) {
+                            drawLine(colors.onPrimary, Offset(size.width * .30f, size.width * .52f), Offset(size.width * .44f, size.width * .66f), line, StrokeCap.Round)
+                            drawLine(colors.onPrimary, Offset(size.width * .44f, size.width * .66f), Offset(size.width * .71f, size.width * .37f), line, StrokeCap.Round)
+                        }
+                        if (mark == DayMark.Used) drawLine(colors.onSurfaceVariant, Offset(size.width * .35f, middle), Offset(size.width * .65f, middle), line, StrokeCap.Round)
+                    }
+                }
+                Text(formatDay(date).take(1), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+        }
+    }
 }
 
 @Composable
-private fun Quiet(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+private fun Tiles(stats: Stats, onAddCosts: () -> Unit) {
+    val passed = @Composable { modifier: Modifier -> Tile(stats.cravingsPassed.toString(), stringResource(Res.string.passed_label), modifier) }
+    val money = @Composable { modifier: Modifier ->
+        when (val savings = stats.savings) {
+            is Savings.Saved -> Tile(formatMoneyShort(savings.micros, savings.currency), stringResource(Res.string.saved_label), modifier)
+            Savings.NotStarted -> Tile(stringResource(Res.string.not_started), stringResource(Res.string.money_label), modifier, small = true)
+            Savings.Unknown -> Tile(stringResource(Res.string.money_unknown), stringResource(Res.string.money_label), modifier, small = true, onAddCosts)
+        }
+    }
+    if (LocalDensity.current.fontScale < 1.3f) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
+            passed(Modifier.weight(1f).fillMaxHeight())
+            money(Modifier.weight(1f).fillMaxHeight())
+        }
+    } else {
+        passed(Modifier)
+        money(Modifier)
+    }
+}
+
+@Composable
+private fun Tile(value: String, label: String, modifier: Modifier, small: Boolean = false, onClick: (() -> Unit)? = null) =
+    Panel(if (onClick == null) modifier.semantics(mergeDescendants = true) {} else modifier.clickable(role = Role.Button, onClick = onClick)) {
+        Column {
+            Text(value, style = if (small) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium)
+            Label(label)
+        }
+    }
+
+@Composable
+private fun HowCounted() {
+    var open by remember { mutableStateOf(false) }
+    TextButton({ open = true }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(Res.string.counts_title)) }
+    if (open) AlertDialog(
+        { open = false },
+        confirmButton = { TextButton({ open = false }) { Text(stringResource(Res.string.done)) } },
+        title = { Text(stringResource(Res.string.counts_title)) },
+        text = { Text(stringResource(Res.string.counts_body), Modifier.verticalScroll(rememberScrollState())) },
+    )
+}
 
 @Composable
 private fun formatRun(run: Duration): String =

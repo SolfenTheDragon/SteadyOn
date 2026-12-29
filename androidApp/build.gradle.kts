@@ -50,6 +50,10 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)
     implementation(libs.play.services.wearable)
+    constraints {
+        // Play services asks for a version too old for the file picker's result to be delivered.
+        implementation(libs.fragment)
+    }
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
 }
