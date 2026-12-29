@@ -1,0 +1,36 @@
+# Decisions
+
+Defaults that can still be changed unless marked as chosen by the user.
+
+| ID | Decision | Why |
+| --- | --- | --- |
+| D1 | Kotlin 2.4.21, not 2.5.0 | Matches Compose Multiplatform 1.13.0 and Xcode 26.4, with AGP and Gradle in the published range |
+| D2 | **Differs from the brief:** use the `com.android.kotlin.multiplatform.library` plugin and its `android {}` target instead of `androidTarget` | [`androidTarget` is deprecated](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) in favor of it |
+| D3 | Room 3.0.3 rather than 2.8.5 | Room 3 is stable and focused on multiplatform. Starting there avoids a package migration later |
+| D4 | libsodium for export: Argon2id key derivation and XChaCha20-Poly1305 | One audited native library on both platforms. The `cryptography-kotlin` readme lists no Argon2 |
+| D5 | XcodeGen; the generated project is not committed | Can be maintained without a Mac |
+| D6 | App Group code sits behind one interface | Apple lists App Groups for free accounts on [iOS](https://developer.apple.com/help/account/reference/supported-capabilities-ios/) and [watchOS](https://developer.apple.com/help/account/reference/supported-capabilities-watchos/). If it is missing, the complication shows a plain launch icon |
+| D7 | A craving event is written when the timer **starts**. Its outcome is added by a `correction` event | A craving still counts if the app dies or the person walks away |
+| D8 | "I smoked" writes the craving outcome and a `use` event together | Totals and craving history stay consistent |
+| D9 | See "Wiped phones" below | Chosen by the user, 2026-12-29 |
+| D10 | An event belongs to the local day in the time zone stored with it. "Today" uses the phone's current zone | Travel does not move past events to another day |
+| D11 | The quit date's own day counts once it is over | Follows "completed local calendar days since the quit date" |
+| D12 | The phone records when it received each event, separately from the event's own time. Events dated in the future are kept and flagged in History | Handles a wrong watch clock without silently changing data |
+| D13 | Snapshot revisions are paired with a random dataset ID | Revisions restart after a phone reinstall; the watch must not reject the new, lower number |
+| D14 | One acknowledgment list for all watches | Event IDs are globally unique, so per-watch lists add nothing |
+| D15 | Android backup rules exclude cloud backup and allow device transfer where the OS version can separate them; otherwise both are off | Privacy wins when they can't be separated |
+| D17 | The non-UI shared modules also have a `jvm` target, used only for tests | Runs the real SQLite driver and randomized sync tests in seconds, without an emulator |
+| D18 | The snapshot carries the quit date and used days, not a finished day count | The count stays right after midnight while the phone is away. See PROTOCOL.md |
+| D19 | "Current run" starts at the later of the quit date and the last use | Avoids crediting unlogged time before the quit date |
+| D20 | Apple builds wait. The workflow file exists but no repository is created or pushed | Chosen by the user, 2026-12-29 |
+| D16 | English (US) text only in version 1, all in resource files | Can be translated later |
+
+## Wiped phones (D9)
+
+Each phone database gets a random dataset ID, which every watch event carries.
+
+- **After "Delete all my data":** queued events from the erased dataset must not bring data back. The phone keeps
+  only the erased random ID, which says nothing about the person, so it can refuse them and tell a watch that was
+  offline to erase its copy.
+- **After a reinstall or new phone:** the ID is unknown. The phone shows the number of unsent logs and asks once
+  whether to add or discard them. Importing an export marks its ID as accepted, so matching logs are then added without asking.

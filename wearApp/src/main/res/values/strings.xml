@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">SteadyOn</string>
+    <string name="open_phone_app">Open SteadyOn on your phone to set it up.</string>
+    <string name="days">Days: %1$d</string>
+    <string name="cravings_passed">Cravings passed: %1$d</string>
+    <string name="log_craving">Log passed craving</string>
+    <string name="waiting_to_sync">Waiting to sync</string>
+</resources>

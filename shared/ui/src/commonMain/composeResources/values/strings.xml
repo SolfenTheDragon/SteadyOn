@@ -1,0 +1,8 @@
+<resources>
+    <string name="sync_test_title">Watch sync check</string>
+    <string name="sync_test_set_up">Use sample settings</string>
+    <string name="sync_test_log">Log a passed craving</string>
+    <string name="sync_test_days">Smoke-free days: %1$d</string>
+    <string name="sync_test_passed">Cravings passed: %1$d</string>
+    <string name="sync_test_events">Stored events: %1$d</string>
+</resources>

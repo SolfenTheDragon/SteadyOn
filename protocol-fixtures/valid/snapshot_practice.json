@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "type": "snapshot",
+  "datasetId": "00000000-0000-4000-8000-000000000002",
+  "revision": 42,
+  "configured": true,
+  "habitId": "00000000-0000-4000-8000-000000000003",
+  "goal": "cut_down",
+  "useDaysBefore": 0,
+  "recentUseDates": [],
+  "cravingsPassed": 0,
+  "ackedEventIds": [],
+  "erasedDatasetIds": []
+}

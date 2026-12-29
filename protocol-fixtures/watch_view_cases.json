@@ -1,0 +1,629 @@
+[
+  {
+    "name": "two used days out of thirteen",
+    "today": "2026-01-14",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": []
+    },
+    "pending": [],
+    "expected": {
+      "goal": "stop",
+      "days": 11,
+      "cravingsPassed": 9,
+      "waiting": false,
+      "configured": true
+    }
+  },
+  {
+    "name": "count moves on at midnight without the phone",
+    "today": "2026-01-15",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": []
+    },
+    "pending": [],
+    "expected": {
+      "goal": "stop",
+      "days": 12,
+      "cravingsPassed": 9,
+      "waiting": false,
+      "configured": true
+    }
+  },
+  {
+    "name": "a used day today does not count yet",
+    "today": "2026-01-10",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": []
+    },
+    "pending": [],
+    "expected": {
+      "goal": "stop",
+      "days": 8,
+      "cravingsPassed": 9,
+      "waiting": false,
+      "configured": true
+    }
+  },
+  {
+    "name": "quit date itself shows zero",
+    "today": "2026-01-01",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 0,
+      "recentFrom": "2026-01-01",
+      "recentUseDates": [],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": []
+    },
+    "pending": [],
+    "expected": {
+      "goal": "stop",
+      "days": 0,
+      "cravingsPassed": 9,
+      "waiting": false,
+      "configured": true
+    }
+  },
+  {
+    "name": "future quit date is practice",
+    "today": "2025-12-31",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": []
+    },
+    "pending": [],
+    "expected": {
+      "goal": "stop",
+      "days": null,
+      "cravingsPassed": 9,
+      "waiting": false,
+      "configured": true
+    }
+  },
+  {
+    "name": "no quit date is practice",
+    "today": "2026-01-14",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "cut_down",
+      "useDaysBefore": 0,
+      "recentUseDates": [],
+      "cravingsPassed": 0,
+      "ackedEventIds": [],
+      "erasedDatasetIds": []
+    },
+    "pending": [],
+    "expected": {
+      "goal": "cut_down",
+      "days": null,
+      "cravingsPassed": 0,
+      "waiting": false,
+      "configured": true
+    }
+  },
+  {
+    "name": "pending slip on another day removes that day",
+    "today": "2026-01-14",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": []
+    },
+    "pending": [
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "use",
+          "occurredAtMs": 1768237200000,
+          "zone": "America/New_York",
+          "source": "watch:00000000-0000-4000-8000-000000000001",
+          "schema": 1
+        }
+      }
+    ],
+    "expected": {
+      "goal": "stop",
+      "days": 10,
+      "cravingsPassed": 9,
+      "waiting": true,
+      "configured": true
+    }
+  },
+  {
+    "name": "pending slip on an already used day changes nothing",
+    "today": "2026-01-14",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-12"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": []
+    },
+    "pending": [
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "use",
+          "occurredAtMs": 1768237200000,
+          "zone": "America/New_York",
+          "source": "watch:00000000-0000-4000-8000-000000000001",
+          "schema": 1
+        }
+      }
+    ],
+    "expected": {
+      "goal": "stop",
+      "days": 11,
+      "cravingsPassed": 9,
+      "waiting": true,
+      "configured": true
+    }
+  },
+  {
+    "name": "undone slip changes nothing",
+    "today": "2026-01-14",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": []
+    },
+    "pending": [
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "use",
+          "occurredAtMs": 1768237200000,
+          "zone": "America/New_York",
+          "source": "watch:00000000-0000-4000-8000-000000000001",
+          "schema": 1
+        }
+      },
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000021",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "deletion",
+          "occurredAtMs": 1768237200001,
+          "zone": "America/New_York",
+          "source": "watch:00000000-0000-4000-8000-000000000001",
+          "schema": 1,
+          "targetId": "00000000-0000-4000-8000-000000000020"
+        }
+      }
+    ],
+    "expected": {
+      "goal": "stop",
+      "days": 11,
+      "cravingsPassed": 9,
+      "waiting": true,
+      "configured": true
+    }
+  },
+  {
+    "name": "pending passed craving counts",
+    "today": "2026-01-14",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": []
+    },
+    "pending": [
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "craving",
+          "occurredAtMs": 1768237200000,
+          "zone": "America/New_York",
+          "source": "watch:00000000-0000-4000-8000-000000000001",
+          "schema": 1
+        }
+      },
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000021",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "correction",
+          "occurredAtMs": 1768237200001,
+          "zone": "America/New_York",
+          "source": "watch:00000000-0000-4000-8000-000000000001",
+          "schema": 1,
+          "targetId": "00000000-0000-4000-8000-000000000020",
+          "outcome": "passed"
+        }
+      }
+    ],
+    "expected": {
+      "goal": "stop",
+      "days": 11,
+      "cravingsPassed": 10,
+      "waiting": true,
+      "configured": true
+    }
+  },
+  {
+    "name": "outcome counts when the craving is already on the phone",
+    "today": "2026-01-14",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": []
+    },
+    "pending": [
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000021",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "correction",
+          "occurredAtMs": 1768237200000,
+          "zone": "America/New_York",
+          "source": "watch:00000000-0000-4000-8000-000000000001",
+          "schema": 1,
+          "targetId": "00000000-0000-4000-8000-000000000020",
+          "outcome": "passed"
+        }
+      }
+    ],
+    "expected": {
+      "goal": "stop",
+      "days": 11,
+      "cravingsPassed": 10,
+      "waiting": true,
+      "configured": true
+    }
+  },
+  {
+    "name": "still here then passed counts once",
+    "today": "2026-01-14",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": []
+    },
+    "pending": [
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000022",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "correction",
+          "occurredAtMs": 1768237200002,
+          "zone": "America/New_York",
+          "source": "watch:00000000-0000-4000-8000-000000000001",
+          "schema": 1,
+          "targetId": "00000000-0000-4000-8000-000000000020",
+          "outcome": "passed"
+        }
+      },
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000021",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "correction",
+          "occurredAtMs": 1768237200000,
+          "zone": "America/New_York",
+          "source": "watch:00000000-0000-4000-8000-000000000001",
+          "schema": 1,
+          "targetId": "00000000-0000-4000-8000-000000000020",
+          "outcome": "still_here"
+        }
+      }
+    ],
+    "expected": {
+      "goal": "stop",
+      "days": 11,
+      "cravingsPassed": 10,
+      "waiting": true,
+      "configured": true
+    }
+  },
+  {
+    "name": "smoked during a craving is not passed",
+    "today": "2026-01-14",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": []
+    },
+    "pending": [
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000021",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "correction",
+          "occurredAtMs": 1768237200000,
+          "zone": "America/New_York",
+          "source": "watch:00000000-0000-4000-8000-000000000001",
+          "schema": 1,
+          "targetId": "00000000-0000-4000-8000-000000000020",
+          "outcome": "used"
+        }
+      }
+    ],
+    "expected": {
+      "goal": "stop",
+      "days": 11,
+      "cravingsPassed": 9,
+      "waiting": true,
+      "configured": true
+    }
+  },
+  {
+    "name": "another dataset is not shown",
+    "today": "2026-01-14",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": []
+    },
+    "pending": [
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000008",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "use",
+          "occurredAtMs": 1768237200000,
+          "zone": "America/New_York",
+          "source": "watch:00000000-0000-4000-8000-000000000001",
+          "schema": 1
+        }
+      }
+    ],
+    "expected": {
+      "goal": "stop",
+      "days": 11,
+      "cravingsPassed": 9,
+      "waiting": true,
+      "configured": true
+    }
+  },
+  {
+    "name": "phone not set up",
+    "today": "2026-01-14",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 1,
+      "configured": false,
+      "ackedEventIds": [],
+      "erasedDatasetIds": [
+        "00000000-0000-4000-8000-000000000009"
+      ]
+    },
+    "pending": [],
+    "expected": {
+      "configured": false,
+      "goal": null,
+      "days": null,
+      "cravingsPassed": 0,
+      "waiting": false
+    }
+  }
+]
