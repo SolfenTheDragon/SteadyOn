@@ -3,7 +3,10 @@ package dev.steadyon.domain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 
@@ -50,6 +53,33 @@ class PatternsAndAlertsTest {
         val first = next(alert("01:30"), "2026-11-01T00:00")!!
         assertEquals("2026-11-01T05:30:00Z", first.toString())
         assertEquals(at("2026-11-02T01:30"), alert("01:30").nextAfter(first, zone))
+    }
+
+    @Test
+    fun schedulingAgainKeepsAnAlertThatIsStillOwed() {
+        val due = at("2026-01-05T09:00")
+        val nine = alert("09:00")
+        assertEquals(due, nine.nextToShow(at("2026-01-05T09:05"), zone, due))
+        // Too late, not due yet, already moved to another time, or turned off.
+        assertEquals(at("2026-01-06T09:00"), nine.nextToShow(at("2026-01-05T10:01"), zone, due))
+        assertEquals(due, nine.nextToShow(at("2026-01-05T08:00"), zone, due))
+        assertEquals(at("2026-01-05T15:00"), alert("15:00").nextToShow(at("2026-01-05T09:05"), zone, due))
+        assertNull(alert("09:00", enabled = false).nextToShow(at("2026-01-05T09:05"), zone, due))
+        // A new alert for a time that just passed starts tomorrow.
+        assertEquals(at("2026-01-06T09:00"), nine.nextToShow(at("2026-01-05T09:05"), zone, null))
+    }
+
+    @Test
+    fun upcomingTimesSkipOnlyTheQuietDay() {
+        val alerts = listOf(alert("18:00"), alert("09:00"), alert("12:00", enabled = false))
+        val today = LocalDate.parse("2026-01-05")
+        val now = at("2026-01-05T10:00")
+        fun times(quiet: LocalDate?, limit: Int = 3) = upcoming(alerts, now, zone, quiet, limit).map { it.second }
+        fun expected(vararg times: String) = times.map(LocalDateTime::parse)
+        assertEquals(expected("2026-01-05T18:00", "2026-01-06T09:00", "2026-01-06T18:00"), times(null))
+        assertEquals(expected("2026-01-06T09:00", "2026-01-06T18:00", "2026-01-07T09:00"), times(today))
+        assertEquals(60, times(null, 60).distinct().size)
+        assertTrue(upcoming(listOf(alert("09:00", emptySet())), now, zone, null, 60).isEmpty())
     }
 
     @Test

@@ -27,6 +27,7 @@
     <!-- Onboarding -->
     <string name="welcome_title">Welcome</string>
     <string name="welcome_body">A few quick questions. You can skip all but the first, and change anything later. Your answers stay on this phone.</string>
+    <string name="welcome_restore">I have a saved copy</string>
     <string name="product_title">What do you use?</string>
     <string name="product_cigarettes">Cigarettes</string>
     <string name="product_vapes">Vapes</string>

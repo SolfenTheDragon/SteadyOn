@@ -16,13 +16,16 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dev.steadyon.data.Repository
 import dev.steadyon.domain.EventKind
-import dev.steadyon.domain.nextAfter
+import dev.steadyon.domain.nextToShow
 import dev.steadyon.domain.timeZoneOrUtc
 import dev.steadyon.ui.Settings
 import dev.steadyon.ui.alertText
 import dev.steadyon.ui.alertTexts
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.toLocalDateTime
 
 private const val CHANNEL = "check_ins"
@@ -30,7 +33,6 @@ private const val ACTION_SHOW = "dev.steadyon.app.SHOW_ALERT"
 private const val ACTION_SHOW_ASLEEP = "dev.steadyon.app.SHOW_ALERT_ASLEEP"
 private const val ACTION_ALL_GOOD = "dev.steadyon.app.ALL_GOOD"
 private const val ACTION_NOT_TODAY = "dev.steadyon.app.NOT_TODAY"
-private const val QUIET_DATE = "alerts_quiet_date"
 private fun shownKey(alertId: String) = "alert_shown_$alertId"
 private const val WINDOW_MS = 10 * 60_000L
 private const val EXTRA_AT = "at"
@@ -50,18 +52,24 @@ class AlertScheduler(private val context: Context, private val repository: Repos
     /** Safe to repeat. Called after any change, restart, app update, and clock or time zone change. */
     suspend fun reschedule() {
         val zone = timeZoneOrUtc(AndroidDevice.zoneId())
+        val settings = repository.settings.first()
         val due = repository.alerts.first().mapNotNull { alert ->
-            alert.nextAfter(AndroidDevice.now(), zone)?.let { alert.id to it.toEpochMilliseconds() }
+            // Kept across restarts, so an alert that came due while the phone was off is still shown.
+            val waiting = saved.getLong(alert.id, 0).takeIf { it > 0 && settings[shownKey(alert.id)] != it.toString() }
+            alert.nextToShow(AndroidDevice.now(), zone, waiting?.let(Instant::fromEpochMilliseconds))?.let { alert.id to it.toEpochMilliseconds() }
         }.toMap()
+        val edit = saved.edit()
         for (id in saved.getStringSet("ids", emptySet()).orEmpty() - due.keys) {
+            edit.remove(id)
             alarms.cancel(broadcast(context, ACTION_SHOW, id))
             alarms.cancel(broadcast(context, ACTION_SHOW_ASLEEP, id))
         }
         for ((id, at) in due) {
+            edit.putLong(id, at)
             alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MS, broadcast(context, ACTION_SHOW, id, at))
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, broadcast(context, ACTION_SHOW_ASLEEP, id, at))
         }
-        saved.edit().putStringSet("ids", due.keys).apply()
+        edit.putStringSet("ids", due.keys).apply()
     }
 }
 
@@ -90,14 +98,14 @@ class AlertReceiver : BroadcastReceiver() {
     private suspend fun handle(app: SteadyOnApplication, intent: Intent) {
         val alertId = intent.data?.schemeSpecificPart
         when (intent.action) {
-            ACTION_SHOW, ACTION_SHOW_ASLEEP -> if (alertId != null) show(app, alertId, intent.getLongExtra(EXTRA_AT, 0))
+            ACTION_SHOW, ACTION_SHOW_ASLEEP -> if (alertId != null) showing.withLock { show(app, alertId, intent.getLongExtra(EXTRA_AT, 0)) }
             ACTION_ALL_GOOD -> if (alertId != null) {
                 answer(app, alertId)
                 app.repository.logNow(EventKind.CheckIn)
             }
             ACTION_NOT_TODAY -> if (alertId != null) {
                 answer(app, alertId)
-                app.repository.saveSetting(QUIET_DATE, today())
+                app.repository.saveSetting(Settings.ALERTS_QUIET_DATE, today())
             }
         }
         // Every other action is a restart, app update, or clock or time zone change.
@@ -108,10 +116,11 @@ class AlertReceiver : BroadcastReceiver() {
     private suspend fun show(app: SteadyOnApplication, alertId: String, at: Long) {
         val settings = app.repository.settings.first()
         val alert = app.repository.alerts.first().firstOrNull { it.id == alertId && it.enabled } ?: return
-        if (settings[QUIET_DATE] == today() || !canNotify(app)) return
         // Both alarms can arrive together when the phone wakes.
         if (settings[shownKey(alertId)] == at.toString()) return
+        // Marked before anything else can stop here, or rescheduling would bring the same time back at once.
         app.repository.saveSetting(shownKey(alertId), at.toString())
+        if (settings[Settings.ALERTS_QUIET_DATE] == today() || !canNotify(app)) return
         // Still unanswered since last time: that one was ignored.
         if (settings[waitingKey(alertId)] == "true") app.repository.alertIgnored(alertId)
         app.repository.saveSetting(waitingKey(alertId), "true")
@@ -141,6 +150,7 @@ class AlertReceiver : BroadcastReceiver() {
 
     companion object {
         private const val NOTIFICATION_ID = 1
+        private val showing = Mutex()
         const val EXTRA_ALERT = "alert"
 
         private fun openTimer(context: Context, alertId: String): PendingIntent = PendingIntent.getActivity(

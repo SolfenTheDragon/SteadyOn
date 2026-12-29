@@ -70,13 +70,13 @@ class AndroidPlatform(private val activity: ComponentActivity) : Platform {
         }
     }
 
-    override suspend fun requestNotificationPermission(): Boolean {
+    override suspend fun requestNotificationPermission(): Boolean = withContext(Dispatchers.Main) {
         if (Build.VERSION.SDK_INT >= 33 && !canNotify(activity)) {
             val result = CompletableDeferred<Boolean>().also { asking = it }
             askLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             result.await()
         }
-        return canNotify(activity)
+        canNotify(activity)
     }
 
     override suspend fun onDataChanged() = app.onDataChanged()

@@ -1,12 +1,12 @@
 # Progress
 
-Last updated 2026-12-29. **Milestone 2 (phone app) is built but not signed off.** Start at "Next steps".
+Last updated 2026-12-29. **Milestone 2 (phone app) is finished except for two real-device checks, and waits for a go-ahead.**
 
 | Milestone | State |
 | --- | --- |
 | 0. Foundation | Done on Android and Wear OS. Apple apps: **not compiled** |
 | 1. Engine and sync | Done. Exactly-once sync was shown on paired emulators |
-| 2. Phone app | All screens built. Checks below still missing |
+| 2. Phone app | Built and checked on emulators. Mirrored alerts and spoken TalkBack need real devices |
 | 3. Watch apps | Basic three-screen watch app works. Tile and complication not started. Haptics are written but not felt on a real watch |
 | 4. Hardening | Not started |
 
@@ -20,30 +20,34 @@ Last updated 2026-12-29. **Milestone 2 (phone app) is built but not signed off.*
 
 ## Next steps, in order
 
-**Finish Milestone 2**
-
-1. Screens nobody has looked at: the first day after the last fix (no "0 compared with 0" line, no midnight note after
-   a cigarette). Then 200% text, TalkBack, less motion, practice period, editing history, the "hard week"
-   note after three slip days, the savings goal once reached.
-2. Alerts: a SteadyOn alert shown on the watch and its buttons there; "Start timer" and "Not today"; rescheduling after
-   a restart, time zone change and app update; the question after three ignored alerts.
-3. Restore a copy with "Restore a copy". Exporting worked; importing has only been tested by automated tests.
-4. Buttons on the Help page and "Tell someone".
-5. Write the UI tests the brief asks for (setup, craving, slip, undo) on Android and Wear OS. **None exist yet.**
-6. On iPhone, "Not today" does not yet do what it does on Android. Fix before the first Apple build.
-7. Give the end-of-milestone report, then wait for a go-ahead.
+**Milestone 2 is waiting for the user's go-ahead.** Two of its checks could not be finished on emulators and need real
+devices (see "Only the user can do these").
 
 **Then:** Milestone 3 and 4, as in the brief.
 
-**Only the user can do these:** open the CDC and 988 links by hand, run the keystore script, try real devices, and approve
-the Apple workflow (paid by the minute, started by hand only).
+**Only the user can do these:**
+
+- With a real phone and watch: does an alert appear on the watch, and do its three buttons work there? The emulator pair
+  mirrors no notifications at all, not even a plain system one.
+- With TalkBack on a real phone: swipe through Today and a craving and listen. On the emulator, focus started in a sensible
+  place and the touch targets checked had names and were at least 48 dp, but swiping and speech could not be driven.
+- Open the CDC and 988 links by hand, run the keystore script, try real devices, and approve
+  the Apple workflow (paid by the minute, started by hand only).
 
 ## What was actually run
 
 | Check | Result |
 | --- | --- |
-| Shared logic tests | 85 pass, 0 fail |
-| Phone and watch release builds | Build. The phone one was signed with a test key and ran on the emulator |
+| Shared logic tests | 87 pass, 0 fail |
+| UI tests on the emulators | Phone 11 pass, watch 5 pass: setup, craving, slip, undo, restore, Help, alert to timer |
+| Seen at 200% text | Today, craving, after a slip, plan, history and its editor, achievements, Help, top of Settings. The "History" tab broke in two and was fixed |
+| Practice period, less motion, "hard week" note, reached savings goal, first day after a cigarette | Looked at, correct |
+| Alert buttons on the phone | "Start timer" opens it. "Not today" kept a second alert that day silent, and the next day's came |
+| Three ignored alerts | Asked once on Today. "Keep it" is remembered |
+| Alerts after a restart, time zone change and app update | Still set for the same clock time, without opening the app |
+| Save a copy, delete all, restore during setup | Everything came back through the real file picker, and the watch followed |
+| Help buttons | Dialer opens with 1-800-784-8669 and 988, messages opens a new conversation. Nothing dialed or sent. The prefilled text and the links were checked only by the automated test |
+| Phone and watch release builds | Build, also with the latest code. An earlier phone one was signed with a test key and ran on the emulator |
 | Shared iPhone Kotlin code | Compiles |
 | Swift watch logic (`iosApp/WatchCore`) | 18 tests passed in Docker earlier. Swift screens, widget and Xcode project: not compiled |
 | New user to first passed craving | 1 min 41 s, tapped by a script |
@@ -74,6 +78,17 @@ export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"
 ./gradlew.bat :androidApp:assembleDebug :wearApp:assembleDebug --max-workers=3
 ```
 
+**UI tests** draw the real screens with their own temporary data, so the installed app's data is safe. Run them like this, not
+with `connectedAndroidTest`, which uninstalls the app and its history afterward. For the watch, use `wearApp` and port 5556:
+
+```bash
+ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
+./gradlew.bat :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest --max-workers=3
+"$ADB" -s emulator-5554 install -r -t androidApp/build/outputs/apk/debug/androidApp-debug.apk
+"$ADB" -s emulator-5554 install -r -t androidApp/build/outputs/apk/androidTest/debug/androidApp-debug-androidTest.apk
+"$ADB" -s emulator-5554 shell am instrument -w dev.steadyon.app.test/androidx.test.runner.AndroidJUnitRunner
+```
+
 `local.properties` holds the Android SDK location and is not in Git. On another computer, create it or open the project
 in Android Studio.
 
@@ -90,6 +105,9 @@ MSYS_NO_PATHCONV=1 "$ADB" -s emulator-5556 shell am broadcast -a com.google.andr
 
 **Known traps**
 
+- If an emulator dies while starting, add `-no-window -no-audio -no-snapshot -gpu swiftshader_indirect`. That fixed it on 2026-12-29.
+- Restarting the phone emulator drops its link to the watch. Run the two commands above again.
+- To test alerts, turn off `auto_time` and move the clock with `adb shell cmd alarm set-time <milliseconds>`.
 - Android does not speed up debug builds, so judge speed only on release builds, after
   `adb shell cmd package compile -m speed -f dev.steadyon.app`.
 - Phone and watch must be signed with the same key or they won't connect.

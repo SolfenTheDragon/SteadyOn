@@ -65,7 +65,8 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
                 open(Routes.CRAVING)
             }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                val started = stats?.days != null && habit.goal == Goal.Stop
+                // Not from the totals, which load a moment later and would change the button under the finger.
+                val started = habit.goal == Goal.Stop && habit.quitDate?.let { it <= model.today } == true
                 QuietButton(if (started) stringResource(Res.string.i_slipped) else words(Res.string.i_smoked, Res.string.i_vaped), Modifier.weight(1f), onSlip)
                 QuietButton(stringResource(Res.string.used_medication), Modifier.weight(1f)) {
                     model.change {
@@ -79,8 +80,11 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
             }
         },
     ) {
+        // Everything appears together, so nothing moves just as it is tapped.
+        val log = events ?: return@Page
+        val totals = stats ?: return@Page
         val today = model.today
-        val reached = remember(habit, events, today) { events?.let { wins(habit, it, model.device.now(), model.zone) }.orEmpty() }
+        val reached = remember(habit, log, today) { wins(habit, log, model.device.now(), model.zone) }
         val newWin = settings?.let { unseenWin(reached, it) }
         val asking = alerts.firstOrNull { it.shouldAskToChange }
         if (held > 0) {
@@ -106,11 +110,8 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
             }
         }
 
-        val log = events
-        if (log != null) stats?.let { stats ->
-            Hero(habit, stats, lastWeek(habit, log, model.device.now(), model.zone)) { open(Routes.SETTINGS) }
-            Tiles(stats) { open(Routes.SETTINGS) }
-        }
+        Hero(habit, totals, lastWeek(habit, log, model.device.now(), model.zone)) { open(Routes.SETTINGS) }
+        Tiles(totals) { open(Routes.SETTINGS) }
         val plan = plans.firstOrNull()
         PanelButton({ open(Routes.PLAN) }) {
             Label(stringResource(Res.string.plan_label))
@@ -126,7 +127,7 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
                 Text(winText(it.kind, it.count), style = MaterialTheme.typography.titleMedium)
             }
         }
-        if (stats?.days != null) HowCounted()
+        if (totals.days != null) HowCounted()
     }
 }
 

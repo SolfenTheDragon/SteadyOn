@@ -1,8 +1,11 @@
 package dev.steadyon.domain
 
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -13,6 +16,9 @@ import kotlinx.datetime.toLocalDateTime
 
 const val SUGGESTED_MAX_ALERTS = 2
 const val IGNORED_BEFORE_ASKING = 3
+
+/** An alert held back longer than this is dropped: a check-in hours late is no help. */
+val LATEST_ALERT = 1.hours
 
 data class Alert(
     val id: String,
@@ -41,6 +47,20 @@ fun Alert.nextAfter(now: Instant, zone: TimeZone): Instant? {
         if (date.dayOfWeek !in days) null else LocalDateTime(date, time).toInstant(zone).takeIf { it > now }
     }
 }
+
+/**
+ * Like [nextAfter], but keeps [scheduled], a time already given to the system and not shown yet, for up to
+ * [LATEST_ALERT]. Otherwise scheduling again just after an alert was due would silently skip it.
+ */
+fun Alert.nextToShow(now: Instant, zone: TimeZone, scheduled: Instant?): Instant? =
+    scheduled?.takeIf { it <= now && now - it <= LATEST_ALERT && nextAfter(it - 1.milliseconds, zone) == it } ?: nextAfter(now, zone)
+
+/** The soonest [limit] times across all alerts, leaving out [quiet], the day the person asked for no more alerts. */
+fun upcoming(alerts: List<Alert>, now: Instant, zone: TimeZone, quiet: LocalDate?, limit: Int): List<Pair<Alert, LocalDateTime>> =
+    alerts.flatMap { alert ->
+        generateSequence(alert.nextAfter(now, zone)) { alert.nextAfter(it, zone) }
+            .filter { it.toLocalDateTime(zone).date != quiet }.take(limit).map { alert to it }
+    }.sortedBy { it.second }.take(limit).map { (alert, at) -> alert to at.toLocalDateTime(zone) }
 
 /** Bit 0 is Monday. */
 fun Set<DayOfWeek>.toBits(): Int = fold(0) { bits, day -> bits or (1 shl (day.isoDayNumber - 1)) }

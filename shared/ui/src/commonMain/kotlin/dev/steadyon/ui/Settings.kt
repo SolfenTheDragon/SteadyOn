@@ -180,11 +180,13 @@ fun ImportPage(model: AppModel, onBack: () -> Unit) {
             working = true
             result = null
             scope.launch {
-                model.platform.chooseFile()?.let { file ->
-                    result = model.repository.import(file, passphrase)
-                    model.platform.onDataChanged()
+                val file = model.platform.chooseFile()
+                if (file == null) working = false
+                // Not in this screen's scope: during setup, a restored habit replaces the screen at once.
+                else model.restore(file, passphrase) {
+                    result = it
+                    working = false
                 }
-                working = false
             }
         }
         if (working) Text(stringResource(Res.string.working))

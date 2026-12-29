@@ -25,6 +25,9 @@ fun Onboarding(model: AppModel) {
     var reason by rememberSaveable { mutableStateOf("") }
     var date by rememberSaveable { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
+    var restoring by rememberSaveable { mutableStateOf(false) }
+    // Once the copy is restored, the app moves on to Today by itself.
+    if (restoring) return ImportPage(model) { restoring = false }
 
     val finish = {
         saving = true
@@ -83,6 +86,7 @@ fun Onboarding(model: AppModel) {
                 }
                 OptionRow(stringResource(if (amounts.vaping) Res.string.goal_stop_vape else Res.string.goal_stop), stringResource(Res.string.goal_stop_note), goal == Goal.Stop.wire) { choose(Goal.Stop) }
                 OptionRow(stringResource(Res.string.goal_cut_down), stringResource(Res.string.goal_cut_down_note), goal == Goal.CutDown.wire) { choose(Goal.CutDown) }
+                QuietButton(stringResource(Res.string.welcome_restore), Modifier.fillMaxWidth()) { restoring = true }
             }
             1 -> {
                 Question(if (amounts.vaping) Res.string.usual_title_vape else Res.string.usual_title, Res.string.usual_note)

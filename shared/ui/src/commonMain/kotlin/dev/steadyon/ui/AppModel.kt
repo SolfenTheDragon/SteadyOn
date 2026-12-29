@@ -1,5 +1,6 @@
 package dev.steadyon.ui
 
+import dev.steadyon.data.ImportResult
 import dev.steadyon.data.PlanRow
 import dev.steadyon.data.ReasonRow
 import dev.steadyon.data.Repository
@@ -17,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -38,6 +40,8 @@ object Settings {
     const val SEEN_DAYS = "seen_days"
     const val SEEN_CRAVINGS = "seen_cravings"
     const val EXPORT_REMINDER_FROM = "export_reminder_from"
+    /** The day the person answered an alert with "Not today". */
+    const val ALERTS_QUIET_DATE = "alerts_quiet_date"
 }
 
 /** Tells "no habit yet" apart from "still reading the database". */
@@ -129,6 +133,20 @@ class AppModel(val repository: Repository, val device: DeviceContext, val platfo
 
     fun addReason(habitId: String, text: String, position: Int) = change {
         saveReason(ReasonRow(device.newId(), habitId, text.trim(), position))
+    }
+
+    /** [done] runs once the file has been merged or refused. */
+    fun restore(file: ByteArray, passphrase: String, done: (ImportResult) -> Unit) {
+        scope.launch {
+            val result = repository.import(file, passphrase)
+            if (result is ImportResult.Imported && Settings.EXPORT_REMINDER_FROM !in repository.settings.first()) {
+                repository.saveSetting(Settings.EXPORT_REMINDER_FROM, device.now().toEpochMilliseconds().toString())
+            }
+            platform.onDataChanged()
+            done(result)
+            // Restored alerts would otherwise stay silent on a new phone, with nothing to say why.
+            if (result is ImportResult.Imported && repository.alerts.first().any { it.enabled }) platform.requestNotificationPermission()
+        }
     }
 
     /** [done] runs after the events are saved, never before. */

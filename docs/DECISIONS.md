@@ -37,6 +37,8 @@ Defaults that can still be changed unless marked as chosen by the user.
 | D32 | "What helped?" is saved as the craving's note. Only the ready-made answers are shown again later | Notes already export, edit and delete. Free notes may be about something private |
 | D33 | The thing being saved for and its price stay on this phone and are not in exports | Settings are never exported. It takes seconds to enter again |
 | D34 | With a cut-down goal, logging a cigarette no longer shows the after-a-slip message | Smoking less is the goal there, so one cigarette isn't a slip |
+| D35 | Setup offers "I have a saved copy" | Restoring after setup kept the new start date instead of the saved one, because this phone's settings win (D21) |
+| D36 | Restoring a copy that has alerts asks for notification permission | Otherwise they stay silent on a new phone with nothing to say why |
 | D16 | English (US) text only in version 1, all in resource files | Can be translated later |
 
 ## Wiped phones (D9)

@@ -4,12 +4,16 @@ import dev.steadyon.data.IosDevice
 import dev.steadyon.data.Repository
 import dev.steadyon.domain.EventKind
 import dev.steadyon.domain.timeZoneOrUtc
+import dev.steadyon.domain.upcoming
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.datetime.isoDayNumber
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import platform.Foundation.NSDateComponents
 import platform.UserNotifications.UNAuthorizationOptionAlert
@@ -33,16 +37,22 @@ private const val CATEGORY = "check_in"
 private const val START = "start_timer"
 private const val ALL_GOOD = "all_good"
 private const val NOT_TODAY = "not_today"
-private const val QUIET_DATE = "alerts_quiet_date"
+
+/** iOS keeps at most 64 waiting notifications and silently drops the rest. */
+private const val MOST_WAITING = 60
 
 /**
- * Repeating weekly requests by wall-clock time, so the system itself handles restarts, time zones and daylight saving.
+ * One request per date by wall-clock time, so the system itself handles restarts, time zones and daylight saving, and
+ * "Not today" can leave out one day. A repeating request can't skip a date. The requests cover about a month with two
+ * alerts a day and are renewed whenever the app runs, so alerts stop if it isn't opened for that long.
  *
  * iOS doesn't run the app when a notification appears, so unlike Android it can't count every ignored one. Alerts
  * still sitting in Notification Center when the app opens are counted instead.
  */
 class IosAlerts(private val repository: Repository, private val scope: CoroutineScope, private val openTimer: () -> Unit) {
     private val center = UNUserNotificationCenter.currentNotificationCenter()
+
+    private val scheduling = Mutex()
 
     // The center holds its delegate weakly, so this property keeps it alive.
     private val delegate = Delegate()
@@ -56,7 +66,7 @@ class IosAlerts(private val repository: Repository, private val scope: Coroutine
         center.requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound) { granted, _ -> done.resume(granted) }
     }
 
-    suspend fun reschedule() {
+    suspend fun reschedule() = scheduling.withLock {
         val settings = repository.settings.first()
         val texts = alertTexts()
         val discreet = settings[Settings.DISCREET] != "false"
@@ -67,20 +77,19 @@ class IosAlerts(private val repository: Repository, private val scope: Coroutine
         )
         center.setNotificationCategories(setOf(UNNotificationCategory.categoryWithIdentifier(CATEGORY, actions, emptyList<String>(), 0u)))
         center.removeAllPendingNotificationRequests()
-        for (alert in repository.alerts.first().filter { it.enabled }) {
-            val text = alertText(discreet, alert.time)
-            for (day in alert.days) {
-                val content = UNMutableNotificationContent()
-                content.setTitle(text)
-                content.setCategoryIdentifier(CATEGORY)
-                val at = NSDateComponents()
-                // Apple counts Sunday as 1; ISO counts Monday as 1.
-                at.weekday = (day.isoDayNumber % 7 + 1).toLong()
-                at.hour = alert.time.hour.toLong()
-                at.minute = alert.time.minute.toLong()
-                val trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(at, repeats = true)
-                center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier("${alert.id}/${day.isoDayNumber}", content, trigger), null)
-            }
+        val quiet = settings[Settings.ALERTS_QUIET_DATE]?.let(LocalDate::parse)
+        for ((alert, at) in upcoming(repository.alerts.first(), IosDevice.now(), timeZoneOrUtc(IosDevice.zoneId()), quiet, MOST_WAITING)) {
+            val content = UNMutableNotificationContent()
+            content.setTitle(alertText(discreet, alert.time))
+            content.setCategoryIdentifier(CATEGORY)
+            val on = NSDateComponents()
+            on.year = at.year.toLong()
+            on.month = at.month.number.toLong()
+            on.day = at.day.toLong()
+            on.hour = at.hour.toLong()
+            on.minute = at.minute.toLong()
+            val trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(on, repeats = false)
+            center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier("${alert.id}/${at.date}", content, trigger), null)
         }
     }
 
@@ -96,13 +105,7 @@ class IosAlerts(private val repository: Repository, private val scope: Coroutine
             center: UNUserNotificationCenter,
             willPresentNotification: UNNotification,
             withCompletionHandler: (UNNotificationPresentationOptions) -> Unit,
-        ) {
-            scope.launch {
-                val today = IosDevice.now().toLocalDateTime(timeZoneOrUtc(IosDevice.zoneId())).date.toString()
-                val quiet = repository.settings.first()[QUIET_DATE] == today
-                withCompletionHandler(if (quiet) 0u else UNNotificationPresentationOptionBanner)
-            }
-        }
+        ) = withCompletionHandler(UNNotificationPresentationOptionBanner)
 
         override fun userNotificationCenter(
             center: UNUserNotificationCenter,
@@ -115,6 +118,11 @@ class IosAlerts(private val repository: Repository, private val scope: Coroutine
             scope.launch {
                 repository.alertAnswered(alertId)
                 if (action == ALL_GOOD) repository.logNow(EventKind.CheckIn)
+                if (action == NOT_TODAY) {
+                    val today = IosDevice.now().toLocalDateTime(timeZoneOrUtc(IosDevice.zoneId())).date
+                    repository.saveSetting(Settings.ALERTS_QUIET_DATE, today.toString())
+                }
+                reschedule()
                 withCompletionHandler()
             }
         }

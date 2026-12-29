@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box as Stack
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavHostController
@@ -20,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.steadyon.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -109,13 +111,15 @@ private fun Tabs(current: String?, onOpen: (String) -> Unit) = Surface(color = M
         tabs.forEach { (route, name) ->
             val selected = route == current
             Column(
-                Modifier.weight(1f).selectable(selected, role = Role.Tab) { onOpen(route) }.heightIn(min = 60.dp).padding(8.dp),
+                Modifier.weight(1f).selectable(selected, role = Role.Tab) { onOpen(route) }.heightIn(min = 60.dp).padding(4.dp, 8.dp),
                 Arrangement.Center, Alignment.CenterHorizontally,
             ) {
                 Surface(
                     shape = RoundedCornerShape(50), color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                 ) { Text(
-                    stringResource(name), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontWeight = if (selected) FontWeight.SemiBold else null,
+                    stringResource(name), Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontWeight = if (selected) FontWeight.SemiBold else null,
+                    // Three tabs share the width, so very large text shrinks to fit instead of breaking inside a word.
+                    maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp, stepSize = 0.5.sp),
                     color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 ) }
             }

@@ -30,7 +30,7 @@ for s in sys.argv[2:]:
     elif k=='type': adb('shell','input','text',v.replace(' ','%s')); time.sleep(1)
     elif k=='key': adb('shell','input','keyevent',v); time.sleep(1)
     elif k=='wait': time.sleep(float(v))
-    elif k=='swipe': adb('shell','input','swipe','240','800','240','250','300'); time.sleep(1)
+    elif k=='swipe': adb('shell','input','swipe','240','640','240','200','300'); time.sleep(1)
     elif k=='shot': open(v,'wb').write(adb('exec-out','screencap','-p'))
     elif k=='expect': print('ok  ' if find(v) else 'MISSING',v)
     elif k=='show': print([x[0] for x in nodes() if x[0]])
