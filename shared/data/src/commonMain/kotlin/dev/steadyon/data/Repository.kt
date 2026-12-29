@@ -3,7 +3,10 @@ package dev.steadyon.data
 import androidx.room3.executeSQL
 import androidx.room3.immediateTransaction
 import androidx.room3.useWriterConnection
+import dev.steadyon.domain.Alert
+import dev.steadyon.domain.CravingOutcome
 import dev.steadyon.domain.Event
+import dev.steadyon.domain.EventKind
 import dev.steadyon.domain.Habit
 import dev.steadyon.domain.Stats
 import dev.steadyon.domain.calculateStats
@@ -15,6 +18,9 @@ import dev.steadyon.protocol.Snapshot
 import dev.steadyon.protocol.decodeMessage
 import dev.steadyon.protocol.encodeMessage
 import dev.steadyon.protocol.snapshotHabit
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -56,6 +62,116 @@ class Repository(private val db: SteadyOnDatabase, private val device: DeviceCon
     suspend fun savePlan(plan: PlanRow) = write { dao.savePlan(plan) }
 
     suspend fun saveSetting(key: String, value: String) = write { dao.saveSetting(SettingRow(key, value)) }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun <T> forHabit(rows: (String) -> Flow<List<T>>): Flow<List<T>> =
+        habit.map { it?.id }.distinctUntilChanged().flatMapLatest { id -> if (id == null) flowOf(emptyList()) else rows(id) }
+
+    val plans: Flow<List<PlanRow>> = forHabit(dao::watchPlans)
+    val reasons: Flow<List<ReasonRow>> = forHabit(dao::watchReasons)
+    val alerts: Flow<List<Alert>> = dao.watchAlerts().map { rows -> rows.map { it.toAlert() } }
+    val session: Flow<CravingSessionRow?> = dao.watchSession()
+    val settings: Flow<Map<String, String>> = dao.watchSettings().map { rows -> rows.associate { it.key to it.value } }
+
+    suspend fun deletePlan(id: String) = write { dao.deletePlan(id) }
+
+    suspend fun saveReason(reason: ReasonRow) = write { dao.saveReason(reason) }
+
+    suspend fun deleteReason(id: String) = write { dao.deleteReason(id) }
+
+    suspend fun saveAlert(alert: Alert) = write { dao.saveAlert(alert.toRow()) }
+
+    suspend fun deleteAlert(id: String) = write { dao.deleteAlert(id) }
+
+    suspend fun alertIgnored(id: String) = write {
+        dao.alert(id)?.let { dao.saveAlert(it.copy(ignoredCount = it.ignoredCount + 1)) }
+    }
+
+    /** Any response, including "Not today", means the alert was noticed. */
+    suspend fun alertAnswered(id: String) = write { dao.alert(id)?.let { dao.saveAlert(it.copy(ignoredCount = 0)) } }
+
+    /**
+     * Logs the craving when the timer starts, so it counts even if the person walks away. If a timer is already
+     * running, for example after a double tap, it keeps going and nothing is added.
+     */
+    suspend fun startCraving(length: Duration = 3.minutes): Boolean = write {
+        val habit = dao.habit() ?: return@write false
+        if (dao.session() == null) {
+            val craving = newEvent(habit.id, EventKind.Craving)
+            store(craving)
+            dao.saveSession(CravingSessionRow(cravingId = craving.id, endsAtMs = (device.now() + length).toEpochMilliseconds()))
+        }
+        true
+    }
+
+    /** Leaves the craving in history without an outcome. */
+    suspend fun stopTimer() = write { dao.clearSession() }
+
+    /** Records the answer and restarts the timer for the same craving. */
+    suspend fun stillHere(length: Duration = 3.minutes) = answer(CravingOutcome.StillHere) { session ->
+        dao.saveSession(session.copy(endsAtMs = (device.now() + length).toEpochMilliseconds()))
+    }
+
+    /** Returns the craving's ID so trigger and strength can be added, or null if it was already answered. */
+    suspend fun passed(): String? = answer(CravingOutcome.Passed) { dao.clearSession() }?.targetId
+
+    /** Returns what to undo, or null if the craving was already answered, so a double tap logs one use. */
+    suspend fun usedDuringCraving(): List<Event>? = write {
+        val session = dao.session() ?: return@write null
+        val habit = dao.habit() ?: return@write null
+        val outcome = newEvent(habit.id, EventKind.Correction).copy(targetId = session.cravingId, outcome = CravingOutcome.Used)
+        val use = newEvent(habit.id, EventKind.Use)
+        store(outcome)
+        store(use)
+        dao.clearSession()
+        listOf(outcome, use)
+    }
+
+    /** For a slip, medication or check-in. Returns the event so it can be undone. */
+    suspend fun logNow(kind: EventKind, quantity: Double? = null): Event? = write {
+        require(!kind.refersToAnother)
+        dao.habit()?.let { habit -> newEvent(habit.id, kind).copy(quantity = quantity).also { store(it) } }
+    }
+
+    /** Hides events by adding deletions. The originals stay stored. */
+    suspend fun delete(events: List<Event>) = write {
+        for (event in events) store(newEvent(event.habitId, EventKind.Deletion).copy(targetId = event.id))
+    }
+
+    /** Adds a correction with only the given fields. An empty [trigger] or [note] clears it. */
+    suspend fun correct(
+        eventId: String,
+        trigger: String? = null,
+        note: String? = null,
+        strength: Int? = null,
+        quantity: Double? = null,
+        occurredAt: Instant? = null,
+    ) = write {
+        require(strength == null || strength in 1..5)
+        val habit = dao.habit() ?: return@write
+        store(
+            newEvent(habit.id, EventKind.Correction).copy(
+                targetId = eventId, trigger = trigger, note = note, strength = strength, quantity = quantity,
+                newOccurredAt = occurredAt,
+            ),
+        )
+    }
+
+    private suspend fun answer(outcome: CravingOutcome, then: suspend (CravingSessionRow) -> Unit): Event? = write {
+        val session = dao.session() ?: return@write null
+        val habit = dao.habit() ?: return@write null
+        val event = newEvent(habit.id, EventKind.Correction).copy(targetId = session.cravingId, outcome = outcome)
+        store(event)
+        then(session)
+        event
+    }
+
+    private suspend fun store(event: Event) {
+        dao.insertEvent(event.toRow(device.now()))
+    }
+
+    private fun newEvent(habitId: String, kind: EventKind) =
+        Event(device.newId(), habitId, kind, device.now(), device.zoneId(), "phone")
 
     /** For events logged on this phone. */
     suspend fun log(events: List<Event>) = write { events.forEach { dao.insertEvent(it.toRow(device.now())) } }
@@ -125,6 +241,7 @@ class Repository(private val db: SteadyOnDatabase, private val device: DeviceCon
             dao.eraseReasons()
             dao.eraseAlerts()
             dao.eraseSettings()
+            dao.clearSession()
             dao.eraseReceipts()
             refuseHeldDatasets()
             dao.markDatasetsErased()

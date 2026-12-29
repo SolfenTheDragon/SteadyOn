@@ -1,12 +1,16 @@
 package dev.steadyon.data
 
+import dev.steadyon.domain.Alert
 import dev.steadyon.domain.CravingOutcome
 import dev.steadyon.domain.Event
 import dev.steadyon.domain.EventKind
 import dev.steadyon.domain.Goal
 import dev.steadyon.domain.Habit
+import dev.steadyon.domain.daysFromBits
+import dev.steadyon.domain.toBits
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 fun Event.toRow(receivedAt: Instant) = EventRow(
     id, habitId, kind.wire, occurredAt.toEpochMilliseconds(), zoneId, source, schemaVersion, quantity, strength,
@@ -34,6 +38,11 @@ fun EventRow.toEvent(): Event? {
         newZoneId = newZoneId,
     )
 }
+
+fun Alert.toRow() = AlertRow(id, habitId, time.hour * 60 + time.minute, days.toBits(), enabled, ignoredCount, asked)
+
+fun AlertRow.toAlert() =
+    Alert(id, habitId, LocalTime(minuteOfDay / 60, minuteOfDay % 60), daysFromBits(days), enabled, ignoredCount, asked)
 
 fun Habit.toRow() = HabitRow(
     id, name, type, goal.wire, unit, baselineUnitsPerDay, costPerUnitMicros, currency, quitDate?.toString(), contentPackId,

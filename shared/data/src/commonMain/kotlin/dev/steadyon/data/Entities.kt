@@ -62,7 +62,12 @@ data class AlertRow(
     val days: Int,
     val enabled: Boolean,
     val ignoredCount: Int,
+    @ColumnInfo(defaultValue = "0") val asked: Boolean,
 )
+
+/** The craving timer running on this phone. At most one row. Storing the end time lets it survive a restart. */
+@Entity(tableName = "craving_session")
+data class CravingSessionRow(@PrimaryKey val id: Int = 0, val cravingId: String, val endsAtMs: Long)
 
 @Entity(tableName = "setting")
 data class SettingRow(@PrimaryKey val key: String, val value: String)

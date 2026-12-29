@@ -9,6 +9,9 @@ import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.Upsert
+import androidx.room3.migration.Migration
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.Flow
@@ -19,8 +22,9 @@ const val DATABASE_FILE_NAME = "steadyon.db"
     entities = [
         HabitRow::class, EventRow::class, PlanRow::class, ReasonRow::class, AlertRow::class, SettingRow::class,
         DatasetRow::class, HeldEventRow::class, ReceiptRow::class, SyncStateRow::class,
+        CravingSessionRow::class,
     ],
-    version = 1,
+    version = 2,
 )
 @ConstructedBy(SteadyOnDatabaseConstructor::class)
 abstract class SteadyOnDatabase : RoomDatabase() {
@@ -32,9 +36,21 @@ expect object SteadyOnDatabaseConstructor : RoomDatabaseConstructor<SteadyOnData
     override fun initialize(): SteadyOnDatabase
 }
 
+/** Adds the phone's own craving timer and remembers which alerts were already asked about. */
+object Migration1To2 : Migration(1, 2) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `alert` ADD COLUMN `asked` INTEGER NOT NULL DEFAULT 0")
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `craving_session` " +
+                "(`id` INTEGER NOT NULL, `cravingId` TEXT NOT NULL, `endsAtMs` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+    }
+}
+
 fun RoomDatabase.Builder<SteadyOnDatabase>.buildSteadyOn(context: CoroutineContext): SteadyOnDatabase =
     setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(context)
+        .addMigrations(Migration1To2)
         .build()
 
 @Dao
@@ -64,6 +80,48 @@ interface SteadyOnDao {
 
     @Query("SELECT * FROM plan WHERE habitId = :habitId ORDER BY position, id")
     suspend fun plans(habitId: String): List<PlanRow>
+
+    @Query("SELECT * FROM plan WHERE habitId = :habitId ORDER BY position, id")
+    fun watchPlans(habitId: String): Flow<List<PlanRow>>
+
+    @Query("DELETE FROM plan WHERE id = :id")
+    suspend fun deletePlan(id: String)
+
+    @Upsert
+    suspend fun saveReason(reason: ReasonRow)
+
+    @Query("SELECT * FROM reason WHERE habitId = :habitId ORDER BY position, id")
+    fun watchReasons(habitId: String): Flow<List<ReasonRow>>
+
+    @Query("DELETE FROM reason WHERE id = :id")
+    suspend fun deleteReason(id: String)
+
+    @Upsert
+    suspend fun saveAlert(alert: AlertRow)
+
+    @Query("SELECT * FROM alert WHERE id = :id")
+    suspend fun alert(id: String): AlertRow?
+
+    @Query("SELECT * FROM alert ORDER BY minuteOfDay, id")
+    fun watchAlerts(): Flow<List<AlertRow>>
+
+    @Query("DELETE FROM alert WHERE id = :id")
+    suspend fun deleteAlert(id: String)
+
+    @Upsert
+    suspend fun saveSession(session: CravingSessionRow)
+
+    @Query("SELECT * FROM craving_session WHERE id = 0")
+    suspend fun session(): CravingSessionRow?
+
+    @Query("SELECT * FROM craving_session WHERE id = 0")
+    fun watchSession(): Flow<CravingSessionRow?>
+
+    @Query("DELETE FROM craving_session")
+    suspend fun clearSession()
+
+    @Query("SELECT * FROM setting")
+    fun watchSettings(): Flow<List<SettingRow>>
 
     @Upsert
     suspend fun saveSetting(setting: SettingRow)
