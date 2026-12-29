@@ -36,12 +36,16 @@ private val light = lightColorScheme(
     secondary = Color(0xFF4A625F), secondaryContainer = Color(0xFFD5E6E2), onSecondaryContainer = Color(0xFF12201E),
     background = Color(0xFFFAFBFA), surface = Color(0xFFFAFBFA), onSurface = Color(0xFF191C1B),
     onSurfaceVariant = Color(0xFF3F4947), surfaceVariant = Color(0xFFE3EAE8), surfaceContainerLow = Color(0xFFF0F4F2),
+    surfaceContainer = Color(0xFFEBF0EE), surfaceContainerHigh = Color(0xFFE6ECEA), surfaceContainerHighest = Color(0xFFE1E8E5),
+    outline = Color(0xFF6F7977), outlineVariant = Color(0xFFBFC9C6), tertiary = Color(0xFF456179), tertiaryContainer = Color(0xFFCBE6FF),
 )
 private val dark = darkColorScheme(
     primary = Color(0xFF9BD1CA), onPrimary = Color(0xFF003733), primaryContainer = Color(0xFF1F4F4A), onPrimaryContainer = Color(0xFFCDE8E3),
     secondary = Color(0xFFB4CBC7), secondaryContainer = Color(0xFF354B48), onSecondaryContainer = Color(0xFFD5E6E2),
     background = Color(0xFF111413), surface = Color(0xFF111413), onSurface = Color(0xFFE1E3E1),
     onSurfaceVariant = Color(0xFFBFC9C6), surfaceVariant = Color(0xFF3F4947), surfaceContainerLow = Color(0xFF191D1C),
+    surfaceContainer = Color(0xFF1D2221), surfaceContainerHigh = Color(0xFF272C2B), surfaceContainerHighest = Color(0xFF323736),
+    outline = Color(0xFF899391), outlineVariant = Color(0xFF3F4947), tertiary = Color(0xFFADCAE5), tertiaryContainer = Color(0xFF2D4960),
 )
 
 @Composable
@@ -130,7 +134,7 @@ fun Choice(text: String, selected: Boolean, onClick: () -> Unit) =
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TriggerChoices(selected: Set<String>, onToggle: (String) -> Unit) =
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SmokingPack.triggers.keys.forEach { id -> Choice(triggerName(id), id in selected) { onToggle(id) } }
     }
 
@@ -174,6 +178,7 @@ fun TimeDialog(start: LocalTime, onDismiss: () -> Unit, onChosen: (LocalTime) ->
             }) { Text(stringResource(Res.string.done)) }
         },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(Res.string.cancel)) } },
-        text = { TimeInput(state) },
+        // The dial, because typing into the text version jumps to the minutes unless the hour is deleted first.
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { TimePicker(state) } },
     )
 }

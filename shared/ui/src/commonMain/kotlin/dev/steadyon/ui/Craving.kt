@@ -99,7 +99,7 @@ fun Craving(model: AppModel, lessMotion: Boolean, onLeave: () -> Unit, onSmoked:
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ToolPicker(chosen: Tool, onChoose: (Tool) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun ToolPicker(chosen: Tool, onChoose: (Tool) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     listOf(
         Tool.Breathe to Res.string.tool_breathe, Tool.Notice to Res.string.tool_notice,
         Tool.Reasons to Res.string.tool_reasons, Tool.Plan to Res.string.tool_plan,
@@ -150,7 +150,7 @@ fun Details(trigger: String?, onTrigger: (String) -> Unit, strength: Int?, onStr
     Subheading(stringResource(Res.string.details_trigger))
     TriggerChoices(setOfNotNull(trigger), onTrigger)
     Subheading(stringResource(Res.string.details_strength))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         (1..5).forEach { value -> Choice(value.toString(), strength == value) { onStrength(value) } }
     }
 }

@@ -27,12 +27,22 @@ import kotlinx.datetime.toLocalDateTime
 
 private const val CHANNEL = "check_ins"
 private const val ACTION_SHOW = "dev.steadyon.app.SHOW_ALERT"
+private const val ACTION_SHOW_ASLEEP = "dev.steadyon.app.SHOW_ALERT_ASLEEP"
 private const val ACTION_ALL_GOOD = "dev.steadyon.app.ALL_GOOD"
 private const val ACTION_NOT_TODAY = "dev.steadyon.app.NOT_TODAY"
 private const val QUIET_DATE = "alerts_quiet_date"
+private fun shownKey(alertId: String) = "alert_shown_$alertId"
+private const val WINDOW_MS = 10 * 60_000L
+private const val SAME_ALERT_MS = 2 * 60 * 60_000L
+
 private fun waitingKey(alertId: String) = "alert_waiting_$alertId"
 
-/** Schedules one inexact alarm per alert, always for its next time only, so no exact-alarm permission is needed. */
+/**
+ * Schedules each alert's next time only, with inexact alarms, so no exact-alarm permission is needed.
+ *
+ * Two alarms per alert: one within ten minutes, which Android holds back while the phone sleeps deeply, and one that
+ * works then but may be up to an hour late. Whichever comes first shows the alert and moves both to the next time.
+ */
 class AlertScheduler(private val context: Context, private val repository: Repository) {
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val saved = context.getSharedPreferences("alarms", Context.MODE_PRIVATE)
@@ -43,8 +53,14 @@ class AlertScheduler(private val context: Context, private val repository: Repos
         val due = repository.alerts.first().mapNotNull { alert ->
             alert.nextAfter(AndroidDevice.now(), zone)?.let { alert.id to it.toEpochMilliseconds() }
         }.toMap()
-        for (id in saved.getStringSet("ids", emptySet()).orEmpty() - due.keys) alarms.cancel(broadcast(context, ACTION_SHOW, id))
-        for ((id, at) in due) alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, broadcast(context, ACTION_SHOW, id))
+        for (id in saved.getStringSet("ids", emptySet()).orEmpty() - due.keys) {
+            alarms.cancel(broadcast(context, ACTION_SHOW, id))
+            alarms.cancel(broadcast(context, ACTION_SHOW_ASLEEP, id))
+        }
+        for ((id, at) in due) {
+            alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MS, broadcast(context, ACTION_SHOW, id))
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, broadcast(context, ACTION_SHOW_ASLEEP, id))
+        }
         saved.edit().putStringSet("ids", due.keys).apply()
     }
 }
@@ -74,7 +90,7 @@ class AlertReceiver : BroadcastReceiver() {
     private suspend fun handle(app: SteadyOnApplication, intent: Intent) {
         val alertId = intent.data?.schemeSpecificPart
         when (intent.action) {
-            ACTION_SHOW -> if (alertId != null) show(app, alertId)
+            ACTION_SHOW, ACTION_SHOW_ASLEEP -> if (alertId != null) show(app, alertId)
             ACTION_ALL_GOOD -> if (alertId != null) {
                 answer(app, alertId)
                 app.repository.logNow(EventKind.CheckIn)
@@ -93,6 +109,11 @@ class AlertReceiver : BroadcastReceiver() {
         val settings = app.repository.settings.first()
         val alert = app.repository.alerts.first().firstOrNull { it.id == alertId && it.enabled } ?: return
         if (settings[QUIET_DATE] == today() || !canNotify(app)) return
+        // Both alarms can arrive together when the phone wakes.
+        val now = AndroidDevice.now().toEpochMilliseconds()
+        val lastShown = settings[shownKey(alertId)]?.toLongOrNull()
+        if (lastShown != null && now - lastShown in 0 until SAME_ALERT_MS) return
+        app.repository.saveSetting(shownKey(alertId), now.toString())
         // Still unanswered since last time: that one was ignored.
         if (settings[waitingKey(alertId)] == "true") app.repository.alertIgnored(alertId)
         app.repository.saveSetting(waitingKey(alertId), "true")

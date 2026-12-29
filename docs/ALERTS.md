@@ -22,5 +22,5 @@ iOS shows scheduled notifications without running the app. So:
 
 ## Timing
 
-Android alerts are inexact to avoid the exact-alarm permission. They usually arrive within several minutes, and later
-if the phone is in deep sleep. They are rescheduled after a restart, app update, and time or time zone change.
+Android alerts are inexact to avoid the exact-alarm permission. They arrive within about ten minutes of the
+chosen time, or up to an hour late if the phone is in deep sleep. They are rescheduled after a restart, app update, and time or time zone change.

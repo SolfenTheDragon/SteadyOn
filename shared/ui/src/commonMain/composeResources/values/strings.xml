@@ -89,22 +89,22 @@
     <string name="tool_plan">My plan</string>
     <string name="breathe_in">Breathe in</string>
     <string name="breathe_out">Breathe out</string>
-    <string name="notice_text">Where in your body do you feel it?\n\nYou don\'t have to fight it or act on it. Watch it rise, and watch it fade.</string>
+    <string name="notice_text">Where in your body do you feel it?\n\nYou don't have to fight it or act on it. Watch it rise, and watch it fade.</string>
     <string name="no_reasons">You have not added a reason yet. You can add one under Plan.</string>
     <string name="it_passed">It passed</string>
     <string name="still_here">Still here</string>
-    <string name="still_here_note">That\'s okay. The timer has started again. You could try something different this time.</string>
+    <string name="still_here_note">That's okay. The timer has started again. You could try something different this time.</string>
     <string name="i_smoked">I smoked</string>
     <string name="stop_timer">Stop timer</string>
     <string name="passed_title">You got through it</string>
-    <string name="details_title">Want to note anything? It\'s optional.</string>
+    <string name="details_title">Want to note anything? It's optional.</string>
     <string name="details_trigger">What set it off?</string>
     <string name="details_strength">How strong was it?</string>
     <string name="strength_value">Strength %1$d of 5</string>
 
     <!-- After a slip -->
     <string name="slip_title">Thanks for logging it</string>
-    <string name="slip_body">One cigarette doesn\'t undo what you have done. Everything you have built up is still here.</string>
+    <string name="slip_body">One cigarette doesn't undo what you have done. Everything you have built up is still here.</string>
     <string name="slip_days">%1$d of %2$d days smoke-free</string>
     <string name="slip_practice">Logging this helps show what sets cravings off.</string>
     <string name="slip_next">One thing that may help next</string>
@@ -172,7 +172,7 @@
     <string name="alerts_title">Check-in alerts</string>
     <string name="alerts_note">None unless you add them. One or two a day is usually enough.</string>
     <string name="alert_add">Add an alert</string>
-    <string name="alert_denied">Notifications are turned off for this app. You can turn them on in your phone\'s settings.</string>
+    <string name="alert_denied">Notifications are turned off for this app. You can turn them on in your phone's settings.</string>
     <string name="alert_ignored">You have not responded to the %1$s alert lately. Would another time suit you better?</string>
     <string name="alert_move">Change time</string>
     <string name="alert_keep">Keep it</string>
@@ -187,19 +187,19 @@
     <string name="import_title">Restore a copy</string>
     <string name="passphrase">Passphrase</string>
     <string name="passphrase_again">Passphrase again</string>
-    <string name="passphrase_rules">At least 10 characters. It can\'t be recovered: if you forget it, nobody can open the file.</string>
-    <string name="passphrase_mismatch">The passphrases don\'t match.</string>
+    <string name="passphrase_rules">At least 10 characters. It can't be recovered: if you forget it, nobody can open the file.</string>
+    <string name="passphrase_mismatch">The passphrases don't match.</string>
     <string name="export_done">Copy saved</string>
     <string name="export_failed">The copy was not saved.</string>
     <string name="import_choose">Choose file</string>
     <string name="import_done">Restored. New entries: %1$d</string>
     <string name="import_wrong">Wrong passphrase, or the file is damaged. Nothing was changed.</string>
-    <string name="import_not_export">That file isn\'t a copy from this app. Nothing was changed.</string>
+    <string name="import_not_export">That file isn't a copy from this app. Nothing was changed.</string>
     <string name="import_newer">That copy was made by a newer version of this app. Update the app, then try again. Nothing was changed.</string>
     <string name="working">Working…</string>
     <string name="delete_all">Delete all my data</string>
-    <string name="delete_all_body">This permanently erases your history, plans and settings from this phone, and from your watch the next time it connects. It can\'t be undone.</string>
+    <string name="delete_all_body">This permanently erases your history, plans and settings from this phone, and from your watch the next time it connects. It can't be undone.</string>
     <string name="delete_all_confirm">Delete everything</string>
     <string name="privacy_title">Privacy</string>
-    <string name="privacy_body">Your data stays on your phone. There is no account, advertising or tracking, and the app has no server. The person who gave you this app can\'t see any of it unless you send them something.\n\nIf you use the watch app, your phone and watch share only what the watch needs: your start date, recent days you smoked, cravings passed, one plan, and what you log on the watch. On Android, when Bluetooth is unavailable, this may pass through Google\'s servers. It is end-to-end encrypted, so Google can\'t read it.\n\nYour data is kept out of cloud backups. If you lose this phone, only a copy you saved yourself can bring it back.\n\nDeleting all data erases everything here. One random code stays, so an old watch can\'t bring erased logs back. It says nothing about you.</string>
+    <string name="privacy_body">Your data stays on your phone. There is no account, advertising or tracking, and the app has no server. The person who gave you this app can't see any of it unless you send them something.\n\nIf you use the watch app, your phone and watch share only what the watch needs: your start date, recent days you smoked, cravings passed, one plan, and what you log on the watch. On Android, when Bluetooth is unavailable, this may pass through Google's servers. It is end-to-end encrypted, so Google can't read it.\n\nYour data is kept out of cloud backups. If you lose this phone, only a copy you saved yourself can bring it back.\n\nDeleting all data erases everything here. One random code stays, so an old watch can't bring erased logs back. It says nothing about you.</string>
 </resources>
