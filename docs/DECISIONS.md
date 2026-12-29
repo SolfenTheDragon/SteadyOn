@@ -23,6 +23,8 @@ Defaults that can still be changed unless marked as chosen by the user.
 | D18 | The snapshot carries the quit date and used days, not a finished day count | The count stays right after midnight while the phone is away. See PROTOCOL.md |
 | D19 | "Current run" starts at the later of the quit date and the last use | Avoids crediting unlogged time before the quit date |
 | D20 | Apple builds wait. The workflow file exists but no repository is created or pushed | Chosen by the user, 2026-12-29 |
+| D21 | Import keeps this phone's habit settings and adds the file's history to them | Merging must never overwrite what is already here |
+| D22 | Export passphrases need at least 10 characters | The file may be stored anywhere, so its passphrase is its only protection |
 | D16 | English (US) text only in version 1, all in resource files | Can be translated later |
 
 ## Wiped phones (D9)

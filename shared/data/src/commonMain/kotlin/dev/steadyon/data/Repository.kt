@@ -40,6 +40,16 @@ enum class ReceiveResult {
     Erased,
 }
 
+sealed interface ImportResult {
+    data class Imported(val newEvents: Int) : ImportResult
+
+    data object WrongPassphraseOrDamaged : ImportResult
+
+    data object NotAnExport : ImportResult
+
+    data object MadeByNewerApp : ImportResult
+}
+
 /** The only full copy of the data. Every change raises the snapshot revision in the same transaction. */
 class Repository(private val db: SteadyOnDatabase, private val device: DeviceContext) {
     private val dao = db.dao()
@@ -230,6 +240,48 @@ class Repository(private val db: SteadyOnDatabase, private val device: DeviceCon
             ackedEventIds = dao.recentReceipts(MAX_ACKNOWLEDGED_IDS),
             erasedDatasetIds = dao.erasedDatasetIds(),
         )
+    }
+
+    /** One encrypted file with the full history. The passphrase is never stored. */
+    suspend fun export(passphrase: String): ByteArray {
+        val content = write(raiseRevision = false) {
+            val habit = dao.habit()
+            val id = habit?.id.orEmpty()
+            ExportContent(
+                datasetIds = dao.ownDatasetIds(), habit = habit, events = dao.events(id), plans = dao.plans(id),
+                reasons = dao.reasons(id), alerts = dao.alerts(id),
+            )
+        }
+        return ExportFile.seal(content, passphrase)
+    }
+
+    /** Merges by ID. The file is fully checked first, and one transaction applies all of it or nothing. */
+    suspend fun import(file: ByteArray, passphrase: String): ImportResult =
+        when (val opened = ExportFile.open(file, passphrase)) {
+            OpenResult.WrongPassphraseOrDamaged -> ImportResult.WrongPassphraseOrDamaged
+            OpenResult.NotAnExport -> ImportResult.NotAnExport
+            OpenResult.MadeByNewerApp -> ImportResult.MadeByNewerApp
+            is OpenResult.Opened -> ImportResult.Imported(merge(opened.content))
+        }
+
+    private suspend fun merge(content: ExportContent): Int = write {
+        // This phone's settings win. Without any, the file's are used.
+        val habit = dao.habit() ?: content.habit?.also { dao.saveHabit(it) } ?: return@write 0
+        val added = content.events.count { dao.insertEvent(it.copy(habitId = habit.id)) != -1L }
+        dao.addPlans(content.plans.map { it.copy(habitId = habit.id) })
+        dao.addReasons(content.reasons.map { it.copy(habitId = habit.id) })
+        dao.addAlerts(content.alerts.map { it.copy(habitId = habit.id) })
+        for (id in content.datasetIds) {
+            if (dao.datasetStatus(id) != DatasetRow.CURRENT) dao.saveDataset(DatasetRow(id, DatasetRow.ACCEPTED))
+        }
+        // Watch events that were waiting for a decision belong to this data after all.
+        val held = dao.heldEvents().filter { it.datasetId in content.datasetIds }
+        for (row in held) {
+            val message = decodeMessage(row.message) as? EventMessage ?: continue
+            dao.insertEvent(message.event.copy(habitId = habit.id).toRow(Instant.fromEpochMilliseconds(row.receivedAtMs)))
+            dao.deleteHeldEvent(row.id)
+        }
+        added
     }
 
     /** Erases every table, then rewrites the file so nothing can be recovered from its free space. */

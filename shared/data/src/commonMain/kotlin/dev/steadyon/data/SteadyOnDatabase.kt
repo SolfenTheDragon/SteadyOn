@@ -105,6 +105,27 @@ interface SteadyOnDao {
     @Query("SELECT * FROM alert ORDER BY minuteOfDay, id")
     fun watchAlerts(): Flow<List<AlertRow>>
 
+    @Query("SELECT * FROM reason WHERE habitId = :habitId ORDER BY position, id")
+    suspend fun reasons(habitId: String): List<ReasonRow>
+
+    @Query("SELECT * FROM alert WHERE habitId = :habitId ORDER BY minuteOfDay, id")
+    suspend fun alerts(habitId: String): List<AlertRow>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addPlans(plans: List<PlanRow>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addReasons(reasons: List<ReasonRow>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addAlerts(alerts: List<AlertRow>)
+
+    @Query("SELECT id FROM dataset WHERE status IN ('current', 'accepted')")
+    suspend fun ownDatasetIds(): List<String>
+
+    @Query("DELETE FROM held_event WHERE id = :id")
+    suspend fun deleteHeldEvent(id: String)
+
     @Query("DELETE FROM alert WHERE id = :id")
     suspend fun deleteAlert(id: String)
 

@@ -11,6 +11,7 @@ coroutines = "1.11.0"
 serialization = "1.13.0"
 datetime = "0.9.1"
 kotest = "6.3.0"
+libsodium = "0.9.6"
 wearCompose = "1.7.2"
 playServicesWearable = "20.0.1"
 activity = "1.13.1"
@@ -28,6 +29,7 @@ kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-cor
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
+libsodium = { module = "com.ionspin.kotlin:multiplatform-crypto-libsodium-bindings", version.ref = "libsodium" }
 kotest-property = { module = "io.kotest:kotest-property", version.ref = "kotest" }
 room-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room" }

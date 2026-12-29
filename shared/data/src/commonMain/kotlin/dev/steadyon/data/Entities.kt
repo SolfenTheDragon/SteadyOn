@@ -4,8 +4,10 @@ import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import kotlinx.serialization.Serializable
 
 @Entity(tableName = "habit")
+@Serializable
 data class HabitRow(
     @PrimaryKey val id: String,
     val name: String,
@@ -21,6 +23,7 @@ data class HabitRow(
 
 /** Append-only. The DAO has no update, and deletes only when erasing everything. */
 @Entity(tableName = "event", indices = [Index("habitId", "occurredAtMs"), Index("targetId")])
+@Serializable
 data class EventRow(
     @PrimaryKey val id: String,
     val habitId: String,
@@ -42,6 +45,7 @@ data class EventRow(
 )
 
 @Entity(tableName = "plan")
+@Serializable
 data class PlanRow(
     @PrimaryKey val id: String,
     val habitId: String,
@@ -51,9 +55,11 @@ data class PlanRow(
 )
 
 @Entity(tableName = "reason")
+@Serializable
 data class ReasonRow(@PrimaryKey val id: String, val habitId: String, val text: String, val position: Int)
 
 @Entity(tableName = "alert")
+@Serializable
 data class AlertRow(
     @PrimaryKey val id: String,
     val habitId: String,
