@@ -34,6 +34,9 @@ Last updated 2026-12-29. **Milestone 4 (hardening) is finished as far as emulato
 - Create the real key with `scripts/create-keystore.ps1` and back it up, then follow ANDROID_INSTALL.md on real devices.
 - Open the CDC and 988 links by hand, and approve the Apple workflow (paid by the minute, started by hand only).
 
+**Waiting for a decision:** whether to support other habits. The research and a proposal are in
+[GENERALIZING_RESEARCH.md](GENERALIZING_RESEARCH.md). No code was changed for it.
+
 ## What was actually run
 
 | Check | Result |
