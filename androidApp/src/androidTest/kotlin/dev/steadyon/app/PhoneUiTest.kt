@@ -63,6 +63,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val PASSPHRASE = "correct horse battery"
+private const val NAME_AN_ACTION = "What could you do instead? A plan is easier to follow when it names something to do."
 
 /** Records what would have left the app, so no dialer, message or file screen opens. */
 private class FakePlatform : Platform {
@@ -260,6 +261,32 @@ class PhoneUiTest {
         waitUntilGone("Time is up. How is it now?")
         assertEquals(Instant.parse("2026-01-12T16:06:01Z").toEpochMilliseconds(), runBlocking { repository.session.first()!!.endsAtMs })
         assertEquals(1, events().size)
+    }
+
+    @Test
+    fun aPlanThatOnlySaysNotGetsASuggestionButCanBeSaved() {
+        setUp()
+        start()
+        tap("Plan")
+        see("Start with one plan, for your hardest moment. Deciding ahead can make it easier.")
+        tap("Add a plan")
+        tap("Coffee")
+        type("Or write your own", "Not smoke")
+        see(NAME_AN_ACTION)
+        tap("Take a short walk")
+        waitUntilGone(NAME_AN_ACTION)
+        type("Take a short walk", "Not smoke")
+        see(NAME_AN_ACTION)
+        tap("Save")
+        see("One plan is a good start. You can add another once this one feels natural.")
+        assertEquals("Not smoke", runBlocking { repository.plans.first() }.single().response)
+
+        tap("Add another plan")
+        tap("Stress")
+        tap("Text a friend")
+        tap("Save")
+        see("Deciding ahead can make a hard moment easier.")
+        assertEquals(2, runBlocking { repository.plans.first() }.size)
     }
 
     @Test
@@ -462,11 +489,14 @@ class PhoneUiTest {
         check("achievements")
         tap("Back")
         tap("Plan")
-        see("Add a plan")
+        see("Add another plan")
         check("plan")
-        tap("Add a plan")
+        tap("Add another plan")
         see("Cancel")
         check("plan-dialog")
+        type("Or write your own", "Not smoke")
+        see(NAME_AN_ACTION)
+        check("plan-dialog-not")
         tap("Cancel")
         tap("History")
         see("Coffee")

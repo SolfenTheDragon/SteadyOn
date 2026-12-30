@@ -35,14 +35,15 @@ Last updated 2026-12-29. **Milestone 4 (hardening) is finished as far as emulato
 - Open the CDC and 988 links by hand, and approve the Apple workflow (paid by the minute, started by hand only).
 
 **Waiting for a decision:** whether to support other habits. The research and a proposal are in
-[GENERALIZING_RESEARCH.md](GENERALIZING_RESEARCH.md). No code was changed for it.
+[GENERALIZING_RESEARCH.md](GENERALIZING_RESEARCH.md). Only its two plan improvements are built (D47, D48), and they were checked at 200% text on a
+320 x 533 dp screen too.
 
 ## What was actually run
 
 | Check | Result |
 | --- | --- |
-| Shared logic tests | 92 pass, 0 fail. They include 3,000 random trips across 11 time zones where watch and phone must count the same days, and an update from the first database version with habits, events, plans, reasons and settings in it |
-| UI tests on the emulators | Phone 13 pass on Android 16 and on Android 8, the oldest supported. Watch 9 pass on Wear OS 3, the oldest supported |
+| Shared logic tests | 94 pass, 0 fail. They include 3,000 random trips across 11 time zones where watch and phone must count the same days, and an update from the first database version with habits, events, plans, reasons and settings in it |
+| UI tests on the emulators | Phone 14 pass on Android 16. The 13 that existed before the plan changes also passed on Android 8, the oldest supported; it was not run again since. Watch 9 pass on Wear OS 3, the oldest supported |
 | Every control on 21 phone screens and dialogs | Has its own name for a screen reader, is at least 48 dp, and breaks no word, also on a 320 x 533 dp screen at 200% text. This found and fixed: repeated "Remove" buttons, broken words, no room to read Today, and setup steps opening half-way down |
 | Power cut right after a save | The old database mode lost the entry 2 of 2 times. Fixed (D41): kept 3 of 3 times. Found because a test entry had vanished |
 | Signed release builds | Both signed with one throwaway key and verified. Fresh install, then an update from version 1 to 2: the phone kept its entry. A different key was refused on the phone and an older version on both, with nothing changed on the phone |

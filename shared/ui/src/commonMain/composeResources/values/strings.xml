@@ -249,7 +249,11 @@
     <string name="plan_if">If this happens</string>
     <string name="plan_then">Then I will</string>
     <string name="plans_note">Deciding ahead can make a hard moment easier.</string>
+    <string name="plans_note_first">Start with one plan, for your hardest moment. Deciding ahead can make it easier.</string>
+    <string name="plans_note_one">One plan is a good start. You can add another once this one feels natural.</string>
     <string name="plan_add">Add a plan</string>
+    <string name="plan_add_another">Add another plan</string>
+    <string name="plan_name_action">What could you do instead? A plan is easier to follow when it names something to do.</string>
     <string name="plan_if_short">If</string>
     <string name="plan_then_short">Then</string>
     <string name="idea_walk">Take a short walk</string>

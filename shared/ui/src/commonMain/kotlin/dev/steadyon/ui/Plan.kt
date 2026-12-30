@@ -3,6 +3,7 @@ package dev.steadyon.ui
 import androidx.compose.runtime.saveable.rememberSaveable
 import dev.steadyon.data.PlanRow
 import dev.steadyon.domain.Habit
+import dev.steadyon.domain.saysOnlyWhatNotToDo
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,7 +23,13 @@ fun Plan(model: AppModel, habit: Habit, open: (String) -> Unit) {
     var addingReason by rememberSaveable { mutableStateOf(false) }
     Page(stringResource(Res.string.tab_plan)) {
         Subheading(stringResource(Res.string.plans_title))
-        Text(stringResource(Res.string.plans_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // One plan worked in studies and several at once did not, so the first gets the attention. More are never refused.
+        val note = when (plans.size) {
+            0 -> Res.string.plans_note_first
+            1 -> Res.string.plans_note_one
+            else -> Res.string.plans_note
+        }
+        Text(stringResource(note), color = MaterialTheme.colorScheme.onSurfaceVariant)
         plans.forEach { plan ->
             PanelButton({ editing = plan }) {
                 Label(stringResource(Res.string.plan_if_short))
@@ -32,7 +39,7 @@ fun Plan(model: AppModel, habit: Habit, open: (String) -> Unit) {
             }
         }
         if (plans.isEmpty()) BigButton(stringResource(Res.string.plan_add)) { adding = true }
-        else QuietButton(stringResource(Res.string.plan_add), Modifier.fillMaxWidth()) { adding = true }
+        else QuietButton(stringResource(Res.string.plan_add_another), Modifier.fillMaxWidth()) { adding = true }
         Spacer(Modifier.height(8.dp))
         Subheading(stringResource(Res.string.reasons_title))
         if (reasons.isNotEmpty()) Panel {
@@ -90,6 +97,7 @@ fun PlanDialog(plan: PlanRow?, suggested: String?, onDismiss: () -> Unit, onDele
         Ideas(listOf(Res.string.idea_walk, Res.string.idea_water, Res.string.idea_breathe, Res.string.idea_text), response) { response = it }
         OutlinedTextField(
             response, { response = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.plan_own)) },
+            supportingText = if (saysOnlyWhatNotToDo(response)) ({ Text(stringResource(Res.string.plan_name_action)) }) else null,
         )
     }
 }

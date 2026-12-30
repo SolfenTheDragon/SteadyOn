@@ -49,6 +49,8 @@ Defaults that can still be changed unless marked as chosen by the user.
 | D44 | The watch app and iPhone database wait for the drive itself (`F_FULLFSYNC`, `PRAGMA fullfsync`) | On Apple systems the usual wait ends while data is still in the drive's memory. Completes D41 |
 | D45 | All bundle IDs and the App Group are built from `APP_ID` in `Signing.xcconfig` | An ID belongs to the first Apple team that registers it. A free account could otherwise block it for a later paid one |
 | D46 | The snapshot sent to an Apple Watch carries a changing `round` value | The system is reported to skip a repeated identical context, which would leave a reinstalled watch app empty |
+| D47 | A typed plan that only says what not to do, such as "not smoke", gets a suggestion to name an action. It can still be saved | Such plans strengthened strong habits in experiments. See GENERALIZING_RESEARCH.md. The check is a guess and knows only English, so it must never block |
+| D48 | The Plan page suggests starting with one plan. Adding more stays possible, with a quieter wording | One plan changed snacking and several at once did not. Not shown for smoking, so nothing is limited |
 | D16 | English (US) text only in version 1, all in resource files | Can be translated later |
 
 ## Wiped phones (D9)

@@ -1,7 +1,7 @@
 # Making SteadyOn work for other habits
 
 Looked up 2026-12-29. Question: how can the app cover more habits without becoming less effective?
-This is a proposal. **Nothing here has been built.** The brief says no other habits until the user decides.
+This is a proposal. **Only the two plan improvements near the end have been built** (2026-12-29). The brief says no other habits until the user decides.
 
 **How far each source was read:** "abstract" means the paper's own abstract. "Part of the text" means the abstract word
 for word, with other figures pulled out by a reading tool. "Summary" means a search summary only: treat it as a lead.
@@ -44,8 +44,8 @@ missed. [Pietsch 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC9915308/), part 
 | --- | --- | --- |
 | Accepting an urge instead of avoiding it | An app teaching this beat the US government's guideline-based app at 12 months: 28.2% against 21.1% had quit. The apps differed in other ways too, and the authors' center has applied for a patent on it. [Bricker 2020](https://pubmed.ncbi.nlm.nih.gov/32955554/), 2,415 people, abstract | "Notice it" |
 | Same idea for food cravings | Less intense (g = 0.28, low certainty), not less frequent. [Allameh 2025](https://pubmed.ncbi.nlm.nih.gov/40999532/), 24 studies, abstract | "Notice it" |
-| Plans that name a **replacement** | "If X, then I will *not* Y" backfired and strengthened the habit, most of all strong habits. [Adriaanse 2011](https://pubmed.ncbi.nlm.nih.gov/21177875/), abstract | Ideas are all replacements, but typed plans aren't checked |
-| **One** plan at a time | One plan reduced snacking, several did not. [Verhoeven 2013](https://doi.org/10.1002/ejsp.1963), abstract | Any number of plans is allowed |
+| Plans that name a **replacement** | "If X, then I will *not* Y" backfired and strengthened the habit, most of all strong habits. [Adriaanse 2011](https://pubmed.ncbi.nlm.nih.gov/21177875/), abstract | Ideas are all replacements. Typed plans now get a suggestion |
+| **One** plan at a time | One plan reduced snacking, several did not. [Verhoeven 2013](https://doi.org/10.1002/ejsp.1963), abstract | One is suggested first. More are allowed |
 | Watching for the habit | For strong habits, watching for slip-ups was the only strategy that worked. Avoiding cues worked for temptations. [Quinn 2010](https://pubmed.ncbi.nlm.nih.gov/20363904/), diary studies, abstract | One-tap logging |
 
 ### One habit at a time is the safer choice
@@ -114,7 +114,7 @@ The stored habit already has a type, unit, goal and pack ID. For one habit at a 
 4. **A pack ships only when complete:** triggers, at least four replacement ideas, slip wording, help, and sources.
 5. **Try it with real people** first. A handful of users can show whether it makes sense, not whether it works.
 
-## Two improvements worth making even without other habits
+## Two improvements made even without other habits
 
 - **Plans that say "not".** If a typed plan starts with "not", "don't" or "stop", suggest naming what to do instead.
 - **One plan first.** Encourage one plan for the hardest moment, and offer another later instead of a list.
@@ -123,7 +123,7 @@ Both come from snacking and laboratory studies, not from smoking trials.
 
 ## Suggested order
 
-1. The two plan improvements.
+1. The two plan improvements. **Done.**
 2. Turn smoking and vaping into the first pack, with no visible change, on phone, Wear OS and Apple Watch.
 3. The nail-biting pack, which proves the "automatic" type.
 4. Stop and let real people try it before adding phone use and caffeine.
