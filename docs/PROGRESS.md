@@ -21,7 +21,8 @@ Last updated 2026-12-29. **Milestone 4 (hardening) is finished as far as emulato
 ## Next steps, in order
 
 1. The user creates the real key and installs both apps by following [ANDROID_INSTALL.md](ANDROID_INSTALL.md).
-2. Apple builds, after the user approves them. The Apple code was reviewed line by line first; see "Apple review" below.
+2. Apple builds. The first paid run (2026-12-29) stopped after 3.5 minutes at downloading the code, so **nothing Apple was built or tested**. Cause: this
+   repository uses SHA-256 commit IDs, which `actions/checkout@v4` can't download. Version 7 supports them; not run yet. The Apple code was reviewed line by line first; see "Apple review" below.
 
 **Only the user can do these:**
 
@@ -51,6 +52,7 @@ Last updated 2026-12-29. **Milestone 4 (hardening) is finished as far as emulato
 | Battery, on the emulator | No wake locks or scheduled jobs. An alert wakes the phone once at its time and nothing repeats. 0.08 s of processor time in 45 s in the background. **Not measured on real devices** |
 | Color contrast | Calculated: text at least 7.5:1, outlines at least 4.1:1, in light and dark |
 | Every watch action with the watch's network off | 10 events waited through a force stop and a watch restart, then arrived exactly once without opening either app. 8 more did the same in a second round |
+| Entry stuck on the watch | One old answer was never delivered, even after the watch reconnected and restarted. Fixed (D49): it arrived at once, and exactly once. Watch UI tests run again on Wear OS 5: 9 pass |
 | Tile and complication | Both open the timer. A second tap returns to the running timer and adds no craving. A time zone change is handled |
 | Midnight with the phone away | The watch face went from 12 to 13 at once, the tile within about 18 seconds |
 | Watch vibrations | Android's log shows the breathing pulses played while the screen was on. Not felt by anyone |

@@ -51,6 +51,7 @@ Defaults that can still be changed unless marked as chosen by the user.
 | D46 | The snapshot sent to an Apple Watch carries a changing `round` value | The system is reported to skip a repeated identical context, which would leave a reinstalled watch app empty |
 | D47 | A typed plan that only says what not to do, such as "not smoke", gets a suggestion to name an action. It can still be saved | Such plans strengthened strong habits in experiments. See GENERALIZING_RESEARCH.md. The check is a guess and knows only English, so it must never block |
 | D48 | The Plan page suggests starting with one plan. Adding more stays possible, with a quieter wording | One plan changed snacking and several at once did not. Not shown for smoking, so nothing is limited |
+| D49 | Each time the Wear OS app resends an entry, the copy carries a new `sentAt` time | Android ignores an identical item, so an entry it had lost on the way stayed on the watch for good. Found on the emulators, probably after a power cut |
 | D16 | English (US) text only in version 1, all in resource files | Can be translated later |
 
 ## Wiped phones (D9)

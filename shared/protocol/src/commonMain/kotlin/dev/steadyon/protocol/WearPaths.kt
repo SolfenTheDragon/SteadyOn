@@ -7,5 +7,8 @@ object WearPaths {
     const val HELLO = "/steadyon/v1/hello"
     const val JSON = "json"
 
+    /** Only makes a resent event differ from the last copy. Never read. */
+    const val SENT_AT = "sentAt"
+
     fun event(watchId: String, eventId: String) = "$EVENTS/$watchId/$eventId"
 }

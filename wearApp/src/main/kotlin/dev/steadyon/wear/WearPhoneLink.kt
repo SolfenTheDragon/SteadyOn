@@ -31,12 +31,14 @@ class WearPhoneLink(context: Context) : WatchTransport {
     private val nodes = Wearable.getNodeClient(context)
 
     /**
-     * Putting an identical item that is still waiting does nothing, so resending is cheap. This doesn't wait for the
-     * system's answer, which could hold up the confirmation of a tap; the outbox covers a failure.
+     * The system ignores an identical item, so an entry it lost on the way would stay stuck. The time makes each resend
+     * count as new; the phone ignores it, and ignores entries it already has. This doesn't wait for the system's
+     * answer, which could hold up the confirmation of a tap; the outbox covers a failure.
      */
     override suspend fun sendEvent(message: EventMessage) {
         val request = PutDataMapRequest.create(WearPaths.event(message.watchId, message.event.id))
         request.dataMap.putString(WearPaths.JSON, encodeMessage(message))
+        request.dataMap.putLong(WearPaths.SENT_AT, System.currentTimeMillis())
         data.putDataItem(request.asPutDataRequest().setUrgent())
             .addOnFailureListener { Log.i("WearPhoneLink", "Not queued yet: ${it.javaClass.simpleName}") }
     }
