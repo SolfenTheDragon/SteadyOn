@@ -17,7 +17,7 @@ struct RootView: View {
         TimelineView(.periodic(from: .now, by: 20)) { context in
             // The later of the two, because the entry can be a little older than a timer that has just started.
             let now = max(context.date, Date())
-            let view = model.state?.view(today: LocalDate(now, zone: TimeZone.current.identifier))
+            let view = model.state?.view(today: LocalDate(now, zone: currentZone()))
             let session = model.state?.activeSession(at: now)
             ZStack {
                 if let view, view.configured {
@@ -120,6 +120,7 @@ private struct TimerScreen: View {
     let onAnswer: () -> Void
     @State private var phase: LocalizedStringKey = "let_it_pass"
     @State private var guide = BreathingGuide()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { context in
@@ -137,11 +138,12 @@ private struct TimerScreen: View {
             }
             .padding(4)
         }
-        .task(id: session.endsAt) {
-            guide.start()
-            defer { guide.stop() }
-            await breathe()
+        .task(id: session.endsAt) { await breathe() }
+        // The system refuses a session until the app is fully open, which takes a moment from the complication.
+        .onChange(of: scenePhase, initial: true) {
+            if scenePhase == .active { guide.start() }
         }
+        .onDisappear { guide.stop() }
     }
 
     private func breathe() async {
@@ -226,8 +228,9 @@ private struct Choice: View {
 private final class BreathingGuide {
     private var session: WKExtendedRuntimeSession?
 
+    /// Safe to repeat. Starts again if the system ended the last session.
     func start() {
-        stop()
+        if let session, session.state != .invalid { return }
         session = WKExtendedRuntimeSession()
         session?.start()
     }

@@ -46,6 +46,9 @@ Defaults that can still be changed unless marked as chosen by the user.
 | D41 | The database waits for the disk after every save (journal mode TRUNCATE instead of Room's default) | With the default, cutting the power lost the newest entry both times it was tried. For a watch entry that is permanent, because the watch deletes its copy once the phone confirms. With the change, all three tries kept it |
 | D42 | When text is very large for the screen, only "Craving right now" stays fixed on Today. "I slipped" and "Used medication" move into the page | Otherwise fixed buttons cover the whole page and the days can't be read |
 | D43 | Nothing is copied off the watch by backup or transfer | The phone sends a new watch everything it shows |
+| D44 | The watch app and iPhone database wait for the drive itself (`F_FULLFSYNC`, `PRAGMA fullfsync`) | On Apple systems the usual wait ends while data is still in the drive's memory. Completes D41 |
+| D45 | All bundle IDs and the App Group are built from `APP_ID` in `Signing.xcconfig` | An ID belongs to the first Apple team that registers it. A free account could otherwise block it for a later paid one |
+| D46 | The snapshot sent to an Apple Watch carries a changing `round` value | The system is reported to skip a repeated identical context, which would leave a reinstalled watch app empty |
 | D16 | English (US) text only in version 1, all in resource files | Can be translated later |
 
 ## Wiped phones (D9)
@@ -62,8 +65,9 @@ Each phone database gets a random dataset ID, which every watch event carries.
 
 | Part | Check on Windows |
 | --- | --- |
-| Shared Kotlin, including the iPhone's WatchConnectivity link and database setup | Compiled for the iOS simulator target, but not linked or run |
+| Shared Kotlin, including the iPhone's WatchConnectivity link and database setup | Compiled for iPhone and the iOS simulator, but not linked or run |
 | `iosApp/WatchCore` (watch protocol, queue, day count) | Compiled and tested with Swift 6.2 on Linux: `docker run --rm -v "<repo>/iosApp/WatchCore:/src:ro" -v "<repo>/protocol-fixtures:/fixtures:ro" -e FIXTURES=/fixtures swift:6.2-noble bash -c 'cp -r /src /work && cd /work && swift test'` |
-| Swift screens, watch link, complication and Xcode project | **Not compiled.** They need Apple's SDK |
+| Swift screens, watch link and complication | Type-checked with Swift 6.3 in strict mode against hand-written stand-ins for Apple's modules. This finds typing mistakes, wrong names in our own code and unsafe threading. It can't find a stand-in that differs from Apple's real one. **Not compiled with Apple's SDK** |
+| Xcode project | Read against XcodeGen 2.49.1's source and Apple's list of build settings. **Never generated or built** |
 
 For this reason the iPhone's watch link is written in Kotlin, and logic in the uncompiled Swift files is kept minimal.

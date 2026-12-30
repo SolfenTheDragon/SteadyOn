@@ -1,7 +1,6 @@
 # Source of the Xcode project. Run `xcodegen` in this folder; the generated project is not committed.
 name: SteadyOn
 options:
-  bundleIdPrefix: dev.steadyon
   deploymentTarget:
     iOS: "18.0"
     watchOS: "11.0"
@@ -11,6 +10,7 @@ configFiles:
   Release: Config/Signing.xcconfig
 settings:
   base:
+    # Keep equal to appVersionName and appVersionCode in gradle/libs.versions.toml.
     MARKETING_VERSION: 0.1.0
     CURRENT_PROJECT_VERSION: 1
     SWIFT_VERSION: "6.0"
@@ -23,20 +23,38 @@ targets:
     type: application
     platform: iOS
     sources: [iPhone]
+    # Keys Xcode has no INFOPLIST_KEY_ setting for must be written here; as a setting they are silently ignored.
+    info:
+      path: iPhone/Info.plist
+      properties:
+        CFBundleDisplayName: SteadyOn
+        # The phone, watch and widget must carry the same version, and XcodeGen's own default is 1.0.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Compose Multiplatform stops the app at launch without this.
+        CADisableMinimumFrameDurationOnPhone: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.steadyon.app
-        INFOPLIST_KEY_CFBundleDisplayName: SteadyOn
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID)
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        # Compose Multiplatform needs this to run at the display's full rate.
-        INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+        # The shared framework is built for Apple silicon only.
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
         FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/../shared/ui/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        # sqlite3: Room's own SQLite is bundled, but a library it brings along also refers to the system's.
         OTHER_LDFLAGS: $(inherited) -framework SteadyOnShared -lsqlite3
         TARGETED_DEVICE_FAMILY: "1"
     preBuildScripts:
       - name: Build shared Kotlin framework
         script: |
+          set -e
+          # Xcode doesn't read the terminal's settings, so look in Android Studio's usual places.
+          if [ -z "$JAVA_HOME" ] && ! /usr/libexec/java_home >/dev/null 2>&1; then
+            export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+          fi
+          export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
           cd "$SRCROOT/.."
           ./gradlew :shared:ui:embedAndSignAppleFrameworkForXcode
         basedOnDependencyAnalysis: false
@@ -49,14 +67,18 @@ targets:
     info:
       path: Watch/Info.plist
       properties:
+        CFBundleDisplayName: SteadyOn
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: $(APP_ID)
         # Lets the breathing taps go on when the wrist drops. Needs no paid membership.
         WKBackgroundModes: [mindfulness]
+        AppGroup: group.$(APP_ID)
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.steadyon.app.watchkitapp
-        INFOPLIST_KEY_CFBundleDisplayName: SteadyOn
-        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: dev.steadyon.app
-        INFOPLIST_KEY_WKApplication: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID).watchkitapp
+        CODE_SIGN_ENTITLEMENTS: $(WATCH_ENTITLEMENTS)
     dependencies:
       - package: WatchCore
       - target: SteadyOnWatchWidget
@@ -68,11 +90,15 @@ targets:
       path: WatchWidget/Info.plist
       properties:
         CFBundleDisplayName: SteadyOn
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        AppGroup: group.$(APP_ID)
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.steadyon.app.watchkitapp.widget
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID).watchkitapp.widget
+        CODE_SIGN_ENTITLEMENTS: $(WATCH_ENTITLEMENTS)
     dependencies:
       - package: WatchCore
       - sdk: WidgetKit.framework

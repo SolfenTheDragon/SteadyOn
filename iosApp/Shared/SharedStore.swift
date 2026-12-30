@@ -6,10 +6,12 @@ import WatchCore
 /// The App Group needs signing. Without it the app uses its own folder and works normally, while the complication
 /// can't see the state and shows a plain launch icon.
 enum SharedStore {
-    static let appGroup = "group.dev.steadyon.app"
-
+    /// Nil without signing. The name comes from APP_ID in Signing.xcconfig.
     private static var groupFolder: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+        guard let name = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as? String,
+              let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: name),
+              FileManager.default.isWritableFile(atPath: folder.path) else { return nil }
+        return folder
     }
 
     private static func file(in folder: URL) -> URL { folder.appendingPathComponent("watch_state.json") }
@@ -22,7 +24,7 @@ enum SharedStore {
         // Signing was added later: carry the queue over so no event is lost.
         let (old, new) = (file(in: own), file(in: groupFolder))
         if FileManager.default.fileExists(atPath: old.path), !FileManager.default.fileExists(atPath: new.path) {
-            try FileManager.default.moveItem(at: old, to: new)
+            do { try FileManager.default.moveItem(at: old, to: new) } catch { return FileWatchStorage(url: old) }
         }
         return FileWatchStorage(url: new)
     }

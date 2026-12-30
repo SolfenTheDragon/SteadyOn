@@ -15,7 +15,6 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSString
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
-import platform.Foundation.URLQueryAllowedCharacterSet
 import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfURL
 import platform.Foundation.stringByAddingPercentEncodingWithAllowedCharacters
@@ -28,6 +27,9 @@ import platform.UniformTypeIdentifiers.UTTypeItem
 import platform.darwin.NSObject
 import platform.posix.memcpy
 
+/** Everything else in a message is escaped, so an "&" can't cut it short. */
+private const val PLAIN = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class IosPhonePlatform(private val screen: () -> UIViewController?, private val changed: suspend () -> Unit, private val askForAlerts: suspend () -> Boolean) : Platform {
     /** The picker holds its delegate weakly. */
@@ -37,7 +39,7 @@ class IosPhonePlatform(private val screen: () -> UIViewController?, private val 
 
     @Suppress("CAST_NEVER_SUCCEEDS")
     override fun composeMessage(text: String) {
-        val body = (text as NSString).stringByAddingPercentEncodingWithAllowedCharacters(NSCharacterSet.URLQueryAllowedCharacterSet)
+        val body = (text as NSString).stringByAddingPercentEncodingWithAllowedCharacters(NSCharacterSet.characterSetWithCharactersInString(PLAIN))
         open("sms:&body=${body.orEmpty()}")
     }
 

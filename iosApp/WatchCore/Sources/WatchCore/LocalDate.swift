@@ -1,5 +1,8 @@
 import Foundation
 
+/// The zone the watch is in now, also after travel while the app stays open.
+public func currentZone() -> String { TimeZone.autoupdatingCurrent.identifier }
+
 /// A calendar day with no time or zone, stored as a count so arithmetic never meets daylight saving.
 public struct LocalDate: Hashable, Comparable, Sendable, Codable, CustomStringConvertible {
     let dayNumber: Int

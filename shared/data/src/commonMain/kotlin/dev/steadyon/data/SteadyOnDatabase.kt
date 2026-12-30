@@ -11,6 +11,7 @@ import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.Upsert
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlin.coroutines.CoroutineContext
@@ -47,8 +48,14 @@ object Migration1To2 : Migration(1, 2) {
     }
 }
 
+/** On an iPhone, SQLite's usual wait ends while data is still in the drive's own memory. Other systems ignore this. */
+private class DurableDriver(private val bundled: BundledSQLiteDriver = BundledSQLiteDriver()) : SQLiteDriver by bundled {
+    override fun open(fileName: String): SQLiteConnection =
+        bundled.open(fileName).also { it.execSQL("PRAGMA fullfsync = 1") }
+}
+
 fun RoomDatabase.Builder<SteadyOnDatabase>.buildSteadyOn(context: CoroutineContext): SteadyOnDatabase =
-    setDriver(BundledSQLiteDriver())
+    setDriver(DurableDriver())
         // Room's default can lose the newest entries when the battery dies, after the watch was told they arrived and
         // deleted its own copy. In this mode every entry is on the disk before saving counts as done.
         .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)

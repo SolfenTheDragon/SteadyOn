@@ -27,30 +27,64 @@ jobs:
           brew install xcodegen
           cd iosApp && xcodegen
       - name: Build the iPhone app with its watch app
-        run: >
-          xcodebuild build -project iosApp/SteadyOn.xcodeproj -scheme SteadyOn
-          -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.4.1'
-          -derivedDataPath build/apple CODE_SIGNING_ALLOWED=NO
+        run: |
+          set -o pipefail
+          mkdir -p build/logs
+          xcodebuild build -project iosApp/SteadyOn.xcodeproj -scheme SteadyOn \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.4.1' \
+            -derivedDataPath build/apple CODE_SIGNING_ALLOWED=NO | tee build/logs/iphone.log
       - name: Build the watch app
-        run: >
-          xcodebuild build -project iosApp/SteadyOn.xcodeproj -scheme SteadyOnWatch
-          -destination 'platform=watchOS Simulator,name=Apple Watch SE 3 (40mm),OS=26.4'
-          -derivedDataPath build/apple CODE_SIGNING_ALLOWED=NO
-      - name: Screenshots
+        run: |
+          set -o pipefail
+          xcodebuild build -project iosApp/SteadyOn.xcodeproj -scheme SteadyOnWatch \
+            -destination 'platform=watchOS Simulator,name=Apple Watch SE 3 (40mm),OS=26.4' \
+            -derivedDataPath build/apple CODE_SIGNING_ALLOWED=NO | tee build/logs/watch.log
+      - name: Check the contents of the iPhone app
+        run: |
+          app=build/apple/Build/Products/Debug-iphonesimulator/SteadyOn.app
+          watch="$app/Watch/SteadyOnWatch.app"
+          widget="$watch/PlugIns/SteadyOnWatchWidget.appex"
+          value() { /usr/libexec/PlistBuddy -c "Print $2" "$1/Info.plist"; }
+          [ "$(value "$app" CADisableMinimumFrameDurationOnPhone)" = true ]
+          [ "$(value "$watch" WKApplication)" = true ]
+          [ "$(value "$watch" WKCompanionAppBundleIdentifier)" = "$(value "$app" CFBundleIdentifier)" ]
+          for key in CFBundleShortVersionString CFBundleVersion; do
+            [ "$(value "$watch" $key)" = "$(value "$app" $key)" ]
+            [ "$(value "$widget" $key)" = "$(value "$app" $key)" ]
+          done
+      - name: Launch in simulators and take screenshots
         run: |
           mkdir -p build/screenshots
-          shoot() { # device, app path, bundle ID, file
-            xcrun simctl boot "$1" || true
-            xcrun simctl bootstatus "$1"
-            xcrun simctl install "$1" "$2"
-            xcrun simctl launch "$1" "$3"
-            sleep 10
-            xcrun simctl io "$1" screenshot "build/screenshots/$4"
+          shoot() { # device, system, app path, bundle ID, file
+            # Several systems have a device with this name, so find the right one's ID.
+            id=$(xcrun simctl list devices available -j | jq -r --arg n "$1" --arg s "$2" \
+              '[.devices | to_entries[] | select(.key | endswith($s)) | .value[] | select(.name == $n) | .udid][0] // empty')
+            [ -n "$id" ] || { echo "No simulator named $1 on $2"; return 1; }
+            xcrun simctl boot "$id" || true
+            xcrun simctl bootstatus "$id"
+            xcrun simctl install "$id" "$3"
+            pid=$(xcrun simctl launch "$id" "$4" | awk '{print $NF}')
+            sleep 15
+            xcrun simctl io "$id" screenshot "build/screenshots/$5"
+            # A crash at launch also leaves a picture, of the home screen.
+            kill -0 "$pid" || { echo "$4 stopped after launch"; return 1; }
           }
-          shoot "iPhone 17" build/apple/Build/Products/Debug-iphonesimulator/SteadyOn.app dev.steadyon.app iphone.png
-          shoot "Apple Watch SE 3 (40mm)" build/apple/Build/Products/Debug-watchsimulator/SteadyOnWatch.app dev.steadyon.app.watchkitapp watch.png
+          shoot "iPhone 17" iOS-26-4 build/apple/Build/Products/Debug-iphonesimulator/SteadyOn.app dev.steadyon.app iphone.png
+          shoot "Apple Watch SE 3 (40mm)" watchOS-26-4 build/apple/Build/Products/Debug-watchsimulator/SteadyOnWatch.app dev.steadyon.app.watchkitapp watch.png
+      # Real devices use other processor types than simulators.
+      - name: Build for real devices, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild build -project iosApp/SteadyOn.xcodeproj -scheme SteadyOn -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/apple CODE_SIGNING_ALLOWED=NO | tee build/logs/device.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots
-          path: build/screenshots
+          name: results
+          if-no-files-found: ignore
+          path: |
+            build/screenshots
+            build/logs
+            ~/Library/Logs/DiagnosticReports
+            shared/*/build/reports/tests

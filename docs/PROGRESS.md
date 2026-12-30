@@ -21,11 +21,7 @@ Last updated 2026-12-29. **Milestone 4 (hardening) is finished as far as emulato
 ## Next steps, in order
 
 1. The user creates the real key and installs both apps by following [ANDROID_INSTALL.md](ANDROID_INSTALL.md).
-2. **Known gap on Apple Watch:** `FileWatchStorage.save` in `WatchEngine.swift` writes atomically but doesn't wait for the
-   disk, so a flat battery could lose the newest entry (the Android side of this is D41). Write to a second file, call
-   `synchronize()`, then rename it. Not changed yet, because Docker was not answering and the change couldn't be tested.
-   On iPhone, check whether SQLite also needs `PRAGMA fullfsync`.
-3. Apple builds, after the user approves them.
+2. Apple builds, after the user approves them. The Apple code was reviewed line by line first; see "Apple review" below.
 
 **Only the user can do these:**
 
@@ -63,8 +59,9 @@ Last updated 2026-12-29. **Milestone 4 (hardening) is finished as far as emulato
 | Save a copy, delete all, restore during setup | Everything came back through the real file picker, and the watch followed |
 | Help buttons | Dialer opens with 1-800-784-8669 and 988, messages opens a new conversation. Nothing dialed or sent. The prefilled text and the links were checked only by the automated test |
 | Phone and watch release builds | Build, also with the latest code. An earlier phone one was signed with a test key and ran on the emulator |
-| Shared iPhone Kotlin code | Compiles |
-| Swift watch logic (`iosApp/WatchCore`) | 21 tests pass in Docker. Swift screens, widget and Xcode project: **not compiled**, only checked for syntax errors |
+| Shared iPhone Kotlin code | Compiles for iPhone and simulator. The new storage test for the simulator also compiles but **has not run** |
+| Swift watch logic (`iosApp/WatchCore`) | 24 tests pass with Swift 6.3.3 on Windows, with small replacements for four file calls that Windows lacks. The Apple-only `F_FULLFSYNC` line was not compiled |
+| Swift apps and widget | Type-checked in strict mode against hand-written stand-ins for Apple's modules, no errors. **Not compiled with Apple's SDK** |
 | New user to first passed craving | 1 min 41 s, tapped by a script |
 | Update from the Milestone 1 build | Kept all 8 events |
 | Craving timer after a force-stop | Kept running |
@@ -76,6 +73,26 @@ Last updated 2026-12-29. **Milestone 4 (hardening) is finished as far as emulato
 
 Debug builds froze twice at first launch right after installing ("isn't responding"). The traces showed ordinary
 drawing on an overloaded PC, not the app's own code. Release builds have not done it. Watch for it on a real phone.
+
+## Apple review (2026-12-29)
+
+Nothing here has been built with Apple's tools or run. Found and fixed:
+
+- **The iPhone app would have stopped at launch.** Compose requires a setting in Info.plist that was written in a form
+  Xcode ignores.
+- The watch app was not marked as a watch app, for the same reason, and its version differed from the phone's.
+- Answering an alert could crash the app, because iOS was told "done" on the wrong thread.
+- Alerts had no sound, and never came on phones set to a non-Western calendar.
+- A reinstalled watch app could stay on "Open SteadyOn on your phone", and an older update could replace a newer one.
+- The watch face didn't update until the watch app was opened. The app now wakes for updates from the phone.
+- Breathing taps could stop when the wrist dropped, if the timer was opened from the watch face.
+- The newest entry could be lost with a flat battery (D44).
+- App icons, screen rotation and the watch-face switch were missing from the project.
+- The Apple workflow now also checks that both apps stay open, that the watch app is inside the iPhone app with matching
+  versions, runs a storage test in the simulator and builds for real devices.
+
+Most likely to need another fix on the first real build: the Swift screens, where a stand-in differs from Apple's SDK,
+and linking the Kotlin framework, which Windows can't do.
 
 ## Open questions for real users
 

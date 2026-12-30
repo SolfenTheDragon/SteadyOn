@@ -29,8 +29,19 @@ final class WatchModel {
         let before = state
         state = engine?.state
         // Craving taps don't change the watch face, and the system limits how often it is redrawn.
-        let today = LocalDate(Date(), zone: TimeZone.current.identifier)
+        let today = LocalDate(Date(), zone: currentZone())
         if before?.view(today: today).days != state?.view(today: today).days { WidgetCenter.shared.reloadAllTimelines() }
+    }
+
+    /// The day or time zone may have changed since the watch face was last drawn.
+    func onOpened() { WidgetCenter.shared.reloadAllTimelines() }
+
+    /// The system woke the app because the phone sent something. It is suspended again when this returns.
+    func receiveInBackground() async {
+        repeat {
+            // Also gives what was just delivered time to be saved. Fails when the system wants the time back.
+            guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+        } while link.isReceiving
     }
 
     /// Returns nil if nothing was saved. The caller then confirms nothing, and the screen hasn't changed.
@@ -49,6 +60,7 @@ final class WatchModel {
 @main
 struct SteadyOnWatchApp: App {
     @State private var model = WatchModel()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
@@ -56,5 +68,9 @@ struct SteadyOnWatchApp: App {
                 if url == cravingURL { model.openTimer() }
             }
         }
+        .onChange(of: phase) { _, now in
+            if now == .active { model.onOpened() }
+        }
+        .backgroundTask(.watchConnectivity) { [model] in await model.receiveInBackground() }
     }
 }

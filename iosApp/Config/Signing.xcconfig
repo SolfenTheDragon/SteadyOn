@@ -1,3 +1,10 @@
-// The only place for signing values. Fill in DEVELOPMENT_TEAM to run on a real device.
+// The only place for signing values. Fill in DEVELOPMENT_TEAM to run on a real device. See docs/APPLE_SIGNING.md.
 DEVELOPMENT_TEAM =
 CODE_SIGN_STYLE = Automatic
+
+// Every bundle ID and the App Group are built from this. An ID belongs to the first Apple team that uses it, so give a
+// free account its own (for example dev.steadyon.app.free) and keep this one for a paid account.
+APP_ID = dev.steadyon.app
+
+// Shows the day count on the watch face. Remove the two slashes to turn it on; needs a team above.
+// WATCH_ENTITLEMENTS = Config/AppGroup.entitlements

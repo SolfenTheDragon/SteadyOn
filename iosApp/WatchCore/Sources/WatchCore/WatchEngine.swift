@@ -36,7 +36,7 @@ public final class WatchEngine {
         storage: WatchStorage,
         transport: WatchTransport,
         now: @escaping () -> Date = { Date() },
-        zone: @escaping () -> String = { TimeZone.current.identifier },
+        zone: @escaping () -> String = currentZone,
         newId: @escaping () -> String = { UUID().uuidString.lowercased() },
         timerLength: TimeInterval = cravingTimer
     ) throws {
@@ -215,6 +215,22 @@ public struct FileWatchStorage: WatchStorage {
     }
 
     public func save(_ state: WatchState) throws {
-        try JSONEncoder().encode(state).write(to: url, options: .atomic)
+        let new = url.appendingPathExtension("new")
+        try JSONEncoder().encode(state).write(to: new)
+        guard Self.waitForDisk(new), rename(new.path, url.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
+        // The old or new file is complete either way, so a folder that can't be flushed isn't an error.
+        _ = Self.waitForDisk(url.deletingLastPathComponent())
+    }
+
+    /// Without this, a flat battery can lose the newest log after the watch already confirmed it.
+    private static func waitForDisk(_ url: URL) -> Bool {
+        let file = open(url.path, O_RDONLY)
+        guard file >= 0 else { return false }
+        defer { close(file) }
+        #if canImport(Darwin)
+        // On Apple systems fsync alone leaves the data in the drive's own memory.
+        if fcntl(file, F_FULLFSYNC) == 0 { return true }
+        #endif
+        return fsync(file) == 0
     }
 }

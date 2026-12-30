@@ -15,14 +15,14 @@ struct DayProvider: TimelineProvider {
 
     /// One entry now and one at the next midnight, when the count can change without the phone.
     func getTimeline(in context: Context, completion: @escaping (Timeline<DayEntry>) -> Void) {
-        let midnight = Calendar.current.nextDate(
+        let midnight = Calendar.autoupdatingCurrent.nextDate(
             after: .now, matching: DateComponents(hour: 0, minute: 0), matchingPolicy: .nextTime
         ) ?? .now.addingTimeInterval(86_400)
         completion(Timeline(entries: [entry(at: .now), entry(at: midnight)], policy: .atEnd))
     }
 
     private func entry(at date: Date) -> DayEntry {
-        let today = LocalDate(date, zone: TimeZone.current.identifier)
+        let today = LocalDate(date, zone: currentZone())
         return DayEntry(date: date, days: SharedStore.stateForWidget()?.view(today: today).days)
     }
 }

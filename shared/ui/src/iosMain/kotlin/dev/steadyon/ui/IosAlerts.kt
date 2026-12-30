@@ -7,14 +7,18 @@ import dev.steadyon.domain.timeZoneOrUtc
 import dev.steadyon.domain.upcoming
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
+import platform.Foundation.NSCalendar
+import platform.Foundation.NSCalendarIdentifierGregorian
 import platform.Foundation.NSDateComponents
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionSound
@@ -29,6 +33,7 @@ import platform.UserNotifications.UNNotificationPresentationOptionBanner
 import platform.UserNotifications.UNNotificationPresentationOptions
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNNotificationResponse
+import platform.UserNotifications.UNNotificationSound
 import platform.UserNotifications.UNUserNotificationCenter
 import platform.UserNotifications.UNUserNotificationCenterDelegateProtocol
 import platform.darwin.NSObject
@@ -82,7 +87,13 @@ class IosAlerts(private val repository: Repository, private val scope: Coroutine
             val content = UNMutableNotificationContent()
             content.setTitle(alertText(discreet, alert.time))
             content.setCategoryIdentifier(CATEGORY)
+            content.setSound(UNNotificationSound.defaultSound)
             val on = NSDateComponents()
+            // Phones set to another calendar, such as the Buddhist one, would read 2026 as a year long gone. Others
+            // are left alone, because a calendar also carries a time zone and the alert should follow the phone's.
+            if (NSCalendar.currentCalendar.calendarIdentifier != NSCalendarIdentifierGregorian) {
+                on.calendar = NSCalendar.calendarWithIdentifier(NSCalendarIdentifierGregorian)
+            }
             on.year = at.year.toLong()
             on.month = at.month.number.toLong()
             on.day = at.day.toLong()
@@ -116,14 +127,18 @@ class IosAlerts(private val repository: Repository, private val scope: Coroutine
             val action = didReceiveNotificationResponse.actionIdentifier
             if (action == START || action == UNNotificationDefaultActionIdentifier) openTimer()
             scope.launch {
-                repository.alertAnswered(alertId)
-                if (action == ALL_GOOD) repository.logNow(EventKind.CheckIn)
-                if (action == NOT_TODAY) {
-                    val today = IosDevice.now().toLocalDateTime(timeZoneOrUtc(IosDevice.zoneId())).date
-                    repository.saveSetting(Settings.ALERTS_QUIET_DATE, today.toString())
+                try {
+                    repository.alertAnswered(alertId)
+                    if (action == ALL_GOOD) repository.logNow(EventKind.CheckIn)
+                    if (action == NOT_TODAY) {
+                        val today = IosDevice.now().toLocalDateTime(timeZoneOrUtc(IosDevice.zoneId())).date
+                        repository.saveSetting(Settings.ALERTS_QUIET_DATE, today.toString())
+                    }
+                    reschedule()
+                } finally {
+                    // iOS stops the app if this is called on any other thread.
+                    withContext(Dispatchers.Main) { withCompletionHandler() }
                 }
-                reschedule()
-                withCompletionHandler()
             }
         }
     }

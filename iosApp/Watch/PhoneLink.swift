@@ -16,6 +16,11 @@ final class PhoneLink: NSObject, WatchTransport, WCSessionDelegate, @unchecked S
         WCSession.default.activate()
     }
 
+    /// True while the system still holds something from the phone for `receive`.
+    var isReceiving: Bool {
+        WCSession.default.activationState != .activated || WCSession.default.hasContentPending
+    }
+
     func send(_ message: Message) {
         let session = WCSession.default
         // Not lost: the outbox is sent again once the session is ready.

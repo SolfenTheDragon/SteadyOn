@@ -1,9 +1,22 @@
 # Signing the Apple apps
 
 **Status:** not run. No Mac was available, so none of these steps has been tried with this project.
-You need a Mac with Xcode 26.4 or later and `brew install xcodegen`.
+
+You need a Mac with an Apple processor and:
+
+- Xcode 26.4. It is the newest version Kotlin 2.4.21 is tested with; a newer one usually works but may show a warning.
+- `brew install xcodegen`
+- Android Studio, opened once so it installs its Android SDK. The shared code's build needs its Java and that SDK, even
+  for the iPhone. Without Android Studio, install JDK 21 and set `ANDROID_HOME`.
+
+Run `xcodegen` again after every change to `project.yml` or to the list of files. It replaces the Xcode project, so
+settings changed inside Xcode are lost. Change `project.yml` or `Signing.xcconfig` instead.
 
 All signing values live in `iosApp/Config/Signing.xcconfig`. Nothing else names a team.
+
+**With a free account, first change `APP_ID` there**, for example to `dev.steadyon.app.free`. An ID belongs to the first Apple
+team that uses it, so using the real one now could block it for a paid account later. A different ID is a different app,
+so export before switching.
 
 ## Your own device, free account
 
@@ -19,10 +32,10 @@ top keeps the data; deleting the app erases the history, so export first.
 
 ### The number on the watch face
 
-The complication reads the day count through an App Group, `group.dev.steadyon.app`. Apple's tables list App Groups
+The complication reads the day count through an App Group, named `group.` plus `APP_ID`. Apple's tables list App Groups
 as available to free accounts on [iOS](https://developer.apple.com/help/account/reference/supported-capabilities-ios/)
 and [watchOS](https://developer.apple.com/help/account/reference/supported-capabilities-watchos/), but this hasn't been
-tried. To turn it on, add the App Groups capability with that name to `SteadyOnWatch` and `SteadyOnWatchWidget`.
+tried. To turn it on, remove the two slashes before `WATCH_ENTITLEMENTS` in `Signing.xcconfig` and run `xcodegen`.
 Without it everything else works, and the complication shows a plain icon that still opens the timer.
 
 ## Other people's devices, paid account

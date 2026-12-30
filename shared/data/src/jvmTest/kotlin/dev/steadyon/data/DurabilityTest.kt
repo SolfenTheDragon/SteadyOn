@@ -25,6 +25,7 @@ class DurabilityTest {
         database.useWriterConnection {
             assertEquals("truncate", it.usePrepared("PRAGMA journal_mode", firstText))
             assertEquals("2", it.usePrepared("PRAGMA synchronous", firstText))
+            assertEquals("1", it.usePrepared("PRAGMA fullfsync", firstText))
         }
         database.useReaderConnection { assertEquals("truncate", it.usePrepared("PRAGMA journal_mode", firstText)) }
         database.close()

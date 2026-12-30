@@ -124,7 +124,7 @@ Publish a snapshot only after the transaction commits.
 | Snapshot | Data item `/steadyon/v1/snapshot` | `updateApplicationContext` |
 | Hello and faster nudge | `MessageClient` `/steadyon/v1/hello` | `sendMessage` when reachable |
 
-Payloads are the JSON bytes: key `json` in a data map or dictionary. On Android, data items may pass through
+Payloads are the JSON bytes: key `json` in a data map or dictionary. The iPhone adds a `round` key that the watch ignores (D46). On Android, data items may pass through
 Google's servers, end-to-end encrypted, when Bluetooth is unavailable.
 
 ## Failure cases
