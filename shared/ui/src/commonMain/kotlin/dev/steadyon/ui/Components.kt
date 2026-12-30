@@ -14,7 +14,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +76,10 @@ fun SteadyTheme(largerText: Boolean, content: @Composable () -> Unit) {
     }
 }
 
+/** Text so large for this screen that fixed buttons would leave little room for the page itself. */
+@Composable
+fun isCramped(): Boolean = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() / fontScale } < 420.dp
+
 /** A scrolling page, so nothing is cut off at large text sizes. */
 @Composable
 fun Page(
@@ -122,6 +128,33 @@ fun QuietButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit
         colors = ButtonDefaults.outlinedButtonColors(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.colorScheme.onSurface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) { Text(text, textAlign = TextAlign.Center) }
+
+/** Two lesser actions side by side, or one above the other when large text would break words. */
+@Composable
+fun ButtonPair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) =
+    if (LocalDensity.current.fontScale < 1.3f) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        first(Modifier.weight(1f))
+        second(Modifier.weight(1f))
+    } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        first(Modifier.fillMaxWidth())
+        second(Modifier.fillMaxWidth())
+    }
+
+/** An entry with something at its end, which moves below the entry when large text would break words. */
+@Composable
+fun EntryRow(entry: @Composable (Modifier) -> Unit, end: @Composable () -> Unit) =
+    if (LocalDensity.current.fontScale < 1.3f) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        entry(Modifier.weight(1f))
+        end()
+    } else Column(Modifier.fillMaxWidth()) {
+        entry(Modifier)
+        end()
+    }
+
+/** For a button repeated in a list: [spoken] tells a screen reader which entry it acts on. */
+@Composable
+fun EntryButton(text: String, spoken: String, onClick: () -> Unit) =
+    TextButton(onClick) { Text(text, Modifier.semantics { contentDescription = spoken }) }
 
 /** Keeps things that belong together in one card. */
 @Composable

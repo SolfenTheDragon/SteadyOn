@@ -1,13 +1,19 @@
 # Installing the Android and Wear OS apps
 
-**Status:** draft. Unsigned release builds work. The key script, signed builds and these install steps have not been
-run yet; that is part of Milestone 4.
+**Status:** steps 1 and 2, and the install commands, were run on 2026-12-29 with a throwaway key on emulators,
+including an update that kept the history. The menu steps on a real phone and watch, and Wi-Fi pairing, have not been run.
 
 > **Two rules that protect people's history**
 > - A build signed with a **different key can't update** the installed app.
 > - **Uninstalling deletes the history.** Export from Settings first.
 
-`adb` is in `%LOCALAPPDATA%\Android\Sdk\platform-tools`. Run commands from the project folder in PowerShell.
+You need Android Studio installed and about 5 GB free on the disk. Open PowerShell in the project folder and run this
+first in each new window, so the commands below are found:
+
+```powershell
+$env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio\jbr"
+$env:Path += ";$env:LOCALAPPDATA\Android\Sdk\platform-tools"
+```
 
 ## 1. Create the key, once
 
@@ -15,7 +21,8 @@ run yet; that is part of Milestone 4.
 powershell -ExecutionPolicy Bypass -File scripts\create-keystore.ps1
 ```
 
-Choose the password yourself and never paste it into a chat. Then back up **both** of these in two places, such as a
+It asks for a new password twice: at least 12 letters, digits, dots, underscores or hyphens. If a key already exists,
+it stops and changes nothing. Choose the password yourself and never paste it into a chat. Then back up **both** of these in two places, such as a
 password manager and an offline drive:
 
 - `%USERPROFILE%\SteadyOn-keys\steadyon-release.jks`
@@ -24,15 +31,16 @@ password manager and an offline drive:
 ## 2. Build both apps
 
 ```powershell
-$env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio\jbr"
 .\gradlew.bat :androidApp:assembleRelease :wearApp:assembleRelease
 ```
 
 - Phone: `androidApp\build\outputs\apk\release\androidApp-release.apk`
 - Watch: `wearApp\build\outputs\apk\release\wearApp-release.apk`
 
-If a name ends in `-unsigned.apk`, the key was not found. Before sending an update, raise `versionCode` in both
-`build.gradle.kts` files.
+If a name ends in `-unsigned.apk`, the key was not found.
+
+**Before every update,** raise `appVersionCode` by one in `gradle/libs.versions.toml`. Both apps use it. `appVersionName`
+is the version people see.
 
 ## 3. Phone
 
@@ -66,7 +74,15 @@ adb -s WATCH_IP:PORT install -r wearApp\build\outputs\apk\release\wearApp-releas
 
 5. Turn Wireless debugging off again; it drains the battery. Menu names vary slightly by brand.
 
-## 5. Check
+## 5. If installing fails
+
+| Message contains | Meaning |
+| --- | --- |
+| `UPDATE_INCOMPATIBLE` | The installed app has a different key, often a debug build. Nothing was changed. Save a copy in the app before uninstalling it |
+| `VERSION_DOWNGRADE` | The installed app is newer. Raise `appVersionCode` and build again. Nothing was changed |
+| `more than one device` | Add `-s` and the ID from `adb devices` |
+
+## 6. Check
 
 To see check-in alerts on the watch, the watch's own phone app (such as Pixel Watch) needs notification access. If alerts
 show only on the phone, turn it on in the phone's Settings under Notifications > Device & app notifications.

@@ -1,6 +1,6 @@
 # Progress
 
-Last updated 2026-12-29. **Milestone 3 (watch apps) is finished on Wear OS, except for real-device checks. The Apple Watch app is written but not compiled. Milestone 4 waits for a go-ahead.**
+Last updated 2026-12-29. **Milestone 4 (hardening) is finished as far as emulators allow. What is left needs real devices, the real key, or approval for Apple builds.**
 
 | Milestone | State |
 | --- | --- |
@@ -8,7 +8,7 @@ Last updated 2026-12-29. **Milestone 3 (watch apps) is finished on Wear OS, exce
 | 1. Engine and sync | Done. Exactly-once sync was shown on paired emulators |
 | 2. Phone app | Built and checked on emulators. Mirrored alerts and spoken TalkBack need real devices |
 | 3. Watch apps | Wear OS: done and checked on the emulator pair, with the tile and complication. Apple Watch: screens, haptics and complication written, **not compiled** |
-| 4. Hardening | Not started |
+| 4. Hardening | Android and Wear OS: done on emulators. Signed builds, installs and updates were run with a throwaway key. The real key and real devices are left |
 
 ## Later instructions, on top of the brief
 
@@ -20,8 +20,12 @@ Last updated 2026-12-29. **Milestone 3 (watch apps) is finished on Wear OS, exce
 
 ## Next steps, in order
 
-**Milestone 4 (hardening), as in the brief, after the user's go-ahead.** Some checks from Milestones 2 and 3 need real
-devices (see "Only the user can do these").
+1. The user creates the real key and installs both apps by following [ANDROID_INSTALL.md](ANDROID_INSTALL.md).
+2. **Known gap on Apple Watch:** `FileWatchStorage.save` in `WatchEngine.swift` writes atomically but doesn't wait for the
+   disk, so a flat battery could lose the newest entry (the Android side of this is D41). Write to a second file, call
+   `synchronize()`, then rename it. Not changed yet, because Docker was not answering and the change couldn't be tested.
+   On iPhone, check whether SQLite also needs `PRAGMA fullfsync`.
+3. Apple builds, after the user approves them.
 
 **Only the user can do these:**
 
@@ -31,15 +35,21 @@ devices (see "Only the user can do these").
   place and the touch targets checked had names and were at least 48 dp, but swiping and speech could not be driven.
 - On a real watch: can you follow the breathing vibrations without looking? Do they go on when you lower your wrist? They
   stop if you cover the screen to turn it off (D39). Also add the tile and the complication from the watch's own menus.
-- Open the CDC and 988 links by hand, run the keystore script, try real devices, and approve
-  the Apple workflow (paid by the minute, started by hand only).
+- Create the real key with `scripts/create-keystore.ps1` and back it up, then follow ANDROID_INSTALL.md on real devices.
+- Open the CDC and 988 links by hand, and approve the Apple workflow (paid by the minute, started by hand only).
 
 ## What was actually run
 
 | Check | Result |
 | --- | --- |
-| Shared logic tests | 90 pass, 0 fail |
-| UI tests on the emulators | Phone 11 pass (before Milestone 3, which didn't change the phone screens). Watch 9 pass: every button, double taps, opening from the tile |
+| Shared logic tests | 92 pass, 0 fail. They include 3,000 random trips across 11 time zones where watch and phone must count the same days, and an update from the first database version with habits, events, plans, reasons and settings in it |
+| UI tests on the emulators | Phone 13 pass on Android 16 and on Android 8, the oldest supported. Watch 9 pass on Wear OS 3, the oldest supported |
+| Every control on 21 phone screens and dialogs | Has its own name for a screen reader, is at least 48 dp, and breaks no word, also on a 320 x 533 dp screen at 200% text. This found and fixed: repeated "Remove" buttons, broken words, no room to read Today, and setup steps opening half-way down |
+| Power cut right after a save | The old database mode lost the entry 2 of 2 times. Fixed (D41): kept 3 of 3 times. Found because a test entry had vanished |
+| Signed release builds | Both signed with one throwaway key and verified. Fresh install, then an update from version 1 to 2: the phone kept its entry. A different key was refused on the phone and an older version on both, with nothing changed on the phone |
+| Key script | A short password, a mismatch and an existing key were refused. A good password made a working key |
+| Battery, on the emulator | No wake locks or scheduled jobs. An alert wakes the phone once at its time and nothing repeats. 0.08 s of processor time in 45 s in the background. **Not measured on real devices** |
+| Color contrast | Calculated: text at least 7.5:1, outlines at least 4.1:1, in light and dark |
 | Every watch action with the watch's network off | 10 events waited through a force stop and a watch restart, then arrived exactly once without opening either app. 8 more did the same in a second round |
 | Tile and complication | Both open the timer. A second tap returns to the running timer and adds no craving. A time zone change is handled |
 | Midnight with the phone away | The watch face went from 12 to 13 at once, the tile within about 18 seconds |
@@ -132,6 +142,10 @@ am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set
 - Phone and watch must be signed with the same key or they won't connect.
 - `androidx.fragment` is pinned because Play services asks for a version that breaks the file picker.
 - Don't edit sources while Gradle is compiling them.
+- Check free disk space before starting emulators. Each new one takes 7 to 8 GB. On 2026-12-29 the disk filled up. The
+  `SteadyOn_Watch_API30` emulator was scrambled (reset since) and Docker stopped answering, probably for the same reason.
+- UI tests must not close their database while a screen is still open. That crashes SQLite.
+- To save a picture of each screen while testing, add `-e shots true` after `-w`. They land in the app's `files/shots`.
 
 ## Where things are
 

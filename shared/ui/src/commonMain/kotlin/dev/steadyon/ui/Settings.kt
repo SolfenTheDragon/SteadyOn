@@ -85,9 +85,10 @@ private fun Alerts(model: AppModel, habit: Habit) {
     Column(Modifier.padding(20.dp, 8.dp)) { Label(stringResource(Res.string.alerts_note)) }
     alerts.forEach { alert ->
         SwitchRow(formatTime(alert.time), null, alert.enabled) { on -> model.change { saveAlert(alert.copy(enabled = on, ignoredCount = 0)) } }
-        Row(Modifier.padding(horizontal = 8.dp)) {
-            TextButton({ picking = alert.id }) { Text(stringResource(Res.string.alert_move)) }
-            TextButton({ model.change { deleteAlert(alert.id) } }) { Text(stringResource(Res.string.remove)) }
+        FlowRow(Modifier.padding(horizontal = 8.dp)) {
+            val time = formatTime(alert.time)
+            EntryButton(stringResource(Res.string.alert_move), stringResource(Res.string.alert_move_named, time)) { picking = alert.id }
+            EntryButton(stringResource(Res.string.remove), stringResource(Res.string.remove_named, time)) { model.change { deleteAlert(alert.id) } }
         }
     }
     QuietButton(stringResource(Res.string.alert_add), Modifier.padding(20.dp, 4.dp)) {

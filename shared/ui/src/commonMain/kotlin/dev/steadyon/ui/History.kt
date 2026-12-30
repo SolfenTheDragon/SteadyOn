@@ -151,7 +151,7 @@ fun FormDialog(
         }, enabled = canSave) { Text(stringResource(Res.string.save)) }
     },
     dismissButton = {
-        Row {
+        FlowRow {
             if (onDelete != null) {
                 TextButton({
                     onDelete()

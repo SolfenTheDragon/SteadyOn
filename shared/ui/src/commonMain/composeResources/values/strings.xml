@@ -322,8 +322,10 @@
     <string name="alert_denied">Notifications are turned off for this app. You can turn them on in your phone's settings.</string>
     <string name="alert_ignored">You have not responded to the %1$s alert lately. Would another time suit you better?</string>
     <string name="alert_move">Change time</string>
+    <string name="alert_move_named">Change time: %1$s</string>
     <string name="alert_keep">Keep it</string>
     <string name="remove">Remove</string>
+    <string name="remove_named">Remove: %1$s</string>
     <string name="discreet">Discreet alerts</string>
     <string name="discreet_note">Alerts never mention smoking.</string>
     <string name="display_title">Text and motion</string>

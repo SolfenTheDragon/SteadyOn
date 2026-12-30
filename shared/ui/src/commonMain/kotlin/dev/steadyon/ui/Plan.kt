@@ -37,9 +37,8 @@ fun Plan(model: AppModel, habit: Habit, open: (String) -> Unit) {
         Subheading(stringResource(Res.string.reasons_title))
         if (reasons.isNotEmpty()) Panel {
             reasons.forEach { row ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(row.text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    TextButton({ model.change { deleteReason(row.id) } }) { Text(stringResource(Res.string.remove)) }
+                EntryRow({ Text(row.text, it, style = MaterialTheme.typography.titleMedium) }) {
+                    EntryButton(stringResource(Res.string.remove), stringResource(Res.string.remove_named, row.text)) { model.change { deleteReason(row.id) } }
                 }
             }
         }

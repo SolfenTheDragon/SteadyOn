@@ -118,10 +118,7 @@ fun WinsPage(model: AppModel, habit: Habit, onBack: () -> Unit) {
         if (earlier.isNotEmpty()) Panel {
             Subheading(stringResource(Res.string.wins_reached))
             earlier.forEach { win ->
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                    Text(winText(win.kind, win.count), Modifier.weight(1f))
-                    Label(formatDate(win.on))
-                }
+                EntryRow({ Text(winText(win.kind, win.count), it) }) { Label(formatDate(win.on)) }
             }
         }
         val days = wins.filter { it.kind != WinKind.CravingsPassed }

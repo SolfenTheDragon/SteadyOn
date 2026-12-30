@@ -50,25 +50,14 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
 
     // Null until read. An empty log would look like one without slips, and show too many days for a moment.
     val events by remember { model.history }.collectAsState(null)
-    Page(
-        title = null,
-        top = {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(formatDay(model.today), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                TextButton({ open(Routes.HELP) }) { Text(stringResource(Res.string.help_title)) }
-                TextButton({ open(Routes.SETTINGS) }) { Text(stringResource(Res.string.settings)) }
-            }
-        },
-        bottom = {
-            BigButton(stringResource(if (session == null) Res.string.craving_now else Res.string.craving_resume), Modifier.heightIn(min = 72.dp)) {
-                // The timer screen opens at once and starts the timer itself.
-                open(Routes.CRAVING)
-            }
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                // Not from the totals, which load a moment later and would change the button under the finger.
-                val started = habit.goal == Goal.Stop && habit.quitDate?.let { it <= model.today } == true
-                QuietButton(if (started) stringResource(Res.string.i_slipped) else words(Res.string.i_smoked, Res.string.i_vaped), Modifier.weight(1f), onSlip)
-                QuietButton(stringResource(Res.string.used_medication), Modifier.weight(1f)) {
+    val cramped = isCramped()
+    val lesserActions = @Composable {
+        // Not from the totals, which load a moment later and would change the button under the finger.
+        val started = habit.goal == Goal.Stop && habit.quitDate?.let { it <= model.today } == true
+        ButtonPair(
+            { QuietButton(if (started) stringResource(Res.string.i_slipped) else words(Res.string.i_smoked, Res.string.i_vaped), it, onSlip) },
+            {
+                QuietButton(stringResource(Res.string.used_medication), it) {
                     model.change {
                         val logged = logNow(EventKind.Medication) ?: return@change
                         scope.launch {
@@ -77,7 +66,27 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
                         }
                     }
                 }
+            },
+        )
+    }
+
+    Page(
+        title = null,
+        top = {
+            FlowRow(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(formatDay(model.today), style = MaterialTheme.typography.titleMedium)
+                Row {
+                    TextButton({ open(Routes.HELP) }) { Text(stringResource(Res.string.help_title)) }
+                    TextButton({ open(Routes.SETTINGS) }) { Text(stringResource(Res.string.settings)) }
+                }
             }
+        },
+        bottom = {
+            BigButton(stringResource(if (session == null) Res.string.craving_now else Res.string.craving_resume), Modifier.heightIn(min = 72.dp)) {
+                // The timer screen opens at once and starts the timer itself.
+                open(Routes.CRAVING)
+            }
+            if (!cramped) lesserActions()
         },
     ) {
         // Everything appears together, so nothing moves just as it is tapped.
@@ -91,7 +100,7 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
             Panel {
                 Subheading(stringResource(Res.string.held_title))
                 Text(stringResource(Res.string.held_body, held))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     QuietButton(stringResource(Res.string.add)) { model.change { addHeldEvents() } }
                     QuietButton(stringResource(Res.string.discard)) { model.change { discardHeldEvents() } }
                 }
@@ -103,7 +112,7 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
         } else if (exportDue) {
             Panel {
                 Text(stringResource(Res.string.export_reminder))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     QuietButton(stringResource(Res.string.export_now)) { open(Routes.EXPORT) }
                     QuietButton(stringResource(Res.string.not_now)) { model.restartExportReminder() }
                 }
@@ -111,6 +120,7 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
         }
 
         Hero(habit, totals, lastWeek(habit, log, model.device.now(), model.zone)) { open(Routes.SETTINGS) }
+        if (cramped) lesserActions()
         Tiles(totals) { open(Routes.SETTINGS) }
         val plan = plans.firstOrNull()
         PanelButton({ open(Routes.PLAN) }) {

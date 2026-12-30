@@ -61,7 +61,7 @@ fun Slip(model: AppModel, habit: Habit, events: List<Event>, open: (String) -> U
                 QuietButton(stringResource(if (plan == null) Res.string.slip_make_plan else Res.string.slip_change_plan)) { planning = true }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
             Label(stringResource(Res.string.slip_mistake))
             TextButton({
                 model.change { delete(events) }

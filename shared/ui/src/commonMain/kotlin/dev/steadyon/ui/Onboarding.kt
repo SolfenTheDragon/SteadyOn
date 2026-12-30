@@ -56,53 +56,56 @@ fun Onboarding(model: AppModel) {
         step++
     }
 
-    Page(
-        title = if (step == 0) stringResource(Res.string.welcome_title) else null,
-        onBack = if (step > 0) ({ step-- }) else null,
-        top = {
-            if (step > 0) Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Label(stringResource(Res.string.step_of, step + 1, LAST_STEP + 1))
-                LinearProgressIndicator({ (step + 1f) / (LAST_STEP + 1) }, Modifier.fillMaxWidth().clearAndSetSemantics {}, drawStopIndicator = {})
-            }
-        },
-        bottom = {
-            if (step == LAST_STEP) {
-                BigButton(stringResource(Res.string.finish), enabled = !saving, onClick = finish)
-            } else if (step > 0) {
-                BigButton(stringResource(Res.string.next), enabled = amounts.valid && answered) { step++ }
-                TextButton(skip, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.skip)) }
-            }
-        },
-    ) {
-        when (step) {
-            0 -> {
-                Text(stringResource(Res.string.welcome_body))
-                Subheading(stringResource(Res.string.product_title))
-                ProductChoices(amounts.vaping) { amounts = amounts.withVaping(it) }
-                Subheading(stringResource(Res.string.goal_title))
-                val choose = { chosen: Goal ->
-                    goal = chosen.wire
-                    step = 1
+    // Each step is a new page, so it opens at its question and not where the last one was scrolled to.
+    key(step) {
+        Page(
+            title = if (step == 0) stringResource(Res.string.welcome_title) else null,
+            onBack = if (step > 0) ({ step-- }) else null,
+            top = {
+                if (step > 0) Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Label(stringResource(Res.string.step_of, step + 1, LAST_STEP + 1))
+                    LinearProgressIndicator({ (step + 1f) / (LAST_STEP + 1) }, Modifier.fillMaxWidth().clearAndSetSemantics {}, drawStopIndicator = {})
                 }
-                OptionRow(stringResource(if (amounts.vaping) Res.string.goal_stop_vape else Res.string.goal_stop), stringResource(Res.string.goal_stop_note), goal == Goal.Stop.wire) { choose(Goal.Stop) }
-                OptionRow(stringResource(Res.string.goal_cut_down), stringResource(Res.string.goal_cut_down_note), goal == Goal.CutDown.wire) { choose(Goal.CutDown) }
-                QuietButton(stringResource(Res.string.welcome_restore), Modifier.fillMaxWidth()) { restoring = true }
-            }
-            1 -> {
-                Question(if (amounts.vaping) Res.string.usual_title_vape else Res.string.usual_title, Res.string.usual_note)
-                AmountFields(amounts) { amounts = it }
-            }
-            2 -> {
-                Question(Res.string.triggers_title, Res.string.triggers_note)
-                TriggerChoices(triggers.toSet()) { id -> triggers = if (id in triggers) triggers - id else triggers + id }
-            }
-            3 -> {
-                Question(Res.string.reason_title, Res.string.reason_note)
-                ReasonFields(reason) { reason = it }
-            }
-            else -> {
-                Heading(stringResource(Res.string.date_title))
-                StartDateChoices(model.today, date?.let(LocalDate::parse)) { date = it?.toString() }
+            },
+            bottom = {
+                if (step == LAST_STEP) {
+                    BigButton(stringResource(Res.string.finish), enabled = !saving, onClick = finish)
+                } else if (step > 0) {
+                    BigButton(stringResource(Res.string.next), enabled = amounts.valid && answered) { step++ }
+                    TextButton(skip, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.skip)) }
+                }
+            },
+        ) {
+            when (step) {
+                0 -> {
+                    Text(stringResource(Res.string.welcome_body))
+                    Subheading(stringResource(Res.string.product_title))
+                    ProductChoices(amounts.vaping) { amounts = amounts.withVaping(it) }
+                    Subheading(stringResource(Res.string.goal_title))
+                    val choose = { chosen: Goal ->
+                        goal = chosen.wire
+                        step = 1
+                    }
+                    OptionRow(stringResource(if (amounts.vaping) Res.string.goal_stop_vape else Res.string.goal_stop), stringResource(Res.string.goal_stop_note), goal == Goal.Stop.wire) { choose(Goal.Stop) }
+                    OptionRow(stringResource(Res.string.goal_cut_down), stringResource(Res.string.goal_cut_down_note), goal == Goal.CutDown.wire) { choose(Goal.CutDown) }
+                    QuietButton(stringResource(Res.string.welcome_restore), Modifier.fillMaxWidth()) { restoring = true }
+                }
+                1 -> {
+                    Question(if (amounts.vaping) Res.string.usual_title_vape else Res.string.usual_title, Res.string.usual_note)
+                    AmountFields(amounts) { amounts = it }
+                }
+                2 -> {
+                    Question(Res.string.triggers_title, Res.string.triggers_note)
+                    TriggerChoices(triggers.toSet()) { id -> triggers = if (id in triggers) triggers - id else triggers + id }
+                }
+                3 -> {
+                    Question(Res.string.reason_title, Res.string.reason_note)
+                    ReasonFields(reason) { reason = it }
+                }
+                else -> {
+                    Heading(stringResource(Res.string.date_title))
+                    StartDateChoices(model.today, date?.let(LocalDate::parse)) { date = it?.toString() }
+                }
             }
         }
     }

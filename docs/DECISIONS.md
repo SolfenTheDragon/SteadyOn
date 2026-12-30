@@ -43,6 +43,9 @@ Defaults that can still be changed unless marked as chosen by the user.
 | D38 | The complication shows a bare number, never what it counts. The tile, which must be swiped to, says it | Other people can see a watch face |
 | D39 | The watch timer keeps the screen on instead of using a background service | Android blocks vibration from an app whose screen is off. A service would need a lasting notification and more permissions. On Apple Watch, a mindfulness session is meant to keep the taps going |
 | D40 | The watch's result screen also offers "Stop timer" | For a timer opened by accident. The craving stays logged without an answer, as on the phone |
+| D41 | The database waits for the disk after every save (journal mode TRUNCATE instead of Room's default) | With the default, cutting the power lost the newest entry both times it was tried. For a watch entry that is permanent, because the watch deletes its copy once the phone confirms. With the change, all three tries kept it |
+| D42 | When text is very large for the screen, only "Craving right now" stays fixed on Today. "I slipped" and "Used medication" move into the page | Otherwise fixed buttons cover the whole page and the days can't be read |
+| D43 | Nothing is copied off the watch by backup or transfer | The phone sends a new watch everything it shows |
 | D16 | English (US) text only in version 1, all in resource files | Can be translated later |
 
 ## Wiped phones (D9)

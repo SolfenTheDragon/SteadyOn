@@ -49,6 +49,9 @@ object Migration1To2 : Migration(1, 2) {
 
 fun RoomDatabase.Builder<SteadyOnDatabase>.buildSteadyOn(context: CoroutineContext): SteadyOnDatabase =
     setDriver(BundledSQLiteDriver())
+        // Room's default can lose the newest entries when the battery dies, after the watch was told they arrived and
+        // deleted its own copy. In this mode every entry is on the disk before saving counts as done.
+        .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
         .setQueryCoroutineContext(context)
         .addMigrations(Migration1To2)
         .build()
