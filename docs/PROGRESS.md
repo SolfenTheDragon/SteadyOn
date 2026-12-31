@@ -50,7 +50,8 @@ steps, and people who vape can set a wait between vapes. It is shown only on Tod
 wake-up time. The watch shows neither. **Open question for users:** does a wait without a sound still help?
 
 **CI and releases (2026-12-31):** CI runs the shared tests, lint, both Android builds and the Apple Watch logic on every push. A `v*` tag makes a
-signed draft release ([RELEASING.md](RELEASING.md)). Emulator tests run in CI only by hand while the repository is private, because of the minutes. In
+signed draft release ([RELEASING.md](RELEASING.md)). In a public repository it also runs the phone
+and watch UI tests on emulators. In
 the review before going public, the app's privacy page was corrected: it left out amounts, schedule, waking hours and triggers sent to the watch.
 
 **README pictures:** all phone pictures and two of the watch were taken again on 2026-12-31 from the real screens, with made-up data.
