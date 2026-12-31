@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security or privacy problem in private
+    url: https://github.com/SolfenTheDragon/SteadyOn/security/advisories/new
+    about: Please don't describe it in a public issue.

@@ -21,6 +21,7 @@ for app in androidApp:phone wearApp:watch; do
   grep -q "^package: name='dev.steadyon.app' versionCode='$code' versionName='$name'" <<< "$about" || fail "$apk has the wrong ID or version"
   ! grep -q '^application-debuggable' <<< "$about" || fail "$apk is a debug build"
   ! grep -q "android.permission.INTERNET'" <<< "$about" || fail "$apk asks for internet access, which the privacy page rules out"
+  grep -q '/licenses.txt$' <<< "$(unzip -Z1 "$apk" | tr -d '\r')" || fail "$apk has no open-source notices"
   cp "$apk" "$out/SteadyOn-${app#*:}-$name.apk"
 done
 (cd "$out" && sha256sum ./*.apk | sed 's|\./||' > SHA256SUMS.txt && cat SHA256SUMS.txt)

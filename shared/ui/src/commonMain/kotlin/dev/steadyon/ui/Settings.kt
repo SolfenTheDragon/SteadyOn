@@ -51,6 +51,7 @@ fun SettingsPage(model: AppModel, habit: Habit, open: (String) -> Unit, onBack: 
             ListRow(stringResource(Res.string.export_title), stringResource(Res.string.export_note)) { open(Routes.EXPORT) }
             ListRow(stringResource(Res.string.import_title)) { open(Routes.IMPORT) }
             ListRow(stringResource(Res.string.privacy_title)) { open(Routes.PRIVACY) }
+            ListRow(stringResource(Res.string.licenses_title)) { open(Routes.LICENSES) }
             DeleteAll(model)
         }
     }

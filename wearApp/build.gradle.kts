@@ -44,6 +44,8 @@ android {
     }
 
     buildFeatures.compose = true
+    // The watch app must carry the open-source notices too. People read them in the phone app.
+    sourceSets.getByName("main").assets.directories.add(rootProject.file("shared/ui/src/commonMain/composeResources/files").path)
 }
 
 dependencies {

@@ -903,6 +903,21 @@ class PhoneUiTest {
     }
 
     @Test
+    fun everyOpenSourceLicenseCanBeRead() {
+        setUp()
+        start()
+        tap("Settings")
+        tap("Open-source licenses")
+        for ((name, words) in listOf("libsodium" to "Frank Denis", "Kotlin, in Google Play services" to "Files: kotlinc", "Apache License 2.0" to "Android Jetpack")) {
+            tap(name)
+            compose.waitUntil(10_000) { compose.onAllNodes(hasText(words, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            check("license-$name")
+            tap("Back")
+            waitFor("libsodium")
+        }
+    }
+
+    @Test
     fun everyControlHasANameAndIsBigEnough() {
         setUp()
         runBlocking {
@@ -924,7 +939,7 @@ class PhoneUiTest {
         tap("Settings")
         see("My usual amount and costs")
         check("settings")
-        for (page in listOf("Save a copy", "Restore a copy", "Privacy")) {
+        for (page in listOf("Save a copy", "Restore a copy", "Privacy", "Open-source licenses")) {
             tap(page)
             waitUntilGone("My usual amount and costs")
             check("settings-$page")

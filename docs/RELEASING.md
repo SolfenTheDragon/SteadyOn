@@ -3,7 +3,8 @@
 A tag such as `v0.1.0` starts the Release workflow. It tests, builds and signs both apps, checks them, and prepares a **draft** release
 on GitHub. Nothing is public until you publish the draft. The Apple apps aren't part of this.
 
-**Status:** the build and the check scripts were run on Windows with a throwaway key. The workflow itself has **not run on GitHub** yet.
+**Status (2026-12-31):** the tests in the workflow passed on GitHub for `v0.1.0`, which was stopped before signing because it had no licenses page.
+Signing and the draft were only run on Windows with a throwaway key, **not yet on GitHub**.
 
 ## Set up, once
 
@@ -30,6 +31,7 @@ Anyone who can change this repository's `main` branch and approve the `release` 
 ## Every release
 
 1. In `gradle/libs.versions.toml`, raise `appVersionCode` by one and set `appVersionName`. Push to `main` and wait for CI to pass.
+   If a library was added, removed or updated, first write the open-source notices again: see the top of `scripts/licenses.py`.
 2. To rehearse without the key, run **Release** by hand on the Actions page.
 3. Push the tag:
 
@@ -46,6 +48,7 @@ git push origin v0.1.0
 | --- | --- |
 | The tag is ..., but appVersionName is ... | Delete the tag, correct one of the two and tag again |
 | appVersionCode ... must be higher | Raise it. Android refuses an update without that |
+| No open-source notices | `licenses.txt` is missing from the app. See `scripts/licenses.py` |
 | Signed with another key | Don't publish. Check which key is stored in the environment |
 
 ## Checking a download

@@ -54,6 +54,11 @@ signed draft release ([RELEASING.md](RELEASING.md)). In a public repository it a
 and watch UI tests on emulators. In
 the review before going public, the app's privacy page was corrected: it left out amounts, schedule, waking hours and triggers sent to the watch.
 
+**Open-source licenses: built (2026-12-31).** Settings > Open-source licenses shows the notices of the 236 libraries in the two Android apps. The watch
+app carries the same file but has no page for it. `scripts/licenses.py` writes it and stops at a license it doesn't know. **Before sharing the Apple apps,**
+their own libraries, such as Skia, must be added. The project itself still has no license; that is the user's choice.
+On GitHub, secret scanning, push protection and private security reports are on, and an issue form asks people to leave out health details.
+
 **README pictures:** all phone pictures and two of the watch were taken again on 2026-12-31 from the real screens, with made-up data.
 
 **Waiting for a decision:** whether to support other habits. The research and a proposal are in
@@ -71,6 +76,7 @@ first users how the page makes them feel.
 | Shared logic tests | 123 pass, 0 fail (2026-12-30, before smoke-free times and the cravings card). They include 3,000 random trips across 11 time zones where watch and phone must count the same days, and an update from the first database version with habits, events, plans, reasons and settings in it |
 | UI tests on the emulators | Phone 24 pass on Android 16 (2026-12-30). An earlier set of 13 also passed on Android 8, the oldest supported; it was not run again since. Watch 17 pass on Wear OS 5 and 3, the oldest supported |
 | Times after waking and before bed, and the wait between vapes (2026-12-31) | 81 domain, 50 storage and 9 protocol tests pass. All 32 phone UI tests pass on Android 16, 3 of them new. The five screen checks pass on 320 x 533 dp at 200% text, and the new pages were looked at. A label was then shortened, and only the 3 new tests ran again. The shared code compiles for iPhone but was **not run** there. **Not run:** Android 8, TalkBack, a real phone, turning the phone in the new dialogs |
+| Licenses page (2026-12-31) | All 33 phone UI tests pass on Android 16, 1 of them new. Names were then shortened, and the 2 tests that open the page ran again, also on 320 x 533 dp at 200% text. That size found names that broke in two; fixed. Looked at. The signed build passed the release check, which refused a watch app without the notices. The shared code compiles for iPhone but was **not run** there |
 | Smoke-free times and stop day (2026-12-30), with the code of all three sessions | 77 domain and 48 storage tests pass. All 29 phone UI tests pass on Android 16, and the four screen checks on 320 x 533 dp at 200% text. The shared code compiles for iPhone but was **not run** there. **Not run:** Android 8, TalkBack, a real phone |
 | Cutting-down schedule (2026-12-30) | Shared tests: 69 domain, 45 storage and 9 protocol pass, including an update from database version 2 to 3. Phone UI: all 24 pass on Android 16, 10 of them new; after a last padding fix only the 2 tests of that screen ran again. The four screen checks also pass on 320 x 533 dp at 200% text. This found and fixed the "Logged" message covering "I smoked", where a second tap could hit Undo. The shared code compiles for iPhone but was **not run** there. **Not run:** Android 8, TalkBack, a real phone |
 | Cravings card in History (2026-12-30) | All 71 domain tests pass, 2 of them new. All 29 phone UI tests pass on Android 16, 2 of them new. The 3 tests that open History also pass on 320 x 533 dp at 200% text. Looked at in light and dark; at 200% text only the top of the card was looked at, the chart was only checked by the test. **Not run:** Android 8, TalkBack, iPhone, a real phone |

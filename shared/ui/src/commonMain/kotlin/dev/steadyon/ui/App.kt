@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.savedstate.read
 import dev.steadyon.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -38,6 +39,8 @@ object Routes {
     const val EXPORT = "export"
     const val IMPORT = "import"
     const val PRIVACY = "privacy"
+    const val LICENSES = "licenses"
+    const val LICENSE = "license"
 }
 
 /** [openCraving] rises each time an alert or tile asks for the timer. */
@@ -98,6 +101,10 @@ private fun Main(model: AppModel, habit: Habit, lessMotion: Boolean, openCraving
             composable(Routes.EXPORT) { ExportPage(model) { nav.popBackStack() } }
             composable(Routes.IMPORT) { ImportPage(model) { nav.popBackStack() } }
             composable(Routes.PRIVACY) { PrivacyPage { nav.popBackStack() } }
+            composable(Routes.LICENSES) { LicensesPage(open) { nav.popBackStack() } }
+            composable("${Routes.LICENSE}/{index}") { entry ->
+                LicensePage(entry.arguments?.read { getStringOrNull("index") }?.toIntOrNull() ?: 0) { nav.popBackStack() }
+            }
         }
     }
 }
