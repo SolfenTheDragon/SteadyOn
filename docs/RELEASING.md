@@ -1,6 +1,6 @@
 # Releasing the phone and watch apps
 
-**Actions > Release > Run workflow > Run workflow.** That's all. About 10 minutes later the new version is on the
+**Actions > Release > Run workflow > Run workflow.** That's all. About 5 minutes later, or 15 if CI hasn't finished yet, the new version is on the
 [Releases page](https://github.com/SolfenTheDragon/SteadyOn/releases), with both apps, checksums and notes. Or from a terminal:
 
 ```powershell
@@ -9,7 +9,8 @@ gh workflow run release.yml
 
 It releases what is on `main`. The Apple apps aren't part of it.
 
-**Status (2026-12-31):** tested in parts on Windows with a throwaway key. **Not yet run on GitHub.**
+**Status (2026-12-31):** a rehearsal ran on GitHub in 5 minutes: version, tests already passed, both apps built, signed with a throwaway key and
+checked, notes written. Publishing was tried only against a stand-in for GitHub. **No real release was made with the real key yet.**
 
 ## The choices
 
