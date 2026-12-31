@@ -21,7 +21,7 @@ Last updated 2026-12-31. **Milestone 4 (hardening) is finished as far as emulato
 
 ## Next steps, in order
 
-1. The user creates the real key and installs both apps by following [ANDROID_INSTALL.md](ANDROID_INSTALL.md).
+1. Back up the release key, made 2026-12-31 at the user's request, then install both apps by following [ANDROID_INSTALL.md](ANDROID_INSTALL.md).
 2. Better watch apps ([WATCH_RESEARCH.md](WATCH_RESEARCH.md)). Built 2026-12-30: timer pages for breathing, your plan and moving, credit and one question
    after a craving, undo for everything, a way back to a running timer (Wear OS), and today's count and daily numbers when cutting down.
    Wear OS is tested on emulators. Apple Watch has the same screens, **not compiled with Apple's tools**. The rest of step 2 and step 3 wait for the user.
@@ -36,7 +36,7 @@ Last updated 2026-12-31. **Milestone 4 (hardening) is finished as far as emulato
   place and the touch targets checked had names and were at least 48 dp, but swiping and speech could not be driven.
 - On a real watch: can you follow the breathing vibrations without looking? Do they go on when you lower your wrist? They
   stop if you cover the screen to turn it off (D39). Also add the tile and the complication from the watch's own menus.
-- Create the real key with `scripts/create-keystore.ps1` and back it up, then follow ANDROID_INSTALL.md on real devices.
+- Back up the key and its password in two places, then follow ANDROID_INSTALL.md on real devices. Losing either means no more updates.
 - Open the CDC and 988 links by hand, and approve the Apple workflow (paid by the minute, started by hand only).
 
 **Cutting-down schedule on the phone: built (2026-12-30).** People choose to stop all at once, cut down and then stop, or just cut
@@ -48,6 +48,10 @@ times, so it then shows only the count.
 **Free times and waits for vaping: built (2026-12-31).** Free times can follow waking up or bedtime, every free time has its own weekly
 steps, and people who vape can set a wait between vapes. It is shown only on Today, never as an alert (D73, D74). "After I wake up" uses the usual
 wake-up time. The watch shows neither. **Open question for users:** does a wait without a sound still help?
+
+**CI and releases (2026-12-31):** CI runs the shared tests, lint, both Android builds and the Apple Watch logic on every push. A `v*` tag makes a
+signed draft release ([RELEASING.md](RELEASING.md)). Emulator tests run in CI only by hand while the repository is private, because of the minutes. In
+the review before going public, the app's privacy page was corrected: it left out amounts, schedule, waking hours and triggers sent to the watch.
 
 **README pictures:** all phone pictures and two of the watch were taken again on 2026-12-31 from the real screens, with made-up data.
 
@@ -210,6 +214,7 @@ am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set
 | Phone and watch messages | [PROTOCOL.md](PROTOCOL.md) |
 | Hand checks for sync | [SYNC_CHECKLIST.md](SYNC_CHECKLIST.md) (steps 3, 7, 9 and 10 not run) |
 | Cutting down: research and rules | [CUTTING_DOWN_RESEARCH.md](CUTTING_DOWN_RESEARCH.md) |
+| Releases and the signing key | [RELEASING.md](RELEASING.md) |
 | Alerts on each platform | [ALERTS.md](ALERTS.md) |
 | Sources for health facts and prices | [CONTENT_SOURCES.md](CONTENT_SOURCES.md) |
 | Ideas not to start yet | [LATER.md](LATER.md) |

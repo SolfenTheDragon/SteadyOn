@@ -1,0 +1,104 @@
+# Builds and tests everything that needs no Mac and no key.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # The release workflow runs the same checks first.
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  android:
+    name: Shared tests, lint and both Android builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      # Version 7 or later: this repository uses SHA-256 commit IDs, which version 4 can't download.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Before anything runs it: a changed wrapper could do anything.
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: ${{ github.ref_type != 'tag' && 'gradle' || '' }}
+      - name: Shared tests
+        run: ./gradlew :shared:domain:jvmTest :shared:protocol:jvmTest :shared:data:jvmTest --continue --max-workers=2
+      - name: Lint and debug builds
+        if: ${{ !cancelled() }}
+        run: ./gradlew :androidApp:lintDebug :wearApp:lintDebug :androidApp:assembleDebug :wearApp:assembleDebug --continue --max-workers=2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: android-reports
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            shared/*/build/reports/tests
+            *App/build/reports/lint-results-debug.*
+
+  swift:
+    name: Apple Watch logic, on Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Swift tests
+        run: >
+          docker run --rm -v "$PWD/iosApp/WatchCore:/src:ro" -v "$PWD/protocol-fixtures:/fixtures:ro" -e FIXTURES=/fixtures
+          swift:6.2-noble bash -c 'cp -r /src /work && cd /work && swift test'
+
+  ui:
+    name: UI tests, ${{ matrix.app }}
+    # The slowest part. Minutes are free only in a public repository, so a private one runs it by hand.
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: androidApp, api: 36, target: google_apis, profile: pixel_6 }
+          - { app: wearApp, api: 34, target: android-wear, profile: wearos_large_round }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: ${{ github.ref_type != 'tag' && 'gradle' || '' }}
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Built before the emulator starts, so the two don't compete for memory.
+      - run: ./gradlew :${{ matrix.app }}:assembleDebug :${{ matrix.app }}:assembleDebugAndroidTest --max-workers=2
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          script: ./gradlew :${{ matrix.app }}:connectedDebugAndroidTest --max-workers=2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: ui-reports-${{ matrix.app }}
+          if-no-files-found: ignore
+          retention-days: 7
+          path: ${{ matrix.app }}/build/reports/androidTests

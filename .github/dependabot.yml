@@ -1,0 +1,10 @@
+# Only the workflow actions, which are pinned to exact commits. App libraries are chosen by hand (docs/PLAN.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

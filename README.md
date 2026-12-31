@@ -192,6 +192,7 @@ leaves out some settings, such as what you are saving for.
 ## For developers
 
 - **Where things stand and how to build and test:** [docs/PROGRESS.md](docs/PROGRESS.md)
+- Making a new version: [docs/RELEASING.md](docs/RELEASING.md)
 - The original brief: [docs/BRIEF.md](docs/BRIEF.md), and the [decisions](docs/DECISIONS.md) made since
 - Research behind the design: [interface](docs/UX_RESEARCH.md), [psychology](docs/PSYCHOLOGY_RESEARCH.md),
   [cutting down](docs/CUTTING_DOWN_RESEARCH.md), [statistics](docs/STATS_RESEARCH.md), [watch](docs/WATCH_RESEARCH.md),
