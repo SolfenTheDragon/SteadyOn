@@ -10,7 +10,7 @@ configFiles:
   Release: Config/Signing.xcconfig
 settings:
   base:
-    # Keep equal to appVersionName and appVersionCode in gradle/libs.versions.toml.
+    # Set by hand: the release workflow makes only the Android and Wear OS apps.
     MARKETING_VERSION: 0.1.0
     CURRENT_PROJECT_VERSION: 1
     SWIFT_VERSION: "6.0"

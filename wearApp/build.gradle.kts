@@ -28,8 +28,8 @@ android {
         applicationId = "dev.steadyon.app"
         minSdk = libs.versions.minSdkWear.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = libs.versions.appVersionCode.get().toInt()
-        versionName = libs.versions.appVersionName.get()
+        versionCode = providers.gradleProperty("steadyon.versionCode").get().toInt()
+        versionName = providers.gradleProperty("steadyon.versionName").get()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

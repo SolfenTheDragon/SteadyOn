@@ -34,8 +34,9 @@ The watch is optional. The app is in English.
 
 ## Getting the app
 
-SteadyOn isn't in any app store. The person who shared it with you can install it on your phone and watch, or you can follow
-the steps for [Android and Wear OS](docs/ANDROID_INSTALL.md) or [iPhone and Apple Watch](docs/APPLE_SIGNING.md). They need a computer.
+SteadyOn isn't in any app store. For Android and Wear OS, get the files from the
+[Releases page](https://github.com/SolfenTheDragon/SteadyOn/releases) and follow the [steps to install them](docs/ANDROID_INSTALL.md). The watch app
+needs a computer. For iPhone and Apple Watch there is no download, only [steps to build it yourself](docs/APPLE_SIGNING.md).
 
 **Don't uninstall the app to update it.** Uninstalling deletes your history. A new version installs over the old one.
 

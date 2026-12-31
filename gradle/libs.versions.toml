@@ -1,7 +1,5 @@
 [versions]
 # Both apps. Raise the code by one before giving anyone an update.
-appVersionCode = "2"
-appVersionName = "0.1.1"
 agp = "9.3.1"
 kotlin = "2.4.21"
 ksp = "2.3.16"

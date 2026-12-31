@@ -1,19 +1,65 @@
-# Releasing the Android and Wear OS apps
+# Releasing the phone and watch apps
 
-A tag such as `v0.1.0` starts the Release workflow. It tests, builds and signs both apps, checks them, and prepares a **draft** release
-on GitHub. Nothing is public until you publish the draft. The Apple apps aren't part of this.
+**Actions > Release > Run workflow > Run workflow.** That's all. About 10 minutes later the new version is on the
+[Releases page](https://github.com/SolfenTheDragon/SteadyOn/releases), with both apps, checksums and notes. Or from a terminal:
 
-**Status (2026-12-31):** the tests in the workflow passed on GitHub for `v0.1.0`, which was stopped before signing because it had no licenses page.
-Signing and the draft were only run on Windows with a throwaway key, **not yet on GitHub**.
+```powershell
+gh workflow run release.yml
+```
+
+It releases what is on `main`. The Apple apps aren't part of it.
+
+**Status (2026-12-31):** tested in parts on Windows with a throwaway key. **Not yet run on GitHub.**
+
+## The choices
+
+| Choice | What it does |
+| --- | --- |
+| bump: `patch` (default), `minor`, `major` | 0.1.2 becomes 0.1.3, 0.2.0 or 1.0.0. You never edit a version number |
+| Test version | Makes 0.1.3-rc1, then -rc2. Marked as a pre-release, so people aren't offered it as the latest. Run Release again without this choice to make the real 0.1.3 |
+| Only rehearse | Does everything with a throwaway key and publishes nothing. The run's page shows the notes it would write |
+
+**For something people will rely on, make a test version first,** install it over the version you use now, and check that your history is still there.
+A published version can't be taken back from a phone, only followed by a newer one.
+
+You can also make a release on GitHub's website: choose a new tag such as `v0.1.3` on `main`. The workflow adds the apps to it, and
+keeps the notes you wrote above its own. Until it finishes, that release is public and empty, so the button is better.
+
+## What it does
+
+1. Works out the version from the tags. The number Android compares follows from it: 0.1.3 is 100399, and 0.1.3-rc1 is 100301. See `scripts/release.py`.
+2. Runs all CI checks, unless this exact commit already passed them on `main`.
+3. Builds both apps without any cache and signs them. The key is available only to this step.
+4. Checks both files: signed with the right key, right version, not a debug build, no internet permission, open-source notices inside.
+5. Writes the notes from the commit messages since the last release people could install. So **write commit messages that users can read.**
+6. Creates the tag and the release. If anything fails before this, nothing is tagged or published: fix it and run it again.
+
+If a library was added, removed or updated, write the open-source notices again first: see the top of `scripts/licenses.py`.
+
+| It stops with | Do this |
+| --- | --- |
+| Releases are made from main | Choose `main` under "Use workflow from", or merge first |
+| ... is lower than ... | You made a tag by hand with an old number. Delete it and use the button |
+| The key is not set up | See "Set up, once" |
+| Signed with another key | Check which key is stored in the environment. Nothing was published |
+| No open-source notices | `licenses.txt` is missing from the app. See `scripts/licenses.py` |
+
+## Checking a download
+
+`SHA256SUMS.txt` lists the checksums. This shows that a file came from this workflow:
+
+```powershell
+gh attestation verify SteadyOn-phone.apk --repo SolfenTheDragon/SteadyOn
+```
 
 ## Set up, once
 
 **Done for this repository on 2026-12-31.** The steps are here for a copy of it, or if the settings are ever lost.
 
-1. Create the key and back it up: step 1 of [ANDROID_INSTALL.md](ANDROID_INSTALL.md). Apps signed with it can only ever be updated with
-   the same key.
-2. On GitHub, open Settings > Environments and create one called `release`. Add yourself as a **required reviewer**, and under
-   **Deployment branches and tags** allow only the tag pattern `v*`.
+1. Create the key and back it up: "Create the key" in [ANDROID_INSTALL.md](ANDROID_INSTALL.md). Apps signed with it can only ever be
+   updated with the same key.
+2. On GitHub, open Settings > Environments and create one called `release`. Under **Deployment branches and tags** allow only the
+   branch `main` and the tag pattern `v*`. If you add yourself as a **required reviewer**, every release waits until you approve it on the run's page.
 3. In PowerShell, in the project folder, store the key there. The second command asks for the password; the third for the key's
    password, and prints its fingerprint:
 
@@ -26,35 +72,4 @@ gh variable set STEADYON_CERT_SHA256 --env release --body "THE SHA-256 FINGERPRI
 
 The fingerprint isn't secret. The workflow stops if either app is signed with another key.
 
-Anyone who can change this repository's `main` branch and approve the `release` environment can sign an app as you. Use two-factor sign-in on GitHub.
-
-## Every release
-
-1. In `gradle/libs.versions.toml`, raise `appVersionCode` by one and set `appVersionName`. Push to `main` and wait for CI to pass.
-   If a library was added, removed or updated, first write the open-source notices again: see the top of `scripts/licenses.py`.
-2. To rehearse without the key, run **Release** by hand on the Actions page.
-3. Push the tag:
-
-```powershell
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-4. Approve the run when GitHub asks.
-5. Install both files from the draft over the version you use now, and check that your history is still there.
-6. Edit the notes, then publish the draft.
-
-| It stops with | Do this |
-| --- | --- |
-| The tag is ..., but appVersionName is ... | Delete the tag, correct one of the two and tag again |
-| appVersionCode ... must be higher | Raise it. Android refuses an update without that |
-| No open-source notices | `licenses.txt` is missing from the app. See `scripts/licenses.py` |
-| Signed with another key | Don't publish. Check which key is stored in the environment |
-
-## Checking a download
-
-`SHA256SUMS.txt` lists the files' checksums. In a public repository you can also check that a file came from this workflow:
-
-```powershell
-gh attestation verify SteadyOn-phone-0.1.0.apk --repo SolfenTheDragon/SteadyOn
-```
+Anyone who can change `main` can release an app as you. Use two-factor sign-in on GitHub.

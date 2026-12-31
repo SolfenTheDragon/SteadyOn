@@ -7,8 +7,12 @@ including an update that kept the history. The menu steps on a real phone and wa
 > - A build signed with a **different key can't update** the installed app.
 > - **Uninstalling deletes the history.** Export from Settings first.
 
-You need Android Studio installed and about 5 GB free on the disk. Open PowerShell in the project folder and run this
-first in each new window, so the commands below are found:
+**Most people need only the files from the [Releases page](https://github.com/SolfenTheDragon/SteadyOn/releases).** On the phone, download
+`SteadyOn-phone.apk`, open it, and allow your browser to install apps when Android asks. This was **not tried on a real phone** yet. The watch needs
+a computer: do step 4 with the `SteadyOn-watch.apk` you downloaded. Steps 1 and 2 are only for building the apps yourself.
+
+For the steps below you need Android Studio, and about 5 GB free on the disk to build. Open PowerShell in the project folder and run this
+first in each new window, so the commands are found:
 
 ```powershell
 $env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio\jbr"
@@ -31,7 +35,7 @@ password manager and an offline drive:
 ## 2. Build both apps
 
 ```powershell
-.\gradlew.bat :androidApp:assembleRelease :wearApp:assembleRelease
+.\gradlew.bat :androidApp:assembleRelease :wearApp:assembleRelease "-Psteadyon.versionName=0.1.2" "-Psteadyon.versionCode=100299"
 ```
 
 - Phone: `androidApp\build\outputs\apk\release\androidApp-release.apk`
@@ -39,8 +43,7 @@ password manager and an offline drive:
 
 If a name ends in `-unsigned.apk`, the key was not found.
 
-**Before every update,** raise `appVersionCode` by one in `gradle/libs.versions.toml`. Both apps use it. `appVersionName`
-is the version people see.
+The code must be higher than that of the installed app. `python scripts/release.py plan` prints the next version and its code.
 
 ## 3. Phone
 
@@ -79,7 +82,7 @@ adb -s WATCH_IP:PORT install -r wearApp\build\outputs\apk\release\wearApp-releas
 | Message contains | Meaning |
 | --- | --- |
 | `UPDATE_INCOMPATIBLE` | The installed app has a different key, often a debug build. Nothing was changed. Save a copy in the app before uninstalling it |
-| `VERSION_DOWNGRADE` | The installed app is newer. Raise `appVersionCode` and build again. Nothing was changed |
+| `VERSION_DOWNGRADE` | The installed app is newer. Build again with a higher version code. Nothing was changed |
 | `more than one device` | Add `-s` and the ID from `adb devices` |
 
 ## 6. Check

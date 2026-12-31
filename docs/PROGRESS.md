@@ -49,8 +49,9 @@ times, so it then shows only the count.
 steps, and people who vape can set a wait between vapes. It is shown only on Today, never as an alert (D73, D74). "After I wake up" uses the usual
 wake-up time. The watch shows neither. **Open question for users:** does a wait without a sound still help?
 
-**CI and releases (2026-12-31):** CI runs the shared tests, lint, both Android builds and the Apple Watch logic on every push. A `v*` tag makes a
-signed draft release ([RELEASING.md](RELEASING.md)). In a public repository it also runs the phone
+**CI and releases (2026-12-31):** CI runs the shared tests, lint, both Android builds and the Apple Watch logic on every push. Releases
+are one button on GitHub, as in DrawSplay: it picks the version, signs, checks, writes the notes and publishes ([RELEASING.md](RELEASING.md)). Test
+versions and releases made on the website work too, as in Burnout. `v0.1.0` and `v0.1.1` were tags of the older process and **have no apps**. In a public repository it also runs the phone
 and watch UI tests on emulators. In
 the review before going public, the app's privacy page was corrected: it left out amounts, schedule, waking hours and triggers sent to the watch.
 
