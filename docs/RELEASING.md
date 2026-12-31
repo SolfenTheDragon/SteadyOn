@@ -9,7 +9,7 @@ gh workflow run release.yml
 
 It releases what is on `main`. The Apple apps aren't part of it.
 
-**Status (2026-12-31):** `v0.1.2-rc1` was made on GitHub with the real key, by pushing its tag. Both files were downloaded again and have the right
+**Status (2026-12-31):** `v0.1.2-rc1`, since replaced by `v0.1.2-rc2`, was made on GitHub with the real key, by pushing its tag. Both files were downloaded again and have the right
 key, version, checksums and proof of origin. A rehearsal with the button passed too. **Not run yet:** publishing with the button, where the workflow makes
 the tag itself, and adding apps to a release made on the website (tried only against a stand-in for GitHub).
 
