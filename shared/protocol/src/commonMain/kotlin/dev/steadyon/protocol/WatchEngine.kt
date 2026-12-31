@@ -4,8 +4,10 @@ import dev.steadyon.domain.CravingOutcome
 import dev.steadyon.domain.Event
 import dev.steadyon.domain.EventKind
 import dev.steadyon.domain.Goal
+import dev.steadyon.domain.WakingHours
 import dev.steadyon.domain.effectiveEvents
 import dev.steadyon.domain.localDate
+import dev.steadyon.domain.nextFits
 import dev.steadyon.domain.unitsUsed
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -18,6 +20,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -25,7 +29,7 @@ import kotlinx.serialization.json.Json
 
 private const val MAX_ERASED_IDS = 20
 val CRAVING_TIMER = 3.minutes
-private val ANSWER_WINDOW = 10.minutes
+val ANSWER_WINDOW = 10.minutes
 
 data class OutboxItem(val datasetId: String, val event: Event)
 
@@ -78,6 +82,16 @@ data class WatchView(
     val planPrompt: String?,
     val waitingToSync: Boolean,
     val vaping: Boolean = false,
+    val planTrigger: String? = null,
+    val triggers: List<String> = emptyList(),
+    /** Null unless cutting down on cigarettes. Also counted before the start date. */
+    val usedToday: Double? = null,
+    val usualPerDay: Double? = null,
+    /** Today's number from the schedule. */
+    val limit: Int? = null,
+    /** When today's last one was logged. */
+    val lastToday: Instant? = null,
+    val hours: WakingHours? = null,
 )
 
 fun WatchState.view(today: LocalDate): WatchView {
@@ -92,7 +106,16 @@ fun WatchState.view(today: LocalDate): WatchView {
         val used = habit.useDaysBefore + dates.filter { it >= quitDate && it < today }.distinct().size
         maxOf(0, quitDate.daysUntil(today) - used)
     }
-    return WatchView(true, habit.goal, days, habit.cravingsPassed + pendingPassed(pending), habit.planPrompt, waiting, habit.vaping)
+    // From the stop day on, only days count, also if it comes while the phone is away.
+    val amounts = habit.recentAmounts?.takeIf { habit.goal == Goal.CutDown || quitDate == null || today < quitDate }
+    val synced = amounts?.filter { it.date == today }.orEmpty()
+    val unsent = effectiveEvents(pending).filter { it.unitsUsed > 0 && it.localDate == today }
+    val times = synced.mapNotNull { it.lastMs }.map(Instant::fromEpochMilliseconds) + unsent.map { it.occurredAt }
+    return WatchView(
+        true, habit.goal, days, habit.cravingsPassed + pendingPassed(pending), habit.planPrompt, waiting, habit.vaping,
+        habit.planTrigger, habit.triggers, amounts?.let { synced.sumOf { it.amount } + unsent.sumOf { it.unitsUsed } }, habit.usualPerDay,
+        amounts?.let { habit.limits.filter { it.from <= today }.maxByOrNull { it.from }?.perDay }, times.maxOrNull(), habit.hours,
+    )
 }
 
 /** The craving itself may already be on the phone while its outcome is still waiting here. */
@@ -108,6 +131,12 @@ private fun pendingPassed(pending: List<Event>): Int {
                     compareBy<Event>({ it.kind == EventKind.Correction }, { it.occurredAt }, { it.id }),
                 ).outcome == CravingOutcome.Passed
         }
+}
+
+/** The phone's rule. Never a prompt: it is null once that time has come. */
+fun WatchView.nextFits(now: Instant, zone: TimeZone): LocalTime? {
+    if (limit == null || hours == null || lastToday == null || (usedToday ?: 0.0) >= limit) return null
+    return nextFits(limit, lastToday, now, zone, hours)
 }
 
 interface WatchStorage {
@@ -129,8 +158,11 @@ interface DeviceContext {
     fun newId(): String
 }
 
-/** What "Slipped" or "I smoked" logged, kept so it can be undone. */
-data class SlipReceipt(val items: List<OutboxItem>)
+/**
+ * What one tap logged. [undoIds] are the events that undoing deletes, and [about] is the event a trigger is added to.
+ * Holds its own dataset, in case the phone is reinstalled meanwhile.
+ */
+data class LogReceipt(val datasetId: String, val habitId: String, val about: String, val undoIds: List<String>)
 
 private val RESEND_PAUSE = 30.seconds
 
@@ -180,16 +212,20 @@ class WatchEngine(
         return saved.session
     }
 
-    /** Leaves the craving logged without an outcome. */
-    suspend fun stopTimer() {
-        change { it.copy(session = null) to emptyList() }
-    }
+    /** Leaves the craving logged without an outcome. The receipt can undo it, for a timer opened by accident. */
+    suspend fun stopTimer(): LogReceipt? = finish { emptyList() }
 
-    suspend fun passed() {
+    suspend fun passed(): LogReceipt? = finish { listOf(outcome(it, CravingOutcome.Passed)) }
+
+    /** Returns null when the timer was already answered, so a double tap counts once. */
+    private suspend fun finish(answer: WatchState.(CravingSession) -> List<OutboxItem>): LogReceipt? {
+        var receipt: LogReceipt? = null
         change { state ->
             val session = state.session ?: return@change null
-            state.copy(session = null) to listOf(state.outcome(session, CravingOutcome.Passed))
+            receipt = LogReceipt(session.datasetId, session.habitId, session.cravingId, listOf(session.cravingId))
+            state.copy(session = null) to state.answer(session)
         }
+        return receipt
     }
 
     /** Records the answer and restarts the timer for the same craving. */
@@ -202,37 +238,43 @@ class WatchEngine(
     }
 
     /** Returns null when the timer was already answered, so a double tap logs one use. */
-    suspend fun usedDuringCraving(): SlipReceipt? {
+    suspend fun usedDuringCraving(): LogReceipt? {
         var items = emptyList<OutboxItem>()
-        change { state ->
-            val session = state.session ?: return@change null
-            items = listOf(state.outcome(session, CravingOutcome.Used), state.item(session.datasetId, session.habitId, EventKind.Use))
-            state.copy(session = null) to items
+        val craving = finish { session ->
+            listOf(outcome(session, CravingOutcome.Used), item(session.datasetId, session.habitId, EventKind.Use)).also { items = it }
         } ?: return null
-        return SlipReceipt(items)
+        return craving.copy(about = items.last().event.id, undoIds = items.map { it.event.id })
     }
 
-    suspend fun slipped(): SlipReceipt? = logOne(EventKind.Use)?.let { SlipReceipt(listOf(it)) }
+    suspend fun slipped(): LogReceipt? = logOne(EventKind.Use)
 
-    suspend fun usedMedication(): Boolean = logOne(EventKind.Medication) != null
+    suspend fun usedMedication(): LogReceipt? = logOne(EventKind.Medication)
 
-    suspend fun undo(slip: SlipReceipt) {
+    suspend fun undo(log: LogReceipt) {
         change { state ->
-            state to slip.items.map { target ->
-                val deletion = state.item(target.datasetId, target.event.habitId, EventKind.Deletion)
-                deletion.copy(event = deletion.event.copy(targetId = target.event.id))
+            state to log.undoIds.map { id ->
+                val deletion = state.item(log.datasetId, log.habitId, EventKind.Deletion)
+                deletion.copy(event = deletion.event.copy(targetId = id))
             }
         }
     }
 
-    private suspend fun logOne(kind: EventKind): OutboxItem? {
-        var item: OutboxItem? = null
+    /** The answer to "What set it off?". */
+    suspend fun nameTrigger(log: LogReceipt, trigger: String) {
+        change { state ->
+            val correction = state.item(log.datasetId, log.habitId, EventKind.Correction)
+            state to listOf(correction.copy(event = correction.event.copy(targetId = log.about, trigger = trigger)))
+        }
+    }
+
+    private suspend fun logOne(kind: EventKind): LogReceipt? {
+        var receipt: LogReceipt? = null
         change { state ->
             val created = state.newItem(kind) ?: return@change null
-            item = created
+            receipt = LogReceipt(created.datasetId, created.event.habitId, created.event.id, listOf(created.event.id))
             state to listOf(created)
         }
-        return item
+        return receipt
     }
 
     /** Uses the session's own dataset, in case the phone was reinstalled while the timer ran. */

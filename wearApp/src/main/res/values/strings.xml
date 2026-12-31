@@ -29,5 +29,36 @@
     <string name="i_vaped">I vaped</string>
     <string name="slip_logged">Logged. Everything you have built up is still here.</string>
     <string name="undo">Undo</string>
+    <string name="undo_craving">Undo that craving</string>
+    <string name="days_without_total">Days without smoking: %1$d</string>
+    <string name="today_usually">today, usually %1$s</string>
+    <string name="of_today">of %1$d today</string>
+    <string name="logged_of">Logged. %1$s of %2$d today.</string>
+    <string name="logged_today">Logged. %1$s today.</string>
+    <string name="next_fits">Next one fits after %1$s</string>
+    <string name="smoked_today">smoked today</string>
+    <string name="your_plan">Your plan</string>
+    <string name="plan_short">If %1$s, then %2$s</string>
+    <string name="move_title">Move a little</string>
+    <string name="move_text">Walk, stretch or take the stairs. Even a short burst can help.</string>
+    <string name="passed_title">You got through it</string>
+    <plurals name="passed_total">
+        <item quantity="one">%1$d craving passed</item>
+        <item quantity="other">%1$d cravings passed</item>
+    </plurals>
+    <string name="what_set_it_off">What set it off?</string>
+    <string name="more">More</string>
+    <string name="skip">Skip</string>
+    <string name="trigger_coffee">Coffee</string>
+    <string name="trigger_meal">After a meal</string>
+    <string name="trigger_stress">Stress</string>
+    <string name="trigger_boredom">Boredom</string>
+    <string name="trigger_driving">Driving</string>
+    <string name="trigger_social">Being with others</string>
+    <string name="trigger_drinks">Having a drink</string>
+    <string name="trigger_waking">Waking up</string>
+    <string name="timer_running">Timer</string>
+    <string name="timer_channel">Running timer</string>
+    <string name="show_timer">Show a running timer on the watch face</string>
     <string name="waiting_to_sync">Waiting to sync</string>
 </resources>

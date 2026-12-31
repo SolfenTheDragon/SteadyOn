@@ -52,7 +52,29 @@ Defaults that can still be changed unless marked as chosen by the user.
 | D47 | A typed plan that only says what not to do, such as "not smoke", gets a suggestion to name an action. It can still be saved | Such plans strengthened strong habits in experiments. See GENERALIZING_RESEARCH.md. The check is a guess and knows only English, so it must never block |
 | D48 | The Plan page suggests starting with one plan. Adding more stays possible, with a quieter wording | One plan changed snacking and several at once did not. Not shown for smoking, so nothing is limited |
 | D49 | Each time the Wear OS app resends an entry, the copy carries a new `sentAt` time | Android ignores an identical item, so an entry it had lost on the way stayed on the watch for good. Found on the emulators, probably after a power cut |
+| D50 | **Approved by the user:** the brief's "three screens at most" on the watch now allows pages inside the timer and one question after a craving or slip | The watch was too thin once a craving began. The first screen stays as short as before. See WATCH_RESEARCH.md |
+| D51 | Timer pages move up and down, not sideways | Swiping sideways closes a Wear OS app, and the crown can turn vertical pages on both watches |
+| D52 | "Still here" opens the next page by itself | Nobody knows whether people will swipe during a craving, and what they tried didn't help enough |
+| D53 | A plan too long for one watch page shows only what to do, without the "If …" part | It didn't fit on the smallest watch with the largest text. In a craving, what to do matters most |
+| D54 | An undo button appears below the button just tapped, never in its place, for 15 seconds | A double tap would undo at once |
+| D55 | On Wear OS a running timer shows a small icon on the watch face after leaving the app. It only says "Timer". Newer watches need permission, offered once at the bottom of the first screen, never during a craving | Google requires this for timers, and without it the timer was hard to find again. Others can see a watch face. Everything else works without it |
+| D56 | With daily numbers, the watch shows "7", "of 12 today" and when the next one fits. Never what is "left", no alert, and nothing on the watch face or tile. After logging it says only what was logged | "Left" sounds like something to use up. Follows CUTTING_DOWN_RESEARCH.md |
+| D57 | The phone sends all later steps of the schedule, not only today's number | The watch must change step at midnight, and stop counting on the stop day, also when the phone is away |
 | D16 | English (US) text only in version 1, all in resource files | Can be translated later |
+| D60 | A schedule is dated daily numbers. "Cut down, then stop" is the goal stop with a later stop day, not a third goal | The watch, old copies and all day counts keep working, and past days keep the number they were lived by |
+| D61 | Four weeks is suggested, and 2 or 6 weeks, a date and every number can be changed. It starts the next day | The user chose this. Part of today may not be logged |
+| D62 | Today shows when the next one fits, and it can be turned off. There is never an alert, and the app says "7 of 12", never "5 left" | The user does not want to remind anyone to smoke |
+| D63 | A day measured against a number counts only if something was logged or the person confirms smoking nothing. This now also applies to "days under usual" | A forgotten day must not look like an achievement |
+| D64 | With a schedule, "I smoked" logs at once with Undo instead of opening the slip page. Messages appear above the buttons | It is tapped many times a day. The message used to cover the button |
+| D65 | Vapes have no daily numbers | Puffs can't be counted reliably |
+| D66 | Smoke-free times are chosen by the person and none is set at first. Each can end 30 minutes later every week, for 12 weeks. This is the way to cut down vaping | Few people manage strict times, so they stay optional. Vapes have no daily number |
+| D67 | The next time never falls inside a smoke-free time. With such times set, the watch shows only the count | The watch doesn't know them and could contradict the phone |
+| D68 | A saved copy includes the waking hours and smoke-free times | They take effort to set up. Other settings still stay on the phone |
+| D73 | Free times can follow waking up or bedtime, and move when those hours change. Before bed they grow by starting earlier. Minutes a week and number of weeks can be chosen (replaces the fixed 30 and 12 in D66) | The user's choice, 2026-12-30. More time after bedtime would change nothing |
+| D74 | People who vape can set a wait after each time they vape. Today shows when it ends, and nothing sounds or vibrates. "I vaped" then logs at once with Undo. Off at first | An alarm would be a prompt to vape, which the user ruled out (D62). No trial of timed puffs was found |
+| D70 | History starts with the cravings the person got through, then when cravings come and one plan to make. The chart is behind "See the details" | A tally of hard moments can only grow and offers no next step. Follows STATS_RESEARCH.md. The order is our own judgment |
+| D71 | A time of day or trigger is named only with at least 5 cravings and at least 1.5 times the next one | A lead of one craving may be chance. The numbers are our own choice |
+| D72 | The chart is one color, 24 bars in a row, with its counts in text below. No red or green, no comparison with other weeks | Color that grades days made people harder on themselves, and straight bars are read best |
 
 ## Wiped phones (D9)
 

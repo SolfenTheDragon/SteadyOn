@@ -59,7 +59,10 @@ data class Glance(val now: WatchView, val tomorrow: WatchView)
 // Neither shows cravings or the sync mark, so those don't cause a redraw.
 fun WatchState.glance(today: LocalDate) = Glance(glanceView(today), glanceView(today.plus(1, DateTimeUnit.DAY)))
 
-private fun WatchState.glanceView(day: LocalDate) = view(day).copy(cravingsPassed = 0, planPrompt = null, waitingToSync = false)
+private fun WatchState.glanceView(day: LocalDate) = view(day).copy(
+    cravingsPassed = 0, planPrompt = null, waitingToSync = false, planTrigger = null, triggers = emptyList(), usedToday = null, usualPerDay = null,
+    limit = null, lastToday = null, hours = null,
+)
 
 private fun Context.glance() = (applicationContext as WearApplication).engine.state.value.glance(AndroidDevice.today())
 

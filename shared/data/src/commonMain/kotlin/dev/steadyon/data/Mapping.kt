@@ -2,6 +2,7 @@ package dev.steadyon.data
 
 import dev.steadyon.domain.Alert
 import dev.steadyon.domain.CravingOutcome
+import dev.steadyon.domain.DailyLimit
 import dev.steadyon.domain.Event
 import dev.steadyon.domain.EventKind
 import dev.steadyon.domain.Goal
@@ -43,6 +44,10 @@ fun Alert.toRow() = AlertRow(id, habitId, time.hour * 60 + time.minute, days.toB
 
 fun AlertRow.toAlert() =
     Alert(id, habitId, LocalTime(minuteOfDay / 60, minuteOfDay % 60), daysFromBits(days), enabled, ignoredCount, asked)
+
+fun DailyLimit.toRow(habitId: String) = DailyLimitRow(habitId, from.toString(), perDay)
+
+fun DailyLimitRow.toLimit() = DailyLimit(LocalDate.parse(fromDate), perDay)
 
 fun Habit.toRow() = HabitRow(
     id, name, type, goal.wire, unit, baselineUnitsPerDay, costPerUnitMicros, currency, quitDate?.toString(), contentPackId,

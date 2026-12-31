@@ -1,20 +1,31 @@
 package dev.steadyon.wear
 
+import android.Manifest
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CompactButton
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import dev.steadyon.protocol.WatchEngine
+import dev.steadyon.domain.timeZoneOrUtc
 import dev.steadyon.protocol.activeSession
+import dev.steadyon.protocol.nextFits
 import dev.steadyon.protocol.view
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
@@ -26,9 +37,12 @@ class MainActivity : ComponentActivity() {
     /** True from a tap on the tile or watch face until the timer is saved, so the status screen doesn't flash by. */
     private var opening by mutableStateOf(false)
     private var openings by mutableIntStateOf(0)
+    private var offerTimerNotice by mutableStateOf(false)
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        offerTimerNotice = RunningTimer.canAsk(this)
         if (savedInstanceState == null) openTimer(intent) else openings = savedInstanceState.getInt(CRAVING)
         setContent {
             val state by app.engine.state.collectAsState()
@@ -41,7 +55,9 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            WatchApp(state.view(AndroidDevice.today()), state.activeSession(now), opening, openings, ::change)
+            val view = state.view(AndroidDevice.today())
+            val nextFits = view.nextFits(now, timeZoneOrUtc(AndroidDevice.zoneId()))
+            WatchApp(view, state.activeSession(now), opening, openings, nextFits, ::timerNoticeOffer, ::change)
         }
     }
 
@@ -53,6 +69,29 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openTimer(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        RunningTimer.hide(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        app.engine.state.value.activeSession(AndroidDevice.now())?.let { RunningTimer.show(this, it) }
+    }
+
+    /** At the end of the status screen, not during a craving, when a system question would be in the way. */
+    private fun timerNoticeOffer(list: ScalingLazyListScope) {
+        if (offerTimerNotice) list.item {
+            CompactButton({
+                offerTimerNotice = false
+                RunningTimer.asked(this@MainActivity)
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }, colors = ButtonDefaults.filledTonalButtonColors()) {
+                Text(stringResource(R.string.show_timer), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 
     private fun openTimer(intent: Intent) {

@@ -1,0 +1,50 @@
+{
+  "v": 1,
+  "type": "snapshot",
+  "datasetId": "00000000-0000-4000-8000-000000000002",
+  "revision": 42,
+  "configured": true,
+  "habitId": "00000000-0000-4000-8000-000000000003",
+  "goal": "stop",
+  "quitDate": "2026-01-20",
+  "cravingsPassed": 9,
+  "planPrompt": "After coffee, take a short walk.",
+  "ackedEventIds": [
+    "00000000-0000-4000-8000-000000000010"
+  ],
+  "erasedDatasetIds": [],
+  "planTrigger": "coffee",
+  "triggers": [
+    "stress",
+    "my own words"
+  ],
+  "recentAmounts": [
+    {
+      "date": "2026-01-13",
+      "amount": 12.0,
+      "lastMs": 1768334400000
+    },
+    {
+      "date": "2026-01-14",
+      "amount": 3.0,
+      "lastMs": 1768395600000
+    }
+  ],
+  "limits": [
+    {
+      "from": "2026-01-08",
+      "perDay": 9
+    },
+    {
+      "from": "2026-01-15",
+      "perDay": 6
+    }
+  ],
+  "hours": {
+    "wake": 420,
+    "bed": 1440
+  },
+  "usualPerDay": 12.0,
+  "useDaysBefore": 0,
+  "recentUseDates": []
+}

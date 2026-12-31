@@ -53,6 +53,9 @@ public struct Event: Codable, Equatable, Sendable {
         self.targetId = targetId
     }
 
+    /// Where the event happened, not where the watch is now.
+    var localDate: LocalDate { LocalDate(Date(timeIntervalSince1970: Double(occurredAtMs) / 1000), zone: zone) }
+
     func validate() throws {
         try requireUUID(id)
         try requireUUID(habitId)
@@ -62,6 +65,32 @@ public struct Event: Codable, Equatable, Sendable {
         if let strength, !(1...5).contains(strength) { throw ProtocolError.invalid }
         if let quantity, quantity < 0 || !quantity.isFinite { throw ProtocolError.invalid }
     }
+}
+
+public struct DayAmount: Codable, Equatable, Sendable {
+    public var date: LocalDate
+    public var amount: Double
+    /// When the day's last one was logged.
+    public var lastMs: Int64?
+}
+
+/// The most cigarettes a day from this date until the next step. Nil ends the schedule.
+public struct DailyLimit: Codable, Equatable, Sendable {
+    public var from: LocalDate
+    public var perDay: Int?
+}
+
+/// Minutes after midnight. `bed` may be after midnight.
+public struct WakingHours: Codable, Equatable, Sendable {
+    public var wake: Int
+    public var bed: Int
+
+    public init(wake: Int, bed: Int) {
+        self.wake = wake
+        self.bed = bed
+    }
+
+    var minutes: Int { bed > wake ? bed - wake : bed - wake + 1440 }
 }
 
 public struct Snapshot: Codable, Equatable, Sendable {
@@ -78,6 +107,17 @@ public struct Snapshot: Codable, Equatable, Sendable {
     public var planPrompt: String?
     /// Only sent for vapes.
     public var vaping: Bool?
+    /// The plan's trigger: a stored ID, or the person's own words.
+    public var planTrigger: String?
+    /// The person's own, most used first. The watch adds the standard ones after them.
+    public var triggers: [String]?
+    /// Only when cutting down on cigarettes, or before a stop day with a schedule. Nil means there is no amount to show.
+    public var recentAmounts: [DayAmount]?
+    public var usualPerDay: Double?
+    /// The step that applied when the snapshot was made, and the later ones.
+    public var limits: [DailyLimit]?
+    /// Nil when the person doesn't want to see the next time.
+    public var hours: WakingHours?
     public var ackedEventIds: [String]?
     public var erasedDatasetIds: [String]?
 
@@ -86,6 +126,13 @@ public struct Snapshot: Codable, Equatable, Sendable {
         if configured {
             guard let habitId, goal != nil else { throw ProtocolError.invalid }
             try requireUUID(habitId)
+        }
+        for amount in (recentAmounts ?? []).map(\.amount) + [usualPerDay ?? 0] {
+            guard amount >= 0, amount.isFinite else { throw ProtocolError.invalid }
+        }
+        guard (limits ?? []).allSatisfy({ ($0.perDay ?? 0) >= 0 }) else { throw ProtocolError.invalid }
+        if let hours {
+            guard (0..<1440).contains(hours.wake), (0..<1440).contains(hours.bed) else { throw ProtocolError.invalid }
         }
     }
 }

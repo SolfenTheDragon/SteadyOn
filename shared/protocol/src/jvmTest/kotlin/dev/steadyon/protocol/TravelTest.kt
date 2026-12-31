@@ -30,7 +30,8 @@ class TravelTest {
         fun zone() = zones.random(random)
         val start = Instant.parse("2026-01-01T00:00:00Z") + random.nextInt(0, 700).days + random.nextInt(0, 1440).minutes
         val quit = start.toLocalDateTime(TimeZone.of(zone())).date.plus(random.nextInt(-1, 3), DateTimeUnit.DAY)
-        val habit = Habit(UUID(0, 1).toString(), "Smoking", "smoking", Goal.Stop, "cigarette", 10.0, null, "USD", quit, "smoking")
+        val goal = if (seed % 2 == 0) Goal.Stop else Goal.CutDown
+        val habit = Habit(UUID(0, 1).toString(), "Smoking", "smoking", goal, "cigarette", 10.0, null, "USD", quit, "smoking")
         val synced = start + random.nextInt(0, 60 * 1440).minutes
         val events = List(random.nextInt(0, 15)) {
             val at = start + random.nextInt(0, (synced - start).inWholeMinutes.toInt() + 1).minutes
@@ -41,6 +42,8 @@ class TravelTest {
         val now = synced + random.nextInt(0, 10 * 1440).minutes
         val here = TimeZone.of(zone())
         val watch = WatchState("w", snapshot).view(now.toLocalDateTime(here).date)
-        assertEquals(calculateStats(habit, events, now, here).days?.withoutUse, watch.days, "seed $seed")
+        val phone = calculateStats(habit, events, now, here)
+        assertEquals(phone.days?.withoutUse, watch.days, "seed $seed")
+        phone.cutDown?.let { assertEquals(it.usedToday, watch.usedToday, "seed $seed") }
     }
 }

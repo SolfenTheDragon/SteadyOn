@@ -1,11 +1,14 @@
 package dev.steadyon.protocol
 
 import dev.steadyon.domain.CravingOutcome
+import dev.steadyon.domain.DailyLimit
 import dev.steadyon.domain.Event
 import dev.steadyon.domain.EventKind
 import dev.steadyon.domain.Goal
+import dev.steadyon.domain.WakingHours
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -17,6 +20,7 @@ import kotlinx.serialization.json.intOrNull
 const val PROTOCOL_VERSION = 1
 const val MAX_ACKNOWLEDGED_IDS = 200
 const val MAX_PLAN_PROMPT_LENGTH = 120
+const val MAX_TRIGGER_LENGTH = 40
 
 /** See docs/PROTOCOL.md. The Swift app has its own copy of these types. */
 sealed interface Message
@@ -44,7 +48,37 @@ data class SnapshotHabit(
     val cravingsPassed: Int,
     val planPrompt: String?,
     val vaping: Boolean = false,
+    /** The plan's trigger: a stored ID, or the person's own words. */
+    val planTrigger: String? = null,
+    /** The person's own, most used first. The watch adds the standard ones after them. */
+    val triggers: List<String> = emptyList(),
+    /** Only when cutting down on cigarettes, or before a stop day with a schedule. Null means there is no amount to show. */
+    val recentAmounts: List<DayAmount>? = null,
+    val usualPerDay: Double? = null,
+    /** The step that applies when the snapshot is made, and the later ones. */
+    val limits: List<DailyLimit> = emptyList(),
+    /** Null when the person doesn't want to see the next time. */
+    val hours: WakingHours? = null,
 )
+
+/** [lastMs] is when the day's last one was logged. */
+@Serializable
+data class DayAmount(val date: LocalDate, val amount: Double, val lastMs: Long? = null)
+
+@Serializable
+private data class LimitWire(val from: LocalDate, val perDay: Int? = null)
+
+@Serializable
+private data class HoursWire(val wake: Int, val bed: Int)
+
+private const val MINUTES_A_DAY = 1440
+
+private fun time(minute: Int): LocalTime {
+    require(minute in 0..<MINUTES_A_DAY) { "Bad time" }
+    return LocalTime(minute / 60, minute % 60)
+}
+
+private fun LocalTime.minuteOfDay() = hour * 60 + minute
 
 private val json = Json {
     ignoreUnknownKeys = true
@@ -97,6 +131,12 @@ private data class SnapshotWire(
     val cravingsPassed: Int? = null,
     val planPrompt: String? = null,
     val vaping: Boolean? = null,
+    val planTrigger: String? = null,
+    val triggers: List<String>? = null,
+    val recentAmounts: List<DayAmount>? = null,
+    val usualPerDay: Double? = null,
+    val limits: List<LimitWire>? = null,
+    val hours: HoursWire? = null,
     @SerialName("ackedEventIds") val acked: List<String>? = null,
     @SerialName("erasedDatasetIds") val erased: List<String>? = null,
 )
@@ -158,6 +198,12 @@ private fun Snapshot.toWire() = SnapshotWire(
     planPrompt = habit?.planPrompt,
     // Left out for cigarettes, so older watch apps see nothing new.
     vaping = habit?.vaping?.takeIf { it },
+    planTrigger = habit?.planTrigger,
+    triggers = habit?.triggers?.takeIf { it.isNotEmpty() },
+    recentAmounts = habit?.recentAmounts,
+    usualPerDay = habit?.usualPerDay,
+    limits = habit?.limits?.takeIf { it.isNotEmpty() }?.map { LimitWire(it.from, it.perDay) },
+    hours = habit?.hours?.let { HoursWire(it.wake.minuteOfDay(), it.bed.minuteOfDay()) },
     acked = ackedEventIds,
     erased = erasedDatasetIds,
 )
@@ -197,6 +243,15 @@ private fun SnapshotWire.toSnapshot() = Snapshot(
             cravingsPassed = cravingsPassed ?: 0,
             planPrompt = planPrompt,
             vaping = vaping == true,
+            planTrigger = planTrigger,
+            triggers = triggers.orEmpty(),
+            recentAmounts = recentAmounts?.onEach { require(it.amount.isFinite() && it.amount >= 0) { "Bad amount" } },
+            usualPerDay = usualPerDay?.also { require(it.isFinite() && it >= 0) { "Bad amount" } },
+            limits = limits.orEmpty().map { step ->
+                require(step.perDay == null || step.perDay >= 0) { "Bad number" }
+                DailyLimit(step.from, step.perDay)
+            },
+            hours = hours?.let { WakingHours(time(it.wake), time(it.bed)) },
         )
     } else {
         null

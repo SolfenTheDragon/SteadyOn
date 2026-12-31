@@ -38,6 +38,34 @@ public struct WatchView: Equatable, Sendable {
     public var planPrompt: String?
     public var waitingToSync: Bool
     public var vaping = false
+    public var planTrigger: String?
+    public var triggers: [String] = []
+    /// Nil unless cutting down on cigarettes. Also counted before the start date.
+    public var usedToday: Double?
+    public var usualPerDay: Double?
+    /// Today's number from the schedule.
+    public var limit: Int?
+    /// When today's last one was logged.
+    public var lastToday: Date?
+    public var hours: WakingHours?
+
+    /// The last one plus an even share of the waking day. The phone has the same rule in Schedule.kt. Never a prompt: it
+    /// is nil once that time has come, when today's number is reached, after bedtime and on the next day.
+    public func nextFits(at now: Date, zone: String) -> Date? {
+        guard let limit, limit > 0, let hours, let lastToday, lastToday <= now, (usedToday ?? 0) < Double(limit) else { return nil }
+        let next = lastToday.addingTimeInterval(Double(hours.minutes / limit) * 60)
+        let today = LocalDate(now, zone: zone)
+        guard next > now, LocalDate(next, zone: zone) == today else { return nil }
+        if hours.bed > hours.wake, minuteOfDay(next, zone: zone) >= hours.bed { return nil }
+        return next
+    }
+}
+
+func minuteOfDay(_ date: Date, zone: String) -> Int {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: zone) ?? TimeZone(secondsFromGMT: 0)!
+    let parts = calendar.dateComponents([.hour, .minute], from: date)
+    return parts.hour! * 60 + parts.minute!
 }
 
 /// Everything the watch keeps. Always saved as a whole.
@@ -84,19 +112,36 @@ public struct WatchState: Codable, Equatable, Sendable {
             // The watch never corrects the time or amount of a use, so deletions are the only changes to apply.
             let pendingDates = pending
                 .filter { $0.kind == .use && ($0.quantity ?? 1) > 0 && !deleted.contains($0.id) }
-                .map { LocalDate(Date(timeIntervalSince1970: Double($0.occurredAtMs) / 1000), zone: $0.zone) }
+                .map(\.localDate)
             let dates = Set((snapshot.recentUseDates ?? []) + pendingDates).filter { $0 >= quitDate && $0 < today }
             days = max(0, quitDate.days(until: today) - (snapshot.useDaysBefore ?? 0) - dates.count)
         }
-        return WatchView(
+        var view = WatchView(
             configured: true,
             goal: snapshot.goal,
             days: days,
             cravingsPassed: (snapshot.cravingsPassed ?? 0) + Self.pendingPassed(pending, deleted: deleted),
             planPrompt: snapshot.planPrompt,
             waitingToSync: !outbox.isEmpty,
-            vaping: snapshot.vaping == true
+            vaping: snapshot.vaping == true,
+            planTrigger: snapshot.planTrigger,
+            triggers: snapshot.triggers ?? [],
+            usualPerDay: snapshot.usualPerDay
         )
+        // From the stop day on, only days count, also if it comes while the phone is away.
+        let counting = snapshot.goal == .cutDown || snapshot.quitDate.map { today < $0 } ?? true
+        if let amounts = snapshot.recentAmounts, counting {
+            let synced = amounts.filter { $0.date == today }
+            let unsent = pending.filter {
+                $0.kind == .use && ($0.quantity ?? 1) > 0 && !deleted.contains($0.id) && $0.localDate == today
+            }
+            view.usedToday = synced.reduce(0) { $0 + $1.amount } + unsent.reduce(0) { $0 + ($1.quantity ?? 1) }
+            view.lastToday = (synced.compactMap(\.lastMs) + unsent.map(\.occurredAtMs)).max()
+                .map { Date(timeIntervalSince1970: Double($0) / 1000) }
+            view.limit = (snapshot.limits ?? []).filter { $0.from <= today }.max { $0.from < $1.from }?.perDay
+            view.hours = snapshot.hours
+        }
+        return view
     }
 
     /// The timer to show. One left unanswered for ten minutes is over: the craving stays logged without an outcome,

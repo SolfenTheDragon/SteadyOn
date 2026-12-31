@@ -18,6 +18,7 @@ fun Plan(model: AppModel, habit: Habit, open: (String) -> Unit) {
     val plans by model.repository.plans.collectAsState(emptyList())
     val reasons by model.repository.reasons.collectAsState(emptyList())
     val settings by model.repository.settings.collectAsState(emptyMap())
+    val limits by model.repository.limits.collectAsState(emptyList())
     var editing by remember { mutableStateOf<PlanRow?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var addingReason by rememberSaveable { mutableStateOf(false) }
@@ -51,6 +52,10 @@ fun Plan(model: AppModel, habit: Habit, open: (String) -> Unit) {
         }
         QuietButton(stringResource(Res.string.reason_add), Modifier.fillMaxWidth()) { addingReason = true }
         Spacer(Modifier.height(8.dp))
+        PanelButton({ open(Routes.SCHEDULE) }) {
+            Text(stringResource(Res.string.settings_way), style = MaterialTheme.typography.titleMedium)
+            Label(wayText(habit, limits, model.today))
+        }
         PanelButton({ open(Routes.HELP) }) {
             Text(stringResource(Res.string.slip_get_help), style = MaterialTheme.typography.titleMedium)
             Label(stringResource(Res.string.help_quitline_note))

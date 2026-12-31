@@ -71,6 +71,14 @@ data class AlertRow(
     @ColumnInfo(defaultValue = "0") val asked: Boolean,
 )
 
+/**
+ * One step of a cutting-down schedule: the day's number from [fromDate] until the next step. Null ends the schedule.
+ * Stored, not worked out again, so changing next week never changes what last week was measured against.
+ */
+@Entity(tableName = "daily_limit", primaryKeys = ["habitId", "fromDate"])
+@Serializable
+data class DailyLimitRow(val habitId: String, val fromDate: String, val perDay: Int?)
+
 /** The craving timer running on this phone. At most one row. Storing the end time lets it survive a restart. */
 @Entity(tableName = "craving_session")
 data class CravingSessionRow(@PrimaryKey val id: Int = 0, val cravingId: String, val endsAtMs: Long)

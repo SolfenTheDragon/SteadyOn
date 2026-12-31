@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -26,14 +27,23 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.steadyon.data.PlanRow
 import dev.steadyon.data.ReasonRow
 import dev.steadyon.data.Repository
+import dev.steadyon.data.ScheduleSettings
 import dev.steadyon.data.SteadyOnDatabase
 import dev.steadyon.data.buildSteadyOn
 import dev.steadyon.domain.Alert
 import dev.steadyon.domain.CravingOutcome
+import dev.steadyon.domain.DailyLimit
 import dev.steadyon.domain.Event
 import dev.steadyon.domain.EventKind
+import dev.steadyon.domain.FreeKind
+import dev.steadyon.domain.FreeTime
+import dev.steadyon.domain.Growth
+import dev.steadyon.domain.Wait
+import dev.steadyon.domain.WakingHours
 import dev.steadyon.domain.Goal
 import dev.steadyon.domain.Habit
+import dev.steadyon.domain.Savings
+import dev.steadyon.domain.VAPE_UNIT
 import dev.steadyon.domain.effectiveEvents
 import dev.steadyon.protocol.DeviceContext
 import dev.steadyon.ui.App
@@ -43,12 +53,14 @@ import dev.steadyon.ui.Settings
 import java.io.File
 import java.util.UUID
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -197,7 +209,7 @@ class PhoneUiTest {
     @Test
     fun everyQuestionAfterTheGoalCanBeSkipped() {
         start()
-        tap("Cut down")
+        tap("Just cut down")
         repeat(3) { tap("Skip") }
         tap("Finish")
         see("Practice period")
@@ -205,6 +217,321 @@ class PhoneUiTest {
         assertEquals(Goal.CutDown, saved.goal)
         assertNull(saved.quitDate)
         assertNull(saved.baselineUnitsPerDay)
+    }
+
+    private fun limits() = runBlocking { repository.limits.first() }
+
+    /** Sixteen a day today, twelve from January 15, and a stop day on February 5. */
+    private fun setUpSchedule() = runBlocking {
+        val steps = listOf("2026-01-08" to 16, "2026-01-15" to 12, "2026-01-22" to 8, "2026-01-29" to 5).map { (date, number) -> DailyLimit(LocalDate.parse(date), number) }
+        setUp("2026-02-05")
+        repository.saveSetting(Settings.SEEN_WITHIN, "1000")
+        repository.saveSchedule(repository.habit.first()!!.copy(baselineUnitsPerDay = 20.0), steps.first().from, steps)
+    }
+
+    /** One entry a day from January 8 to 11, so no day has to be asked about. */
+    private fun logEarlierDays(amount: Double) = runBlocking {
+        val habit = repository.habit.first()!!.id
+        repository.log((8..11).map { Event(device.newId(), habit, EventKind.Use, Instant.parse("2026-01-${it.toString().padStart(2, '0')}T17:00:00Z"), device.zoneId(), "phone", quantity = amount) })
+    }
+
+    @Test
+    fun setupMakesAFourWeekScheduleUnlessChanged() {
+        start()
+        tap("Cut down, then stop")
+        type("Cigarettes per day", "20")
+        tap("Next")
+        repeat(2) { tap("Skip") }
+        see("When would you like to stop?")
+        for (number in listOf("16 a day", "12 a day", "8 a day", "5 a day")) see(number)
+        see("Stop day: Feb 10, 2026")
+        tap("2 weeks")
+        see("Stop day: Jan 27, 2026")
+        tap("4 weeks")
+        tap("Finish")
+        see("Starts Jan 13, 2026 with 16 a day. Until then, log as usual.")
+        val saved = runBlocking { repository.habit.first()!! }
+        assertEquals(Goal.Stop to LocalDate(2026, 2, 10), saved.goal to saved.quitDate)
+        assertEquals(listOf(16, 12, 8, 5), limits().map { it.perDay })
+    }
+
+    @Test
+    fun justCuttingDownEndsAtTheChosenNumberOrHasNone() {
+        start()
+        tap("Just cut down")
+        type("Cigarettes per day", "20")
+        tap("Next")
+        repeat(2) { tap("Skip") }
+        see("17 a day")
+        type("Cut down to this many a day", "")
+        see("Enter a whole number, no higher than what you smoke now.")
+        type("Cut down to this many a day", "4")
+        see("16 a day")
+        tap("Use daily numbers")
+        see("When would you like to start?")
+        tap("Use daily numbers")
+        tap("Finish")
+        see("Starts Jan 13, 2026 with 16 a day. Until then, log as usual.")
+        assertEquals(listOf(16, 12, 8, 4), limits().map { it.perDay })
+        assertEquals(Goal.CutDown, runBlocking { repository.habit.first()!! }.goal)
+    }
+
+    @Test
+    fun withoutAUsualAmountTheLogSuggestsASchedule() {
+        start()
+        tap("Cut down, then stop")
+        repeat(3) { tap("Skip") }
+        see("Log each cigarette for three full days. SteadyOn will then suggest a schedule based on what you logged.")
+        tap("Finish")
+        see("Practice period")
+        assertTrue(limits().isEmpty())
+        logEarlierDays(12.0)
+        see("You logged about 12 a day. Would you like to see a schedule based on that?")
+        tap("See my schedule")
+        see("9 a day")
+        tap("Save")
+        see("Starts Jan 13, 2026 with 9 a day. Until then, log as usual.")
+        assertEquals(12.0, runBlocking { repository.habit.first()!! }.baselineUnitsPerDay!!, 0.0)
+    }
+
+    @Test
+    fun loggingWithinAScheduleStaysOnTodayAndCanBeUndone() {
+        setUpSchedule()
+        logEarlierDays(10.0)
+        start()
+        see("0 of 16")
+        tap("I smoked")
+        see("1 of 16")
+        see("Next one fits after 12:00 PM")
+        tap("Undo")
+        see("0 of 16")
+        tap("I smoked")
+        see("Next one fits after 12:00 PM")
+        // The time disappears once it has come. Nothing ever says that it is time to smoke.
+        now = Instant.parse("2026-01-12T17:00:00Z")
+        compose.mainClock.advanceTimeBy(21_000) // Screens follow the clock every 20 seconds, and tests have a clock of their own.
+        waitUntilGone("Next one fits after 12:00 PM")
+        see("1 of 16")
+    }
+
+    @Test
+    fun reachingAndPassingTheNumberIsSaidKindly() {
+        setUpSchedule()
+        logEarlierDays(10.0)
+        runBlocking { repository.logNow(EventKind.Use, 15.0) }
+        start()
+        see("15 of 16")
+        tap("I smoked")
+        see("That is your 16 for today. Cravings usually fade within a few minutes.")
+        tap("I smoked")
+        see("1 over your number today. Tomorrow is a new day.")
+        see("17 of 16")
+    }
+
+    @Test
+    fun aForgottenDayIsAskedAboutOnce() {
+        setUpSchedule()
+        start()
+        see("Nothing was logged on Sunday, Jan 11. Did you smoke nothing that day?")
+        tap("Yes, nothing")
+        see("Nothing was logged on Saturday, Jan 10. Did you smoke nothing that day?")
+        tap("Add what I smoked")
+        type("Cigarettes", "14")
+        tap("Save")
+        see("Nothing was logged on Friday, Jan 9. Did you smoke nothing that day?")
+        tap("Yes, nothing")
+        waitUntilGone("Yes, nothing")
+        assertEquals(14.0, events().single { it.kind == EventKind.Use }.quantity!!, 0.0)
+        tap("History")
+        see("Nothing smoked that day")
+    }
+
+    @Test
+    fun afterAHardWeekMoreTimeIsOfferedOnce() {
+        setUpSchedule()
+        logEarlierDays(18.0)
+        start()
+        see("4 of the last 7 days went over your number. Would more time at this step help?")
+        tap("Stay another week")
+        waitUntilGone("Stay another week")
+        see("Stop day: Feb 12, 2026")
+        assertEquals(listOf("2026-01-08", "2026-01-22", "2026-01-29", "2026-02-05"), limits().map { it.from.toString() })
+    }
+
+    @Test
+    fun aScheduleCanBeChangedAndEnded() {
+        setUpSchedule()
+        logEarlierDays(10.0)
+        start()
+        tap("My schedule")
+        see("Stop day: Feb 5, 2026")
+        tap("From Jan 15, 2026")
+        type("Cigarettes per day", "14")
+        tap("Save")
+        see("14 a day")
+        tap("Now")
+        type("Cigarettes per day", "15")
+        tap("Save")
+        see("15 a day")
+        // The days before today keep the number they were lived by.
+        assertEquals(listOf(16, 15, 14, 8, 5), limits().map { it.perDay })
+        tap("Show when the next one fits")
+        compose.waitUntil(10_000) { !runBlocking { repository.scheduleSettings.first() }.showNext }
+
+        tap("Change my schedule")
+        tap("Stop smoking")
+        tap("Today")
+        tap("Save")
+        see("Your first day")
+        assertEquals(LocalDate(2026, 1, 12), runBlocking { repository.habit.first()!! }.quitDate)
+        assertEquals(listOf(16), limits().map { it.perDay })
+        // Money saved on the way there stays: ten fewer than usual on each of four days, at half a dollar.
+        val savings = runBlocking { repository.stats(flowOf(Unit)).first()!!.savings } as Savings.Saved
+        assertTrue("$savings", savings.micros >= 20_000_000)
+    }
+
+    @Test
+    fun aSmokeFreeTimeMovesTheNextOne() {
+        setUpSchedule()
+        logEarlierDays(10.0)
+        start()
+        tap("My schedule")
+        tap("Add a smoke-free time")
+        see("Until")
+        tap("Save")
+        see("7:00 AM to 10:00 AM")
+        // Four hours longer after eight weeks, so 11 AM is inside it.
+        runBlocking { repository.saveScheduleSettings(ScheduleSettings(freeTimes = listOf(FreeTime(LocalTime(7, 0), LocalTime(10, 0), Growth(LocalDate(2025, 11, 17)))))) }
+        see("7:00 AM to 2:00 PM")
+        see("30 min longer each week")
+        tap("Back")
+        see("Smoke-free until 2:00 PM")
+        tap("I smoked")
+        see("1 of 16")
+        // Said once, not twice.
+        assertTrue(compose.onAllNodes(hasText("Next one fits", substring = true)).fetchSemanticsNodes().isEmpty())
+        tap("My schedule")
+        tap("7:00 AM to 2:00 PM")
+        tap("Delete")
+        waitUntilGone("7:00 AM to 2:00 PM")
+        tap("Back")
+        see("Next one fits after 12:00 PM")
+        waitUntilGone("Smoke-free until 2:00 PM")
+    }
+
+    @Test
+    fun vapesGetFreeTimesInsteadOfNumbers() {
+        setUp("2026-01-08", Goal.CutDown)
+        runBlocking { repository.saveHabit(repository.habit.first()!!.copy(unit = VAPE_UNIT)) }
+        logEarlierDays(1.0)
+        start()
+        tap("Plan")
+        tap("How I am doing this")
+        see("There is little research on cutting down vaping, so go by what works for you.")
+        tap("Add a vape-free time")
+        tap("Make it longer each week")
+        tap("Save")
+        see("30 min longer each week")
+        assertEquals(listOf(FreeTime(LocalTime(7, 0), LocalTime(10, 0), Growth(LocalDate(2026, 1, 12)))), runBlocking { repository.scheduleSettings.first() }.freeTimes)
+        now = Instant.parse("2026-01-13T14:00:00Z")
+        tap("Back")
+        tap("Today")
+        compose.mainClock.advanceTimeBy(21_000)
+        see("Vape-free until 10:00 AM")
+    }
+
+    @Test
+    fun timesAfterWakingAndBeforeBedFollowTheHoursAndTheirOwnSteps() {
+        setUp("2026-01-08", Goal.CutDown)
+        runBlocking { repository.saveHabit(repository.habit.first()!!.copy(unit = VAPE_UNIT)) }
+        logEarlierDays(1.0)
+        start()
+        tap("Plan")
+        tap("How I am doing this")
+        tap("After I wake up")
+        see("How many minutes")
+        tap("Save")
+        see("7:00 AM to 7:30 AM")
+        tap("Before I go to bed")
+        type("How many minutes", "90")
+        tap("Make it longer each week")
+        type("Minutes each week", "0")
+        see("Enter a whole number from 1 to 120.")
+        type("Minutes each week", "15")
+        type("For how many weeks", "6")
+        tap("Save")
+        see("9:30 PM to 11:00 PM")
+        see("Before I go to bed. 15 min longer each week")
+        val expected = listOf(
+            FreeTime(LocalTime(7, 0), LocalTime(7, 30), kind = FreeKind.AfterWaking),
+            FreeTime(LocalTime(21, 30), LocalTime(23, 0), Growth(LocalDate(2026, 1, 12), 15, 6), FreeKind.BeforeBed),
+        )
+        assertEquals(expected, runBlocking { repository.scheduleSettings.first() }.freeTimes)
+        // A week later it starts earlier, and still ends at bedtime.
+        now = Instant.parse("2026-01-20T02:20:00Z")
+        tap("Back")
+        tap("Today")
+        compose.mainClock.advanceTimeBy(21_000)
+        see("Vape-free until 11:00 PM")
+        runBlocking { repository.saveScheduleSettings(repository.scheduleSettings.first().copy(hours = WakingHours(LocalTime(8, 0), LocalTime(0, 0)))) }
+        waitUntilGone("Vape-free until 11:00 PM")
+        tap("Plan")
+        tap("How I am doing this")
+        see("8:00 AM to 8:30 AM")
+        see("10:15 PM to 12:00 AM")
+    }
+
+    @Test
+    fun aWaitBetweenVapesIsShownWithoutAnAlert() {
+        setUp("2026-01-08", Goal.CutDown)
+        runBlocking { repository.saveHabit(repository.habit.first()!!.copy(unit = VAPE_UNIT)) }
+        logEarlierDays(1.0)
+        start()
+        tap("Plan")
+        tap("How I am doing this")
+        tap("Set a wait")
+        type("Minutes to wait", "45")
+        tap("Make it longer each week")
+        type("Minutes each week", "10")
+        tap("Save")
+        see("10 min longer each week")
+        assertEquals(Wait(45, Growth(LocalDate(2026, 1, 12), 10, 12)), runBlocking { repository.scheduleSettings.first() }.wait)
+        tap("Back")
+        tap("Today")
+        // Logged at once, without opening another page.
+        tap("I vaped")
+        see("Waiting until 11:45 AM")
+        assertEquals(0, platform.askedForNotifications)
+        now = Instant.parse("2026-01-12T16:46:00Z")
+        compose.mainClock.advanceTimeBy(21_000)
+        waitUntilGone("Waiting until 11:45 AM")
+        tap("Plan")
+        tap("How I am doing this")
+        tap("45 min")
+        tap("Delete")
+        see("Set a wait")
+        assertNull(runBlocking { repository.scheduleSettings.first() }.wait)
+    }
+
+    @Test
+    fun theStopDayCanBeMovedByItself() {
+        setUpSchedule()
+        logEarlierDays(10.0)
+        start()
+        tap("My schedule")
+        tap("Change my stop day")
+        // The calendar opens on the stop day, February 5.
+        compose.onNode(hasText("February 1,", substring = true) and hasClickAction()).performClick()
+        tap("Done")
+        see("Stop day: Feb 1, 2026")
+        // An earlier day drops the steps from then on.
+        tap("Change my stop day")
+        compose.onNodeWithContentDescription("previous month", substring = true).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("January 20,", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText("January 20,", substring = true) and hasClickAction()).performClick()
+        tap("Done")
+        see("Stop day: Jan 20, 2026")
+        assertEquals(listOf(16, 12), limits().map { it.perDay })
     }
 
     @Test
@@ -287,6 +614,61 @@ class PhoneUiTest {
         tap("Save")
         see("Deciding ahead can make a hard moment easier.")
         assertEquals(2, runBlocking { repository.plans.first() }.size)
+    }
+
+    /** Cravings in the given hours on January 11, New York time, a minute apart so that no two read the same. */
+    private fun logCravings(hours: List<Int>, trigger: String?, outcome: CravingOutcome?) = runBlocking {
+        val habit = repository.habit.first()!!.id
+        val midnight = Instant.parse("2026-01-11T05:00:00Z")
+        repository.log(hours.mapIndexed { index, hour -> Event(device.newId(), habit, EventKind.Craving, midnight + hour.hours + index.minutes, device.zoneId(), "phone", trigger = trigger, outcome = outcome) })
+    }
+
+    @Test
+    fun historyLeadsWithWhatWasGotThroughAndOffersAPlan() {
+        setUp()
+        logCravings(listOf(7, 8, 8, 9, 9, 10), "coffee", CravingOutcome.Passed)
+        logCravings(listOf(13, 14), "stress", CravingOutcome.Passed)
+        logCravings(listOf(19, 20), null, CravingOutcome.Used)
+        start()
+        tap("History")
+        see("You got through 8 cravings")
+        see("They came most often in the morning.")
+        see("Most common trigger: Coffee")
+        check("history-offer")
+        assertTrue(compose.onAllNodes(hasText("When cravings came")).fetchSemanticsNodes().isEmpty())
+        tap("See the details")
+        see("Cravings you got through")
+        check("history-offer-details")
+        compose.onNode(hasText("Coffee") and hasText("6")).assertExists()
+        compose.onNode(hasText("Stress") and hasText("2")).assertExists()
+        compose.onNode(hasText("Evening, 6 PM to midnight") and hasText("2")).assertExists()
+        tap("Hide the details")
+        waitUntilGone("When cravings came")
+
+        tap("Make a plan for this")
+        tap("Take a short walk")
+        tap("Save")
+        see("Your plan")
+        see("Take a short walk")
+        waitUntilGone("Make a plan for this")
+        val plan = runBlocking { repository.plans.first() }.single()
+        assertEquals("coffee" to "Take a short walk", plan.trigger to plan.response)
+    }
+
+    @Test
+    fun historyNamesNoPatternThatMayBeChance() {
+        setUp()
+        logCravings(listOf(8, 9, 10, 11), "coffee", null)
+        logCravings(listOf(13, 14, 15), "stress", null)
+        logCravings(listOf(19, 20), "meal", null)
+        start()
+        tap("History")
+        see("After 10 logged cravings, you will see when they tend to come. So far: 9.")
+        logCravings(listOf(21), null, null)
+        see("You logged 10 cravings")
+        see("See the details")
+        for (absent in listOf("They came most often", "Most common trigger", "You got through"))
+            assertTrue(absent, compose.onAllNodes(hasText(absent, substring = true)).fetchSemanticsNodes().isEmpty())
     }
 
     @Test
@@ -444,6 +826,83 @@ class PhoneUiTest {
     }
 
     @Test
+    fun everyScheduleSetupControlHasANameAndIsBigEnough() {
+        start()
+        tap("Cut down, then stop")
+        type("Cigarettes per day", "20")
+        tap("Next")
+        repeat(2) { tap("Skip") }
+        see("When would you like to stop?")
+        check("setup-5-schedule")
+        tap("Finish")
+        see("See my schedule")
+        check("today-schedule-ahead")
+    }
+
+    @Test
+    fun everyScheduleControlHasANameAndIsBigEnough() {
+        setUpSchedule()
+        start()
+        see("Yes, nothing")
+        check("today-schedule-ask")
+        logEarlierDays(18.0)
+        see("Stay another week")
+        check("today-schedule-offer")
+        tap("Keep going as planned")
+        waitUntilGone("Stay another week")
+        tap("I smoked")
+        see("1 of 16")
+        compose.mainClock.advanceTimeBy(10_000)
+        waitUntilGone("Undo")
+        check("today-schedule")
+        tap("My schedule")
+        see("Steps")
+        check("schedule")
+        tap("Now")
+        see("Cancel")
+        check("schedule-step")
+        tap("Cancel")
+        tap("Add a smoke-free time")
+        see("Until")
+        check("schedule-free-time")
+        tap("Cancel")
+        tap("Change my schedule")
+        see("Cigarettes per day now")
+        check("schedule-change")
+        tap("Just cut down")
+        see("Cut down to this many a day")
+        check("schedule-cut-down")
+    }
+
+    @Test
+    fun everyVapeControlHasANameAndIsBigEnough() {
+        setUp("2026-01-08", Goal.CutDown)
+        runBlocking { repository.saveHabit(repository.habit.first()!!.copy(unit = VAPE_UNIT)) }
+        logEarlierDays(1.0)
+        start()
+        tap("Plan")
+        tap("How I am doing this")
+        for ((row, field) in listOf("Before I go to bed" to "How many minutes", "Add a vape-free time" to "Until", "Set a wait" to "Minutes to wait")) {
+            tap(row)
+            see(field)
+            tap("Make it longer each week")
+            see("For how many weeks")
+            check("vape-$row")
+            tap("Save")
+            waitUntilGone(field)
+        }
+        see("30 min")
+        check("vape-schedule")
+        tap("Back")
+        tap("Today")
+        tap("I vaped")
+        see("Waiting until 11:30 AM")
+        compose.mainClock.advanceTimeBy(10_000)
+        waitUntilGone("Undo")
+        check("vape-today")
+    }
+
+    @Test
     fun everyControlHasANameAndIsBigEnough() {
         setUp()
         runBlocking {
@@ -463,16 +922,16 @@ class PhoneUiTest {
         see("Craving right now")
         check("today")
         tap("Settings")
-        see("My goal and amounts")
+        see("My usual amount and costs")
         check("settings")
         for (page in listOf("Save a copy", "Restore a copy", "Privacy")) {
             tap(page)
-            waitUntilGone("My goal and amounts")
+            waitUntilGone("My usual amount and costs")
             check("settings-$page")
             tap("Back")
-            see("My goal and amounts")
+            see("My usual amount and costs")
         }
-        for (dialog in listOf("My goal and amounts", "Start date", "Delete all my data")) {
+        for (dialog in listOf("My usual amount and costs", "Delete all my data")) {
             tap(dialog)
             see("Cancel")
             check("settings-$dialog")
@@ -499,8 +958,11 @@ class PhoneUiTest {
         check("plan-dialog-not")
         tap("Cancel")
         tap("History")
-        see("Coffee")
+        see("Most common trigger: Coffee")
         check("history")
+        tap("See the details")
+        see("When cravings came")
+        check("history-details")
         tap("Today")
         tap("Craving right now")
         see("You can ride this out")

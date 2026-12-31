@@ -12,7 +12,6 @@ import dev.steadyon.domain.Goal
 import dev.steadyon.domain.Habit
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -26,16 +25,17 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun SettingsPage(model: AppModel, habit: Habit, open: (String) -> Unit, onBack: () -> Unit) {
     val settings by model.repository.settings.collectAsState(emptyMap())
-    var editingGoal by rememberSaveable { mutableStateOf(false) }
-    var editingDate by rememberSaveable { mutableStateOf(false) }
+    val limits by model.repository.limits.collectAsState(emptyList())
+    var editingAmounts by rememberSaveable { mutableStateOf(false) }
     Page(stringResource(Res.string.settings), onBack) {
         Group(stringResource(Res.string.settings_quit_title)) {
             ListRow(
-                stringResource(Res.string.settings_goal), if (habit.goal == Goal.Stop) words(Res.string.goal_stop, Res.string.goal_stop_vape) else stringResource(Res.string.goal_cut_down),
-            ) { editingGoal = true }
-            ListRow(
-                stringResource(Res.string.settings_date), habit.quitDate?.let(::formatDate) ?: stringResource(Res.string.settings_no_date),
-            ) { editingDate = true }
+                stringResource(Res.string.settings_way),
+                "${wayText(habit, limits, model.today)}. " + stringResource(
+                    if (habit.goal == Goal.Stop) Res.string.settings_stop_day else Res.string.settings_date, habit.quitDate?.let(::formatDate) ?: stringResource(Res.string.settings_no_date),
+                ),
+            ) { open(Routes.SCHEDULE) }
+            ListRow(stringResource(Res.string.settings_goal)) { editingAmounts = true }
         }
         Group(stringResource(Res.string.alerts_title)) {
             Alerts(model, habit)
@@ -54,24 +54,14 @@ fun SettingsPage(model: AppModel, habit: Habit, open: (String) -> Unit, onBack: 
             DeleteAll(model)
         }
     }
-    if (editingGoal) GoalDialog(model, habit, settings) { editingGoal = false }
-    if (editingDate) {
-        var chosen by rememberSaveable { mutableStateOf(habit.quitDate?.toString()) }
-        FormDialog(
-            stringResource(Res.string.date_title), true, { editingDate = false },
-            onSave = { model.change { saveHabit(habit.copy(quitDate = chosen?.let(LocalDate::parse))) } }, onDelete = null,
-        ) { StartDateChoices(model.today, chosen?.let(LocalDate::parse)) { chosen = it?.toString() } }
-    }
+    if (editingAmounts) AmountsDialog(model, habit, settings) { editingAmounts = false }
 }
 
 @Composable
-private fun GoalDialog(model: AppModel, habit: Habit, settings: Map<String, String>, onDismiss: () -> Unit) {
-    var goal by rememberSaveable { mutableStateOf(habit.goal) }
+private fun AmountsDialog(model: AppModel, habit: Habit, settings: Map<String, String>, onDismiss: () -> Unit) {
     var amounts by rememberSaveable(stateSaver = Amounts.Saver) { mutableStateOf(Amounts.of(habit, settings)) }
-    FormDialog(stringResource(Res.string.settings_goal), amounts.valid, onDismiss, onSave = { model.saveGoal(habit, goal, amounts) }, onDelete = null) {
+    FormDialog(stringResource(Res.string.settings_goal), amounts.valid, onDismiss, onSave = { model.saveAmounts(habit, amounts) }, onDelete = null) {
         ProductChoices(amounts.vaping) { amounts = amounts.withVaping(it) }
-        OptionRow(stringResource(if (amounts.vaping) Res.string.goal_stop_vape else Res.string.goal_stop), null, goal == Goal.Stop) { goal = Goal.Stop }
-        OptionRow(stringResource(Res.string.goal_cut_down), null, goal == Goal.CutDown) { goal = Goal.CutDown }
         AmountFields(amounts) { amounts = it }
     }
 }

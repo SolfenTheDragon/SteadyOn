@@ -1,0 +1,115 @@
+[
+  {
+    "name": "an even share of the waking day",
+    "zone": "America/New_York",
+    "limit": 12,
+    "usedToday": 7,
+    "lastMs": 1768414800000,
+    "nowMs": 1768414860000,
+    "wake": 420,
+    "bed": 1380,
+    "expected": "14:40"
+  },
+  {
+    "name": "share is rounded down to a minute",
+    "zone": "America/New_York",
+    "limit": 9,
+    "usedToday": 3,
+    "lastMs": 1768402800000,
+    "nowMs": 1768404600000,
+    "wake": 420,
+    "bed": 1380,
+    "expected": "11:46"
+  },
+  {
+    "name": "nothing once the time has come",
+    "zone": "America/New_York",
+    "limit": 12,
+    "usedToday": 7,
+    "lastMs": 1768414800000,
+    "nowMs": 1768419600000,
+    "wake": 420,
+    "bed": 1380
+  },
+  {
+    "name": "nothing when the number is reached",
+    "zone": "America/New_York",
+    "limit": 12,
+    "usedToday": 12,
+    "lastMs": 1768414800000,
+    "nowMs": 1768414860000,
+    "wake": 420,
+    "bed": 1380
+  },
+  {
+    "name": "nothing over the number",
+    "zone": "America/New_York",
+    "limit": 12,
+    "usedToday": 13,
+    "lastMs": 1768414800000,
+    "nowMs": 1768414860000,
+    "wake": 420,
+    "bed": 1380
+  },
+  {
+    "name": "nothing after bedtime",
+    "zone": "America/New_York",
+    "limit": 4,
+    "usedToday": 2,
+    "lastMs": 1768438800000,
+    "nowMs": 1768439100000,
+    "wake": 420,
+    "bed": 1380
+  },
+  {
+    "name": "nothing exactly at bedtime",
+    "zone": "America/New_York",
+    "limit": 4,
+    "usedToday": 2,
+    "lastMs": 1768435200000,
+    "nowMs": 1768439100000,
+    "wake": 420,
+    "bed": 1380
+  },
+  {
+    "name": "a bedtime after midnight allows later today",
+    "zone": "America/New_York",
+    "limit": 6,
+    "usedToday": 2,
+    "lastMs": 1768438800000,
+    "nowMs": 1768439100000,
+    "wake": 600,
+    "bed": 120,
+    "expected": "22:40"
+  },
+  {
+    "name": "nothing on the next day",
+    "zone": "America/New_York",
+    "limit": 4,
+    "usedToday": 2,
+    "lastMs": 1768446000000,
+    "nowMs": 1768446300000,
+    "wake": 600,
+    "bed": 120
+  },
+  {
+    "name": "nothing when the last one is in the future",
+    "zone": "America/New_York",
+    "limit": 12,
+    "usedToday": 7,
+    "lastMs": 1768414800000,
+    "nowMs": 1768414740000,
+    "wake": 420,
+    "bed": 1380
+  },
+  {
+    "name": "nothing with a number of 0",
+    "zone": "America/New_York",
+    "limit": 0,
+    "usedToday": 0,
+    "lastMs": 1768414800000,
+    "nowMs": 1768414860000,
+    "wake": 420,
+    "bed": 1380
+  }
+]

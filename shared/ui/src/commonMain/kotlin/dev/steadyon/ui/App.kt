@@ -33,6 +33,7 @@ object Routes {
     const val SLIP = "slip"
     const val SETTINGS = "settings"
     const val HELP = "help"
+    const val SCHEDULE = "schedule"
     const val WINS = "wins"
     const val EXPORT = "export"
     const val IMPORT = "import"
@@ -60,7 +61,6 @@ fun App(model: AppModel, openCraving: Int = 0) {
 @Composable
 private fun Main(model: AppModel, habit: Habit, lessMotion: Boolean, openCraving: Int) {
     val nav = rememberNavController()
-    val snackbar = remember { SnackbarHostState() }
     var slip by remember { mutableStateOf(emptyList<Event>()) }
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     val home: () -> Unit = { nav.popBackStack(Routes.TODAY, inclusive = false) }
@@ -75,7 +75,6 @@ private fun Main(model: AppModel, habit: Habit, lessMotion: Boolean, openCraving
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (route == null || route in tabs.keys) {
                 Tabs(route) { nav.toTab(it) }
@@ -84,15 +83,16 @@ private fun Main(model: AppModel, habit: Habit, lessMotion: Boolean, openCraving
     ) { padding ->
         NavHost(nav, Routes.TODAY, Modifier.padding(padding).consumeWindowInsets(padding)) {
             composable(Routes.TODAY) {
-                Today(model, habit, snackbar, open) { model.slip(duringCraving = false) { scope.launch { showSlip(it) } } }
+                Today(model, habit, open) { model.slip(duringCraving = false) { scope.launch { showSlip(it) } } }
             }
             composable(Routes.PLAN) { Plan(model, habit, open) }
-            composable(Routes.HISTORY) { History(model) }
+            composable(Routes.HISTORY) { History(model, habit) }
             composable(Routes.CRAVING) {
                 Craving(model, lessMotion, home) { model.slip(duringCraving = true) { scope.launch { showSlip(it) } } }
             }
             composable(Routes.SLIP) { Slip(model, habit, slip, open, home) }
             composable(Routes.SETTINGS) { SettingsPage(model, habit, open) { nav.popBackStack() } }
+            composable(Routes.SCHEDULE) { SchedulePage(model, habit) { nav.popBackStack() } }
             composable(Routes.WINS) { WinsPage(model, habit) { nav.popBackStack() } }
             composable(Routes.HELP) { HelpPage(model, habit) { nav.popBackStack() } }
             composable(Routes.EXPORT) { ExportPage(model) { nav.popBackStack() } }

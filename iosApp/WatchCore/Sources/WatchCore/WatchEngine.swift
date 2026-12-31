@@ -11,9 +11,14 @@ public protocol WatchTransport: Sendable {
     func send(_ message: Message)
 }
 
-/// What "Slipped" or "I smoked" logged, kept so it can be undone.
-public struct SlipReceipt: Equatable, Sendable {
-    let items: [OutboxItem]
+/// What one tap logged. Holds its own dataset, in case the phone is reinstalled meanwhile.
+public struct LogReceipt: Equatable, Sendable {
+    let datasetId: String
+    let habitId: String
+    /// The event a trigger is added to.
+    let about: String
+    /// The events that undoing deletes.
+    let undoIds: [String]
 }
 
 /// Same behavior as the Kotlin WatchEngine used on Wear OS.
@@ -91,21 +96,24 @@ public final class WatchEngine {
         return session
     }
 
-    /// Leaves the craving logged without an outcome.
-    public func stopTimer() throws {
-        try change { state in
-            state.session = nil
-            return []
-        }
-    }
+    /// Leaves the craving logged without an outcome. The receipt can undo it, for a timer opened by accident.
+    @discardableResult
+    public func stopTimer() throws -> LogReceipt? { try finish { _ in [] } }
 
-    public func passed() throws {
-        guard let session = state.session else { return }
-        let item = outcome(session, .passed)
+    @discardableResult
+    public func passed() throws -> LogReceipt? { try finish { [outcome($0, .passed)] } }
+
+    /// Returns nil when the timer was already answered, so a double tap counts once.
+    private func finish(_ answer: (CravingSession) -> [OutboxItem]) throws -> LogReceipt? {
+        guard let session = state.session else { return nil }
+        let items = answer(session)
         try change { state in
             state.session = nil
-            return [item]
+            return items
         }
+        return LogReceipt(
+            datasetId: session.datasetId, habitId: session.habitId, about: session.cravingId, undoIds: [session.cravingId]
+        )
     }
 
     /// Records the answer and restarts the timer for the same craving.
@@ -121,37 +129,44 @@ public final class WatchEngine {
 
     /// Returns nil when the timer was already answered, so a double tap logs one use.
     @discardableResult
-    public func usedDuringCraving() throws -> SlipReceipt? {
+    public func usedDuringCraving() throws -> LogReceipt? {
         guard let session = state.session else { return nil }
         let items = [outcome(session, .used), item(session.datasetId, session.habitId, .use)]
-        try change { state in
-            state.session = nil
-            return items
-        }
-        return SlipReceipt(items: items)
+        guard try finish({ _ in items }) != nil else { return nil }
+        return LogReceipt(
+            datasetId: session.datasetId, habitId: session.habitId, about: items[1].event.id, undoIds: items.map(\.event.id)
+        )
     }
 
     @discardableResult
-    public func slipped() throws -> SlipReceipt? {
-        guard let item = newItem(.use) else { return nil }
-        try change { _ in [item] }
-        return SlipReceipt(items: [item])
-    }
+    public func slipped() throws -> LogReceipt? { try logOne(.use) }
 
     @discardableResult
-    public func usedMedication() throws -> Bool {
-        guard let item = newItem(.medication) else { return false }
+    public func usedMedication() throws -> LogReceipt? { try logOne(.medication) }
+
+    private func logOne(_ kind: EventKind) throws -> LogReceipt? {
+        guard let item = newItem(kind) else { return nil }
         try change { _ in [item] }
-        return true
+        return LogReceipt(
+            datasetId: item.datasetId, habitId: item.event.habitId, about: item.event.id, undoIds: [item.event.id]
+        )
     }
 
-    public func undo(_ slip: SlipReceipt) throws {
-        let deletions = slip.items.map { target in
-            var deletion = item(target.datasetId, target.event.habitId, .deletion)
-            deletion.event.targetId = target.event.id
+    public func undo(_ log: LogReceipt) throws {
+        let deletions = log.undoIds.map { id in
+            var deletion = item(log.datasetId, log.habitId, .deletion)
+            deletion.event.targetId = id
             return deletion
         }
         try change { _ in deletions }
+    }
+
+    /// The answer to "What set it off?".
+    public func nameTrigger(_ log: LogReceipt, _ trigger: String) throws {
+        var correction = item(log.datasetId, log.habitId, .correction)
+        correction.event.targetId = log.about
+        correction.event.trigger = trigger
+        try change { _ in [correction] }
     }
 
     /// Uses the session's own dataset, in case the phone was reinstalled while the timer ran.

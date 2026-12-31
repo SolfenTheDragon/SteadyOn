@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -84,7 +85,7 @@ fun isCramped(): Boolean = with(LocalDensity.current) { LocalWindowInfo.current.
 @Composable
 fun Page(
     title: String?, onBack: (() -> Unit)? = null, centered: Boolean = false, top: @Composable ColumnScope.() -> Unit = {},
-    bottom: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
+    bottom: (@Composable ColumnScope.() -> Unit)? = null, messages: SnackbarHostState? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().imePadding().safeDrawingPadding()) {
         if (onBack != null) TextButton(onBack, Modifier.padding(horizontal = 8.dp)) { Text(stringResource(Res.string.back)) }
@@ -100,6 +101,8 @@ fun Page(
                 if (title != null) Heading(title)
                 content()
             }
+            // Above the buttons, never on them: the next tap on the same button must not land on Undo.
+            if (messages != null) SnackbarHost(messages, Modifier.align(Alignment.BottomCenter))
         }
         if (bottom != null) Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = bottom)
     }
@@ -109,7 +112,7 @@ fun Page(
 fun Heading(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
 
 @Composable
-fun Subheading(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+fun Subheading(text: String, style: TextStyle = MaterialTheme.typography.titleMedium) = Text(text, Modifier.semantics { heading() }, style = style)
 
 private val corners = RoundedCornerShape(16.dp)
 private val panelCorners = RoundedCornerShape(24.dp)

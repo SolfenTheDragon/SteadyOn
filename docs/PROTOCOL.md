@@ -51,7 +51,23 @@ Events come from one habit and one dataset. The phone never sends events to the 
   resends that event and the ID returns.
 - `configured: false` means onboarding is not finished. The habit fields are then absent.
 - `planPrompt` is the person's own text, limited to 120 characters.
+- `planTrigger` is the trigger of the same plan, so the watch can show "If …, then …".
 - `vaping` is `true` for vapes and left out for cigarettes. It only changes the watch's wording.
+- `triggers` holds the person's own triggers, most used first, at most 12. The watch adds the standard ones after them.
+- `recentAmounts` (`date`, `amount`, `lastMs` of that day's last one) covers the last seven days. `usualPerDay` is the
+  usual amount. Only for cigarettes, when cutting down or before a stop day with a schedule.
+- `limits` (`from`, `perDay`) holds the schedule step that applies now and all later ones, so the watch changes step by
+  itself. A step without `perDay` ends the schedule. `hours` (`wake`, `bed`, in minutes after midnight) is left out when
+  the person doesn't want to see the next time.
+
+All fields from `planTrigger` on are optional and came later. Older apps ignore them, so the version stays 1.
+
+### Today's count and the next time
+
+Used today is today's `recentAmounts` plus unacknowledged uses of today. From the stop day on, there is no count. The next
+time is the last one plus an even share of the waking day. It is hidden once it has come, when the number is reached, after
+bedtime and on the next day, so the watch never prompts anyone to smoke. Both sides are tested with
+`protocol-fixtures/next_fits_cases.json`.
 
 ### Why dates instead of a finished day count
 

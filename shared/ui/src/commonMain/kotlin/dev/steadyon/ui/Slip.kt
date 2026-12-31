@@ -22,6 +22,7 @@ import org.jetbrains.compose.resources.stringResource
 fun Slip(model: AppModel, habit: Habit, events: List<Event>, open: (String) -> Unit, onLeave: () -> Unit) {
     val stats by remember { model.stats }.collectAsState(null)
     val plans by model.repository.plans.collectAsState(emptyList())
+    val schedule by remember { model.schedule }.collectAsState(null)
     var trigger by rememberSaveable { mutableStateOf<String?>(null) }
     var planning by rememberSaveable { mutableStateOf(false) }
     val history by remember { model.history }.collectAsState(emptyList())
@@ -31,7 +32,8 @@ fun Slip(model: AppModel, habit: Habit, events: List<Event>, open: (String) -> U
         val days = stats?.days
         val stopping = days != null && habit.goal == Goal.Stop
         Text(if (stopping) words(Res.string.slip_body, Res.string.slip_body_vape) else stringResource(Res.string.slip_practice))
-        stats?.cutDown?.let { Text(words(Res.string.cut_down_today, Res.string.cut_down_today_vape, formatAmount(it.usedToday)), style = MaterialTheme.typography.titleMedium) }
+        if (schedule?.today == null) stats?.cutDown?.let { Text(words(Res.string.cut_down_today, Res.string.cut_down_today_vape, formatAmount(it.usedToday)), style = MaterialTheme.typography.titleMedium) }
+        schedule?.today?.let { Text(stringResource(Res.string.schedule_count_today, formatAmount(it.used), it.limit), style = MaterialTheme.typography.titleMedium) }
         // Proof from their own log that they can do this. A zero would be the opposite, so it is left out.
         val cravings = stats?.cravingsPassed ?: 0
         val withDays = stopping && days != null && days.withoutUse > 0

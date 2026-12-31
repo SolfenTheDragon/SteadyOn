@@ -183,6 +183,35 @@ private final class World {
         #expect(world.view.days == 10)
     }
 
+    @Test func theTriggerGoesToTheSlipAndKeepsTheCount() throws {
+        let world = try World()
+        try world.engine.startCraving()
+        let passed = try #require(try world.engine.passed())
+        try world.engine.nameTrigger(passed, "coffee")
+        #expect(world.view.cravingsPassed == 1)
+        try world.engine.startCraving()
+        let used = try #require(try world.engine.usedDuringCraving())
+        try world.engine.nameTrigger(used, "stress")
+        let events = world.engine.state.outbox.map(\.event)
+        let named = events.filter { $0.trigger != nil }
+        #expect(named.map(\.trigger) == ["coffee", "stress"])
+        #expect(named[0].targetId == events.first { $0.kind == .craving }?.id)
+        #expect(named[1].targetId == events.first { $0.kind == .use }?.id)
+    }
+
+    @Test func aCravingOpenedByAccidentAndAMedicationCanBeUndone() throws {
+        let world = try World()
+        try world.engine.startCraving()
+        let craving = try #require(try world.engine.stopTimer())
+        #expect(try world.engine.stopTimer() == nil)
+        let medication = try #require(try world.engine.usedMedication())
+        try world.engine.undo(craving)
+        try world.engine.undo(medication)
+        let events = world.engine.state.outbox.map(\.event)
+        #expect(events.map(\.kind) == [.craving, .medication, .deletion, .deletion])
+        #expect(events[2].targetId == events[0].id && events[3].targetId == events[1].id)
+    }
+
     @Test func erasingThePhoneErasesTheWatch() throws {
         let world = try World()
         world.wire.connected = false
@@ -228,16 +257,19 @@ private final class World {
         var random = SplitMix(state: seed)
         let world = try World()
         var logged: [String: Event] = [:]
-        var slip: SlipReceipt?
+        var last: LogReceipt?
         var snapshots: [Snapshot] = []
         for _ in 0..<150 {
-            switch Int.random(in: 0..<14, using: &random) {
+            switch Int.random(in: 0..<17, using: &random) {
             case 0, 1: try world.engine.startCraving()
-            case 2: try world.engine.passed()
+            case 2: last = try world.engine.passed() ?? last
             case 3: try world.engine.stillHere()
-            case 4: slip = try world.engine.usedDuringCraving() ?? slip
-            case 5: slip = try world.engine.slipped()
-            case 6: if let slip { try world.engine.undo(slip) }
+            case 4: last = try world.engine.usedDuringCraving() ?? last
+            case 5: last = try world.engine.slipped()
+            case 6: if let last { try world.engine.undo(last) }
+            case 13: last = try world.engine.usedMedication()
+            case 14: last = try world.engine.stopTimer() ?? last
+            case 15: if let last { try world.engine.nameTrigger(last, "coffee") }
             case 7, 8:
                 if let index = world.wire.toPhone.indices.randomElement(using: &random) {
                     world.phone.receive(world.wire.toPhone[index])

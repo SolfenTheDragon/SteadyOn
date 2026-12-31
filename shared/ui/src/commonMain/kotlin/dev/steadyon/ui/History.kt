@@ -1,7 +1,9 @@
 package dev.steadyon.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveable
 import dev.steadyon.domain.*
@@ -14,19 +16,22 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import dev.steadyon.ui.resources.*
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun History(model: AppModel) {
+fun History(model: AppModel, habit: Habit) {
     val events by remember { model.history }.collectAsState(emptyList())
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     LazyColumn(
         Modifier.fillMaxSize().safeDrawingPadding(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item { Heading(stringResource(Res.string.tab_history)) }
-        if (events.isEmpty()) item { Text(stringResource(Res.string.history_empty)) } else item { Patterns(events) }
+        if (events.isEmpty()) item { Text(stringResource(Res.string.history_empty)) } else item { Cravings(model, habit, events) }
         events.groupBy { it.localDate }.entries.sortedByDescending { it.key }.forEach { (date, ofDay) ->
             item(key = date.toString()) {
                 Group(formatDay(date)) {
@@ -55,41 +60,91 @@ private fun eventName(event: Event): String = when (event.kind) {
     }
     EventKind.Use -> words(Res.string.event_use, Res.string.event_use_vape, formatAmount(event.unitsUsed))
     EventKind.Medication -> stringResource(Res.string.event_medication)
-    else -> stringResource(Res.string.event_check_in)
+    else -> stringResource(if (event.saysNoneUsed) Res.string.event_none_used else Res.string.event_check_in)
 }
 
+/** What the person got through comes first, then when cravings come and one step to take. See docs/STATS_RESEARCH.md. */
 @Composable
-private fun Patterns(events: List<Event>) = Panel {
-    Subheading(stringResource(Res.string.patterns_title))
+private fun Cravings(model: AppModel, habit: Habit, events: List<Event>) = Panel {
     val patterns = remember(events) { cravingPatterns(events) }
+    val logged = events.count { it.kind == EventKind.Craving }
+    val passed = events.count { it.kind == EventKind.Craving && it.outcome == CravingOutcome.Passed }
+    Subheading(
+        when {
+            passed > 0 -> pluralStringResource(Res.plurals.got_through, passed, passed)
+            patterns != null -> stringResource(Res.string.cravings_logged, logged)
+            else -> stringResource(Res.string.patterns_title)
+        },
+        MaterialTheme.typography.headlineSmall,
+    )
     if (patterns == null) {
-        Text(stringResource(Res.string.patterns_wait, events.count { it.kind == EventKind.Craving }))
+        Text(stringResource(Res.string.patterns_wait, logged))
         return@Panel
     }
-    val parts = listOf(Res.string.time_night, Res.string.time_morning, Res.string.time_afternoon, Res.string.time_evening)
-    val counts = patterns.byHour.chunked(6).map { it.sum() }
-    // Said in words only when one part of the day clearly leads.
-    if (counts.count { it == counts.max() } == 1) {
-        Text(stringResource(Res.string.most_often, stringResource(parts[counts.indexOf(counts.max())])), style = MaterialTheme.typography.titleLarge)
+    val part = patterns.clearPart
+    if (part != null) Text(stringResource(mostly.getValue(part)))
+    patterns.clearTrigger?.let { TriggerStep(model, habit, it) }
+    var open by rememberSaveable { mutableStateOf(false) }
+    TextButton({ open = !open }, Modifier.heightIn(min = 52.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+        Text(stringResource(if (open) Res.string.pattern_details_hide else Res.string.pattern_details))
     }
-    Label(stringResource(Res.string.by_time))
-    parts.zip(counts).forEach { (name, count) -> Bar(stringResource(name), count, counts.max()) }
-    if (patterns.byTrigger.isNotEmpty()) {
-        Label(stringResource(Res.string.by_trigger))
-        patterns.byTrigger.forEach { (id, count) -> Bar(triggerName(id), count, patterns.byTrigger.first().second) }
+    if (open) {
+        val byTrigger = remember(events) { passedByTrigger(events) }
+        if (byTrigger.isNotEmpty()) {
+            GotThrough(byTrigger)
+            Spacer(Modifier.height(4.dp))
+        }
+        Subheading(stringResource(Res.string.by_time))
+        HourChart(patterns.byHour)
+        patterns.byPart.forEach { (name, count) -> CountRow(stringResource(partNames.getValue(name)), count) }
     }
 }
 
-/** The number is always written out, so the bar is only an aid. */
+private val mostly = mapOf(
+    DayPart.Night to Res.string.mostly_night, DayPart.Morning to Res.string.mostly_morning,
+    DayPart.Afternoon to Res.string.mostly_afternoon, DayPart.Evening to Res.string.mostly_evening,
+)
+private val partNames = mapOf(
+    DayPart.Night to Res.string.time_night, DayPart.Morning to Res.string.time_morning,
+    DayPart.Afternoon to Res.string.time_afternoon, DayPart.Evening to Res.string.time_evening,
+)
+
+/** The plan for this trigger, or an offer to make one. */
 @Composable
-private fun Bar(name: String, count: Int, most: Int) = Column {
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(count.toString(), style = MaterialTheme.typography.bodyMedium)
+private fun TriggerStep(model: AppModel, habit: Habit, trigger: String) {
+    val plans = model.repository.plans.collectAsState(null).value
+    var planning by rememberSaveable { mutableStateOf(false) }
+    Text(stringResource(Res.string.common_trigger, triggerName(trigger)))
+    if (plans == null) return
+    val plan = plans.firstOrNull { it.trigger == trigger }
+    if (plan != null) Column {
+        Label(stringResource(Res.string.plan_label))
+        Text(plan.response, style = MaterialTheme.typography.titleMedium)
+    } else QuietButton(stringResource(Res.string.pattern_plan)) { planning = true }
+    if (planning) PlanDialog(
+        null, trigger, onDismiss = { planning = false }, onDelete = {},
+        onSave = { chosen, response -> model.savePlan(null, habit.id, chosen, response, plans.size) },
+    )
+}
+
+/** Only a picture of the shape of the day. The same numbers follow in words, so screen readers skip it. */
+@Composable
+private fun HourChart(byHour: List<Int>) = Column(Modifier.fillMaxWidth().clearAndSetSemantics {}, Arrangement.spacedBy(4.dp)) {
+    // A few cravings stay low, so one or two never look like a peak.
+    val most = byHour.max().coerceAtLeast(4)
+    Row(Modifier.fillMaxWidth().height(72.dp), Arrangement.spacedBy(2.dp), Alignment.Bottom) {
+        byHour.forEach { count ->
+            Box(
+                Modifier.weight(1f).fillMaxHeight(count.toFloat() / most)
+                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
+            )
+        }
     }
-    if (count > 0) {
-        Surface(Modifier.fillMaxWidth(count.toFloat() / most).height(8.dp), shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primary) {}
-    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+    // Large text has room for only two of the times.
+    val times = if (LocalDensity.current.fontScale < 1.3f) listOf(Res.string.hour_0, Res.string.hour_6, Res.string.hour_12, Res.string.hour_18)
+    else listOf(Res.string.hour_0, Res.string.hour_12)
+    Row(Modifier.fillMaxWidth()) { times.forEach { time -> Box(Modifier.weight(1f)) { Label(stringResource(time)) } } }
 }
 
 @Composable

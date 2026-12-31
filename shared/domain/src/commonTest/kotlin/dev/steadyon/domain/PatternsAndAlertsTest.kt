@@ -29,6 +29,35 @@ class PatternsAndAlertsTest {
         assertEquals(listOf("coffee" to 9), ten.byTrigger)
     }
 
+    private fun patterns(byHour: Map<Int, Int>, vararg triggers: Pair<String, Int>) =
+        CravingPatterns(List(24) { byHour[it] ?: 0 }, triggers.toList())
+
+    @Test
+    fun aPatternIsNamedOnlyWhenItClearlyLeads() {
+        assertEquals(DayPart.Morning, patterns(mapOf(6 to 3, 11 to 3, 12 to 4)).clearPart)
+        assertNull(patterns(mapOf(6 to 5, 12 to 4)).clearPart)
+        assertNull(patterns(mapOf(6 to 4, 12 to 1)).clearPart)
+        assertNull(patterns(mapOf(0 to 5, 18 to 5)).clearPart)
+        assertEquals(DayPart.Night, patterns(mapOf(5 to 5)).clearPart)
+        assertEquals(DayPart.Evening, patterns(mapOf(23 to 5)).clearPart)
+
+        assertEquals("coffee", patterns(emptyMap(), "coffee" to 6, "meal" to 4).clearTrigger)
+        assertEquals("coffee", patterns(emptyMap(), "coffee" to 5).clearTrigger)
+        assertNull(patterns(emptyMap(), "coffee" to 6, "meal" to 5).clearTrigger)
+        assertNull(patterns(emptyMap(), "coffee" to 1).clearTrigger)
+        assertNull(patterns(emptyMap()).clearTrigger)
+    }
+
+    @Test
+    fun onlyPassedCravingsCountAsGotThrough() {
+        fun craving(trigger: String?, outcome: CravingOutcome?) = event(EventKind.Craving, "2026-01-02T10:00", trigger = trigger).copy(outcome = outcome)
+        val events = listOf(
+            craving("meal", CravingOutcome.Passed), craving("coffee", CravingOutcome.Passed), craving("coffee", CravingOutcome.Passed),
+            craving("stress", CravingOutcome.Used), craving("stress", null), craving(null, CravingOutcome.Passed),
+        )
+        assertEquals(listOf("coffee" to 2, "meal" to 1), passedByTrigger(events))
+    }
+
     @Test
     fun anAlertIsNextTodayOrTomorrow() {
         assertEquals(at("2026-01-05T09:00"), next(alert("09:00"), "2026-01-05T08:59"))

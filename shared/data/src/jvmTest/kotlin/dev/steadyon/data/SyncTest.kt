@@ -132,7 +132,7 @@ class SyncTest : SyncTestBase() {
         engine.undo(assertNotNull(engine.usedDuringCraving()))
         engine.slipped()
         engine.undo(assertNotNull(engine.slipped()))
-        assertTrue(engine.usedMedication())
+        assertNotNull(engine.usedMedication())
         val logged = watch.outbox.map { it.event.id }.toSet()
         assertEquals(1, watch.view().cravingsPassed)
         assertTrue(watch.view().waitingToSync)

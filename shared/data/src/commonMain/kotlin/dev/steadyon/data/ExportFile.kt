@@ -11,18 +11,25 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 const val MIN_PASSPHRASE_LENGTH = 10
-private const val CONTENT_VERSION = 1
+internal const val CONTENT_VERSION = 2
 
-/** Everything an export holds. Raise [CONTENT_VERSION] when an older app could misread it. */
+/**
+ * Everything an export holds. Raise [CONTENT_VERSION] when an older app could misread it.
+ *
+ * Version 2 adds [limits] and [scheduleSettings]. A file without any is still written as version 1, so an older app can open it.
+ */
 @Serializable
 internal data class ExportContent(
-    val version: Int = CONTENT_VERSION,
+    // The JSON leaves out a value equal to its default, so this must stay 1: older files have no version in them.
+    val version: Int = 1,
     val datasetIds: List<String>,
     val habit: HabitRow?,
     val events: List<EventRow>,
     val plans: List<PlanRow>,
     val reasons: List<ReasonRow>,
     val alerts: List<AlertRow>,
+    val limits: List<DailyLimitRow> = emptyList(),
+    val scheduleSettings: Map<String, String> = emptyMap(),
 )
 
 internal sealed interface OpenResult {

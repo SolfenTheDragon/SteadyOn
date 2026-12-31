@@ -4,11 +4,16 @@ Every health statement in the app must be listed here with a page that was opene
 
 | Statement the app may make | Source |
 | --- | --- |
+| Even a short burst of moving can help with a craving (watch timer; opened 2026-12-30) | [Smokefree.gov: How to manage cravings](https://smokefree.gov/challenges-when-quitting/cravings-triggers/how-manage-cravings) |
 | Cravings usually fade within a few minutes | [Smokefree.gov: How to manage cravings](https://smokefree.gov/challenges-when-quitting/cravings-triggers/how-manage-cravings) |
 | Combining medication with other support, such as counseling, gives the best chance of quitting | [Smokefree.gov: Medications can help you quit](https://smokefree.gov/tools-tips/quit-methods/medications-can-help-you-quit), [Using nicotine replacement therapy](https://smokefree.gov/tools-tips/quit-methods/using-nicotine-replacement-therapy) |
 | Ask a doctor or pharmacist whether a medication is right for you | [Smokefree.gov: Medications can help you quit](https://smokefree.gov/tools-tips/quit-methods/medications-can-help-you-quit) |
 | Quitlines such as 1-800-QUIT-NOW offer free telephone counseling | [Smokefree.gov: Speak to an expert](https://smokefree.gov/tools-tips/get-extra-help/speak-to-an-expert) |
 | Many people need several tries, and a slip can be a chance to learn | [Smokefree.gov: Get back on track](https://smokefree.gov/challenges-when-quitting/stick-with-it/get-back-on-track) |
+| The health benefits of only cutting down are unclear, but it can make stopping later more likely | [NICE guideline NG209](https://www.nice.org.uk/guidance/ng209/chapter/treating-tobacco-dependence), recommendation 1.15.11. UK guidance. Opened 2026-12-30 |
+| Some medicine doses may need checking when you smoke less | [NICE guideline NG209](https://www.nice.org.uk/guidance/ng209/chapter/treating-tobacco-dependence), recommendation 1.14.23, which names clozapine, olanzapine, theophylline and warfarin. The app names none. Opened 2026-12-30 |
+| Quitting at any time in pregnancy is one of the best things you can do for your baby's health | [Smokefree.gov: Quitting smoking while pregnant](https://smokefree.gov/quit-smoking/quitting-while-pregnant). Opened 2026-12-30 |
+| There is little research on cutting down vaping | [Cochrane review, November 2025](https://pubmed.ncbi.nlm.nih.gov/41288132/), abstract: the only trial of vaping less that reported quitting had 17 people |
 
 ## Default prices
 

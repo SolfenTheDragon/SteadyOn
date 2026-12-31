@@ -1,6 +1,6 @@
 # Progress
 
-Last updated 2026-12-29. **Milestone 4 (hardening) is finished as far as emulators allow. What is left needs real devices, the real key, or approval for Apple builds.**
+Last updated 2026-12-31. **Milestone 4 (hardening) is finished as far as emulators allow. What is left needs real devices, the real key, or approval for Apple builds.**
 
 | Milestone | State |
 | --- | --- |
@@ -16,12 +16,16 @@ Last updated 2026-12-29. **Milestone 4 (hardening) is finished as far as emulato
 - Follow the research and layout in the user's Claude Doc, then the redesign in UX_RESEARCH.md.
 - People choose cigarettes or vapes, the price (starting at the US average) and the currency.
 - Be kind after a slip, never threatening, and build pride when someone succeeds. See PSYCHOLOGY_RESEARCH.md.
+- The watch may have pages in the timer and one question after a craving or slip (2026-12-30, D50). This relaxes "three screens at most".
 - Work in this repository. It replaces the old `Smoking-app` folder.
 
 ## Next steps, in order
 
 1. The user creates the real key and installs both apps by following [ANDROID_INSTALL.md](ANDROID_INSTALL.md).
-2. Apple builds. The first paid run (2026-12-29) stopped after 3.5 minutes at downloading the code, so **nothing Apple was built or tested**. Cause: this
+2. Better watch apps ([WATCH_RESEARCH.md](WATCH_RESEARCH.md)). Built 2026-12-30: timer pages for breathing, your plan and moving, credit and one question
+   after a craving, undo for everything, a way back to a running timer (Wear OS), and today's count and daily numbers when cutting down.
+   Wear OS is tested on emulators. Apple Watch has the same screens, **not compiled with Apple's tools**. The rest of step 2 and step 3 wait for the user.
+3. Apple builds, on hold at the user's request (2026-12-30). The first paid run (2026-12-29) stopped after 3.5 minutes at downloading the code, so **nothing Apple was built or tested**. Cause: this
    repository uses SHA-256 commit IDs, which `actions/checkout@v4` can't download. Version 7 supports them; not run yet. The Apple code was reviewed line by line first; see "Apple review" below.
 
 **Only the user can do these:**
@@ -35,16 +39,34 @@ Last updated 2026-12-29. **Milestone 4 (hardening) is finished as far as emulato
 - Create the real key with `scripts/create-keystore.ps1` and back it up, then follow ANDROID_INSTALL.md on real devices.
 - Open the CDC and 988 links by hand, and approve the Apple workflow (paid by the minute, started by hand only).
 
+**Cutting-down schedule on the phone: built (2026-12-30).** People choose to stop all at once, cut down and then stop, or just cut
+down. Four weeks is suggested and can be changed, as can every number. Today shows the count and when the next one fits. The user decided that
+the app must never remind anyone to smoke. Reasons and rules: [CUTTING_DOWN_RESEARCH.md](CUTTING_DOWN_RESEARCH.md) and D60 to D65. Smoke-free and
+vape-free times, a button for the stop day, and keeping these in a saved copy were added the same day (D66 to D68). The watch does not know smoke-free
+times, so it then shows only the count. The README pictures of the phone were not taken again.
+
+**Free times and waits for vaping: built (2026-12-31).** Free times can follow waking up or bedtime, every free time has its own weekly
+steps, and people who vape can set a wait between vapes. It is shown only on Today, never as an alert (D73, D74). "After I wake up" uses the usual
+wake-up time. The watch shows neither. **Open question for users:** does a wait without a sound still help?
+
 **Waiting for a decision:** whether to support other habits. The research and a proposal are in
 [GENERALIZING_RESEARCH.md](GENERALIZING_RESEARCH.md). Only its two plan improvements are built (D47, D48), and they were checked at 200% text on a
 320 x 533 dp screen too.
+
+**New cravings card in History: built (2026-12-30).** It starts with "You got through 27 cravings", then says when they come and offers a
+plan. The chart is behind "See the details". Reasons: [STATS_RESEARCH.md](STATS_RESEARCH.md) and D70 to D72. No study shows that it helps people quit, so ask the
+first users how the page makes them feel. The History picture in the README still shows the old card.
 
 ## What was actually run
 
 | Check | Result |
 | --- | --- |
-| Shared logic tests | 94 pass, 0 fail. They include 3,000 random trips across 11 time zones where watch and phone must count the same days, and an update from the first database version with habits, events, plans, reasons and settings in it |
-| UI tests on the emulators | Phone 14 pass on Android 16. The 13 that existed before the plan changes also passed on Android 8, the oldest supported; it was not run again since. Watch 9 pass on Wear OS 3, the oldest supported |
+| Shared logic tests | 123 pass, 0 fail (2026-12-30, before smoke-free times and the cravings card). They include 3,000 random trips across 11 time zones where watch and phone must count the same days, and an update from the first database version with habits, events, plans, reasons and settings in it |
+| UI tests on the emulators | Phone 24 pass on Android 16 (2026-12-30). An earlier set of 13 also passed on Android 8, the oldest supported; it was not run again since. Watch 17 pass on Wear OS 5 and 3, the oldest supported |
+| Times after waking and before bed, and the wait between vapes (2026-12-31) | 81 domain, 50 storage and 9 protocol tests pass. All 32 phone UI tests pass on Android 16, 3 of them new. The five screen checks pass on 320 x 533 dp at 200% text, and the new pages were looked at. A label was then shortened, and only the 3 new tests ran again. The shared code compiles for iPhone but was **not run** there. **Not run:** Android 8, TalkBack, a real phone, turning the phone in the new dialogs |
+| Smoke-free times and stop day (2026-12-30), with the code of all three sessions | 77 domain and 48 storage tests pass. All 29 phone UI tests pass on Android 16, and the four screen checks on 320 x 533 dp at 200% text. The shared code compiles for iPhone but was **not run** there. **Not run:** Android 8, TalkBack, a real phone |
+| Cutting-down schedule (2026-12-30) | Shared tests: 69 domain, 45 storage and 9 protocol pass, including an update from database version 2 to 3. Phone UI: all 24 pass on Android 16, 10 of them new; after a last padding fix only the 2 tests of that screen ran again. The four screen checks also pass on 320 x 533 dp at 200% text. This found and fixed the "Logged" message covering "I smoked", where a second tap could hit Undo. The shared code compiles for iPhone but was **not run** there. **Not run:** Android 8, TalkBack, a real phone |
+| Cravings card in History (2026-12-30) | All 71 domain tests pass, 2 of them new. All 29 phone UI tests pass on Android 16, 2 of them new. The 3 tests that open History also pass on 320 x 533 dp at 200% text. Looked at in light and dark; at 200% text only the top of the card was looked at, the chart was only checked by the test. **Not run:** Android 8, TalkBack, iPhone, a real phone |
 | Every control on 21 phone screens and dialogs | Has its own name for a screen reader, is at least 48 dp, and breaks no word, also on a 320 x 533 dp screen at 200% text. This found and fixed: repeated "Remove" buttons, broken words, no room to read Today, and setup steps opening half-way down |
 | Power cut right after a save | The old database mode lost the entry 2 of 2 times. Fixed (D41): kept 3 of 3 times. Found because a test entry had vanished |
 | Signed release builds | Both signed with one throwaway key and verified. Fresh install, then an update from version 1 to 2: the phone kept its entry. A different key was refused on the phone and an older version on both, with nothing changed on the phone |
@@ -53,6 +75,12 @@ Last updated 2026-12-29. **Milestone 4 (hardening) is finished as far as emulato
 | Color contrast | Calculated: text at least 7.5:1, outlines at least 4.1:1, in light and dark |
 | Every watch action with the watch's network off | 10 events waited through a force stop and a watch restart, then arrived exactly once without opening either app. 8 more did the same in a second round |
 | Entry stuck on the watch | One old answer was never delivered, even after the watch reconnected and restarted. Fixed (D49): it arrived at once, and exactly once. Watch UI tests run again on Wear OS 5: 9 pass |
+| New watch screens (2026-12-30) | 17 UI tests pass on Wear OS 5 and on Wear OS 3, the oldest supported. Looked at every screen on a large watch and on the smallest round size with the largest text. A long plan was cut off there; fixed (D53) |
+| Daily numbers on the watch | 2,400 random moments, with the phone near or away, matched the phone's own rules for the number, today's count and the next time. They cross midnight, a new step and the stop day |
+| Way back to a running timer | On the Wear OS 5 emulator: icon on the watch face only while a timer runs outside the app, no sound or vibration, a tap returns to the timer, gone after stopping. Permission is offered once. After "Don't allow" everything else works |
+| Schedule from phone to watch, on the emulator pair | A schedule made on the phone reached the watch. One entry on the watch showed "1 of 9" and the same next time on both. The answer "Coffee" reached History. Both started the new day at midnight |
+| Date on Today at midnight | It stayed on yesterday while the screen was open. Fixed and seen to change. The 24 phone UI tests in that build pass |
+| Lint on the watch app | Passes with 7 small warnings. It found that an old library could lose the answer to the permission question; fixed as on the phone |
 | Tile and complication | Both open the timer. A second tap returns to the running timer and adds no craving. A time zone change is handled |
 | Midnight with the phone away | The watch face went from 12 to 13 at once, the tile within about 18 seconds |
 | Watch vibrations | Android's log shows the breathing pulses played while the screen was on. Not felt by anyone |
@@ -66,8 +94,8 @@ Last updated 2026-12-29. **Milestone 4 (hardening) is finished as far as emulato
 | Help buttons | Dialer opens with 1-800-784-8669 and 988, messages opens a new conversation. Nothing dialed or sent. The prefilled text and the links were checked only by the automated test |
 | Phone and watch release builds | Build, also with the latest code. An earlier phone one was signed with a test key and ran on the emulator |
 | Shared iPhone Kotlin code | Compiles for iPhone and simulator. The new storage test for the simulator also compiles but **has not run** |
-| Swift watch logic (`iosApp/WatchCore`) | 24 tests pass with Swift 6.3.3 on Windows, with small replacements for four file calls that Windows lacks. The Apple-only `F_FULLFSYNC` line was not compiled |
-| Swift apps and widget | Type-checked in strict mode against hand-written stand-ins for Apple's modules, no errors. **Not compiled with Apple's SDK** |
+| Swift watch logic (`iosApp/WatchCore`) | 27 tests pass with Swift 6.3.3 on Windows, with small replacements for four file calls that Windows lacks. The Apple-only `F_FULLFSYNC` line was not compiled |
+| Swift apps and widget | Type-checked again 2026-12-30 in strict mode against hand-written stand-ins for Apple's modules, no errors. **Not compiled with Apple's SDK** |
 | New user to first passed craving | 1 min 41 s, tapped by a script |
 | Update from the Milestone 1 build | Kept all 8 events |
 | Craving timer after a force-stop | Kept running |
@@ -176,8 +204,10 @@ am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set
 | --- | --- |
 | Why something is the way it is | [DECISIONS.md](DECISIONS.md) |
 | Versions and machine setup | [PLAN.md](PLAN.md) |
+| Watch research and proposal | [WATCH_RESEARCH.md](WATCH_RESEARCH.md) |
 | Phone and watch messages | [PROTOCOL.md](PROTOCOL.md) |
 | Hand checks for sync | [SYNC_CHECKLIST.md](SYNC_CHECKLIST.md) (steps 3, 7, 9 and 10 not run) |
+| Cutting down: research and rules | [CUTTING_DOWN_RESEARCH.md](CUTTING_DOWN_RESEARCH.md) |
 | Alerts on each platform | [ALERTS.md](ALERTS.md) |
 | Sources for health facts and prices | [CONTENT_SOURCES.md](CONTENT_SOURCES.md) |
 | Ideas not to start yet | [LATER.md](LATER.md) |

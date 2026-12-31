@@ -625,5 +625,513 @@
       "cravingsPassed": 0,
       "waiting": false
     }
+  },
+  {
+    "name": "cutting down adds unsent uses to today's amount",
+    "today": "2026-01-13",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "cut_down",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": [],
+      "planTrigger": "coffee",
+      "triggers": [
+        "stress",
+        "my own words"
+      ],
+      "recentAmounts": [
+        {
+          "date": "2026-01-10",
+          "amount": 4.0
+        },
+        {
+          "date": "2026-01-13",
+          "amount": 2.5
+        }
+      ],
+      "usualPerDay": 12.0
+    },
+    "pending": [
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000101",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "use",
+          "occurredAtMs": 1768323600000,
+          "zone": "America/New_York",
+          "source": "watch:w",
+          "schema": 1
+        }
+      },
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000102",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "use",
+          "occurredAtMs": 1768365000000,
+          "zone": "America/New_York",
+          "source": "watch:w",
+          "schema": 1
+        }
+      }
+    ],
+    "expected": {
+      "goal": "cut_down",
+      "days": 10,
+      "cravingsPassed": 9,
+      "waiting": true,
+      "configured": true,
+      "usedToday": 4.5
+    }
+  },
+  {
+    "name": "an undone use is not in today's amount",
+    "today": "2026-01-13",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "cut_down",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": [],
+      "planTrigger": "coffee",
+      "triggers": [
+        "stress",
+        "my own words"
+      ],
+      "recentAmounts": [
+        {
+          "date": "2026-01-10",
+          "amount": 4.0
+        },
+        {
+          "date": "2026-01-13",
+          "amount": 2.5
+        }
+      ],
+      "usualPerDay": 12.0
+    },
+    "pending": [
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000101",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "use",
+          "occurredAtMs": 1768323600000,
+          "zone": "America/New_York",
+          "source": "watch:w",
+          "schema": 1
+        }
+      },
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000102",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "deletion",
+          "occurredAtMs": 1768323601000,
+          "zone": "America/New_York",
+          "source": "watch:w",
+          "schema": 1,
+          "targetId": "00000000-0000-4000-8000-000000000101"
+        }
+      }
+    ],
+    "expected": {
+      "goal": "cut_down",
+      "days": 10,
+      "cravingsPassed": 9,
+      "waiting": true,
+      "configured": true,
+      "usedToday": 2.5
+    }
+  },
+  {
+    "name": "today's amount starts at zero after midnight without the phone",
+    "today": "2026-01-14",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "cut_down",
+      "quitDate": "2026-01-01",
+      "useDaysBefore": 1,
+      "recentFrom": "2026-01-06",
+      "recentUseDates": [
+        "2026-01-10"
+      ],
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": [],
+      "planTrigger": "coffee",
+      "triggers": [
+        "stress",
+        "my own words"
+      ],
+      "recentAmounts": [
+        {
+          "date": "2026-01-10",
+          "amount": 4.0
+        },
+        {
+          "date": "2026-01-13",
+          "amount": 2.5
+        }
+      ],
+      "usualPerDay": 12.0
+    },
+    "pending": [
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000102",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "use",
+          "occurredAtMs": 1768365000000,
+          "zone": "America/New_York",
+          "source": "watch:w",
+          "schema": 1
+        }
+      }
+    ],
+    "expected": {
+      "goal": "cut_down",
+      "days": 10,
+      "cravingsPassed": 9,
+      "waiting": true,
+      "configured": true,
+      "usedToday": 0.0
+    }
+  },
+  {
+    "name": "today's amount is counted before the start date",
+    "today": "2026-01-13",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "cut_down",
+      "quitDate": "2026-01-20",
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": [],
+      "planTrigger": "coffee",
+      "triggers": [
+        "stress",
+        "my own words"
+      ],
+      "recentAmounts": [
+        {
+          "date": "2026-01-10",
+          "amount": 4.0
+        },
+        {
+          "date": "2026-01-13",
+          "amount": 2.5
+        }
+      ],
+      "usualPerDay": 12.0
+    },
+    "pending": [],
+    "expected": {
+      "goal": "cut_down",
+      "cravingsPassed": 9,
+      "waiting": false,
+      "configured": true,
+      "usedToday": 2.5
+    }
+  },
+  {
+    "name": "today's number, with one more waiting",
+    "today": "2026-01-14",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-20",
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": [],
+      "planTrigger": "coffee",
+      "triggers": [
+        "stress",
+        "my own words"
+      ],
+      "recentAmounts": [
+        {
+          "date": "2026-01-13",
+          "amount": 12.0,
+          "lastMs": 1768334400000
+        },
+        {
+          "date": "2026-01-14",
+          "amount": 3.0,
+          "lastMs": 1768395600000
+        }
+      ],
+      "limits": [
+        {
+          "from": "2026-01-08",
+          "perDay": 9
+        },
+        {
+          "from": "2026-01-15",
+          "perDay": 6
+        }
+      ],
+      "hours": {
+        "wake": 420,
+        "bed": 1380
+      },
+      "usualPerDay": 12.0
+    },
+    "pending": [
+      {
+        "datasetId": "00000000-0000-4000-8000-000000000002",
+        "event": {
+          "id": "00000000-0000-4000-8000-000000000050",
+          "habitId": "00000000-0000-4000-8000-000000000003",
+          "kind": "use",
+          "occurredAtMs": 1768399200000,
+          "zone": "UTC",
+          "source": "watch:00000000-0000-4000-8000-000000000001",
+          "schema": 1
+        }
+      }
+    ],
+    "expected": {
+      "goal": "stop",
+      "cravingsPassed": 9,
+      "waiting": true,
+      "configured": true,
+      "usedToday": 4.0,
+      "limit": 9
+    }
+  },
+  {
+    "name": "the next step begins while the phone is away",
+    "today": "2026-01-15",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-20",
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": [],
+      "planTrigger": "coffee",
+      "triggers": [
+        "stress",
+        "my own words"
+      ],
+      "recentAmounts": [
+        {
+          "date": "2026-01-13",
+          "amount": 12.0,
+          "lastMs": 1768334400000
+        },
+        {
+          "date": "2026-01-14",
+          "amount": 3.0,
+          "lastMs": 1768395600000
+        }
+      ],
+      "limits": [
+        {
+          "from": "2026-01-08",
+          "perDay": 9
+        },
+        {
+          "from": "2026-01-15",
+          "perDay": 6
+        }
+      ],
+      "hours": {
+        "wake": 420,
+        "bed": 1380
+      },
+      "usualPerDay": 12.0
+    },
+    "pending": [],
+    "expected": {
+      "goal": "stop",
+      "cravingsPassed": 9,
+      "waiting": false,
+      "configured": true,
+      "usedToday": 0.0,
+      "limit": 6
+    }
+  },
+  {
+    "name": "the stop day ends the numbers",
+    "today": "2026-01-20",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "stop",
+      "quitDate": "2026-01-20",
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": [],
+      "planTrigger": "coffee",
+      "triggers": [
+        "stress",
+        "my own words"
+      ],
+      "recentAmounts": [
+        {
+          "date": "2026-01-13",
+          "amount": 12.0,
+          "lastMs": 1768334400000
+        },
+        {
+          "date": "2026-01-14",
+          "amount": 3.0,
+          "lastMs": 1768395600000
+        }
+      ],
+      "limits": [
+        {
+          "from": "2026-01-08",
+          "perDay": 9
+        },
+        {
+          "from": "2026-01-15",
+          "perDay": 6
+        }
+      ],
+      "hours": {
+        "wake": 420,
+        "bed": 1380
+      },
+      "usualPerDay": 12.0
+    },
+    "pending": [],
+    "expected": {
+      "goal": "stop",
+      "cravingsPassed": 9,
+      "waiting": false,
+      "configured": true,
+      "days": 0
+    }
+  },
+  {
+    "name": "a schedule that was ended leaves only the count",
+    "today": "2026-01-15",
+    "snapshot": {
+      "v": 1,
+      "type": "snapshot",
+      "datasetId": "00000000-0000-4000-8000-000000000002",
+      "revision": 42,
+      "configured": true,
+      "habitId": "00000000-0000-4000-8000-000000000003",
+      "goal": "cut_down",
+      "quitDate": "2026-01-20",
+      "cravingsPassed": 9,
+      "planPrompt": "After coffee, take a short walk.",
+      "ackedEventIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "erasedDatasetIds": [],
+      "planTrigger": "coffee",
+      "triggers": [
+        "stress",
+        "my own words"
+      ],
+      "recentAmounts": [
+        {
+          "date": "2026-01-13",
+          "amount": 12.0,
+          "lastMs": 1768334400000
+        },
+        {
+          "date": "2026-01-14",
+          "amount": 3.0,
+          "lastMs": 1768395600000
+        }
+      ],
+      "limits": [
+        {
+          "from": "2026-01-08",
+          "perDay": 9
+        },
+        {
+          "from": "2026-01-15"
+        }
+      ],
+      "usualPerDay": 12.0
+    },
+    "pending": [],
+    "expected": {
+      "goal": "cut_down",
+      "cravingsPassed": 9,
+      "waiting": false,
+      "configured": true,
+      "usedToday": 0.0
+    }
   }
 ]

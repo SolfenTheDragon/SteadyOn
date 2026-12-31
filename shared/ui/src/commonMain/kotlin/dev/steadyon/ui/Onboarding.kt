@@ -2,7 +2,6 @@ package dev.steadyon.ui
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import dev.steadyon.domain.Goal
 import org.jetbrains.compose.resources.StringResource
 import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.layout.*
@@ -19,11 +18,10 @@ private const val LAST_STEP = 4
 @Composable
 fun Onboarding(model: AppModel) {
     var step by rememberSaveable { mutableStateOf(0) }
-    var goal by rememberSaveable { mutableStateOf<String?>(null) }
+    var draft by rememberSaveable(stateSaver = ScheduleDraft.Saver) { mutableStateOf(ScheduleDraft()) }
     var amounts by rememberSaveable(stateSaver = Amounts.Saver) { mutableStateOf(Amounts()) }
     var triggers by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var reason by rememberSaveable { mutableStateOf("") }
-    var date by rememberSaveable { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var restoring by rememberSaveable { mutableStateOf(false) }
     // Once the copy is restored, the app moves on to Today by itself.
@@ -32,10 +30,7 @@ fun Onboarding(model: AppModel) {
     val finish = {
         saving = true
         model.finishOnboarding(
-            OnboardingAnswers(
-                Goal.fromWire(goal!!)!!, amounts, triggers.toSet(), reason,
-                date?.let(LocalDate::parse),
-            ),
+            OnboardingAnswers(draft, amounts, triggers.toSet(), reason),
             name = if (amounts.vaping) "Vaping" else "Smoking",
         )
     }
@@ -69,7 +64,9 @@ fun Onboarding(model: AppModel) {
             },
             bottom = {
                 if (step == LAST_STEP) {
-                    BigButton(stringResource(Res.string.finish), enabled = !saving, onClick = finish)
+                    val typed = draft.copy(now = amounts.perDay)
+                    val ready = typed.amount == null || !typed.usesNumbers(amounts.vaping) || typed.steps(model.today, amounts.baseline).isNotEmpty()
+                    BigButton(stringResource(Res.string.finish), enabled = !saving && ready, onClick = finish)
                 } else if (step > 0) {
                     BigButton(stringResource(Res.string.next), enabled = amounts.valid && answered) { step++ }
                     TextButton(skip, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.skip)) }
@@ -82,16 +79,14 @@ fun Onboarding(model: AppModel) {
                     Subheading(stringResource(Res.string.product_title))
                     ProductChoices(amounts.vaping) { amounts = amounts.withVaping(it) }
                     Subheading(stringResource(Res.string.goal_title))
-                    val choose = { chosen: Goal ->
-                        goal = chosen.wire
+                    WayChoices(amounts.vaping, draft.way) {
+                        draft = draft.copy(way = it)
                         step = 1
                     }
-                    OptionRow(stringResource(if (amounts.vaping) Res.string.goal_stop_vape else Res.string.goal_stop), stringResource(Res.string.goal_stop_note), goal == Goal.Stop.wire) { choose(Goal.Stop) }
-                    OptionRow(stringResource(Res.string.goal_cut_down), stringResource(Res.string.goal_cut_down_note), goal == Goal.CutDown.wire) { choose(Goal.CutDown) }
                     QuietButton(stringResource(Res.string.welcome_restore), Modifier.fillMaxWidth()) { restoring = true }
                 }
                 1 -> {
-                    Question(if (amounts.vaping) Res.string.usual_title_vape else Res.string.usual_title, Res.string.usual_note)
+                    Question(if (amounts.vaping) Res.string.usual_title_vape else Res.string.usual_title, if (draft.usesNumbers(amounts.vaping)) Res.string.usual_note_schedule else Res.string.usual_note)
                     AmountFields(amounts) { amounts = it }
                 }
                 2 -> {
@@ -103,8 +98,21 @@ fun Onboarding(model: AppModel) {
                     ReasonFields(reason) { reason = it }
                 }
                 else -> {
-                    Heading(stringResource(Res.string.date_title))
-                    StartDateChoices(model.today, date?.let(LocalDate::parse)) { date = it?.toString() }
+                    val typed = draft.copy(now = amounts.perDay)
+                    val canCount = !amounts.vaping && typed.amount != null
+                    if (draft.way == Way.CutThenStop && !canCount) {
+                        Heading(stringResource(Res.string.goal_cut_then_stop))
+                        Text(stringResource(Res.string.schedule_log_first))
+                    } else if (canCount && draft.usesNumbers(false)) {
+                        Heading(stringResource(Res.string.schedule_title))
+                        if (draft.way == Way.CutDown) NumbersSwitch(true) { draft = draft.copy(numbers = it) }
+                        ScheduleFields(typed, model.today, amounts.baseline) { draft = it }
+                    } else {
+                        Heading(stringResource(Res.string.date_title))
+                        if (canCount && draft.way == Way.CutDown) NumbersSwitch(false) { draft = draft.copy(numbers = it) }
+                        StartDateChoices(model.today, draft.date) { draft = draft.copy(date = it) }
+                        if (draft.way == Way.CutDown) Label(words(Res.string.free_later, Res.string.free_later_vape))
+                    }
                 }
             }
         }

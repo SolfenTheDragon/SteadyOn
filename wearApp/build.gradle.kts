@@ -53,9 +53,14 @@ dependencies {
     implementation(libs.wear.tiles)
     implementation(libs.wear.protolayout.material3)
     implementation(libs.wear.complications)
+    implementation(libs.wear.ongoing)
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)
     implementation(libs.play.services.wearable)
+    constraints {
+        // Play services asks for a version too old for the answer to a permission question to be delivered.
+        implementation(libs.fragment)
+    }
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
     // Provides the empty screen that UI tests draw in. Debug builds only.

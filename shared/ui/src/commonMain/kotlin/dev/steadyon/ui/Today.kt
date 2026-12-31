@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import dev.steadyon.domain.DailyLimit
 import dev.steadyon.domain.DayMark
 import dev.steadyon.domain.formatMoneyShort
 import dev.steadyon.domain.lastWeek
@@ -36,7 +37,7 @@ import dev.steadyon.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (String) -> Unit, onSlip: () -> Unit) {
+fun Today(model: AppModel, habit: Habit, open: (String) -> Unit, onSlip: () -> Unit) {
     val stats by remember { model.stats }.collectAsState(null)
     val plans by model.repository.plans.collectAsState(emptyList())
     val session by model.repository.session.collectAsState(null)
@@ -45,27 +46,36 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
     val alerts by model.repository.alerts.collectAsState(emptyList())
     val settings by model.repository.settings.collectAsState(null)
     val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
     val medicationLogged = stringResource(Res.string.medication_logged)
     val undo = stringResource(Res.string.undo)
+    val useLogged = stringResource(Res.string.use_logged)
+    val picture by remember { model.schedule }.collectAsState(null)
+    val logWithUndo = { kind: EventKind, message: String ->
+        model.change {
+            val logged = logNow(kind) ?: return@change
+            scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                val result = snackbar.showSnackbar(message, undo, duration = SnackbarDuration.Short)
+                if (result == SnackbarResult.ActionPerformed) model.change { delete(listOf(logged)) }
+            }
+        }
+    }
 
     // Null until read. An empty log would look like one without slips, and show too many days for a moment.
     val events by remember { model.history }.collectAsState(null)
     val cramped = isCramped()
+    val day by remember { model.day }.collectAsState(model.today)
     val lesserActions = @Composable {
         // Not from the totals, which load a moment later and would change the button under the finger.
-        val started = habit.goal == Goal.Stop && habit.quitDate?.let { it <= model.today } == true
+        val started = habit.goal == Goal.Stop && habit.quitDate?.let { it <= day } == true
         ButtonPair(
-            { QuietButton(if (started) stringResource(Res.string.i_slipped) else words(Res.string.i_smoked, Res.string.i_vaped), it, onSlip) },
+            { QuietButton(if (started) stringResource(Res.string.i_slipped) else words(Res.string.i_smoked, Res.string.i_vaped), it) {
+                // Within a schedule or with a wait this is tapped many times a day, so it doesn't open a page each time.
+                if (picture?.today != null || picture?.waits == true) logWithUndo(EventKind.Use, useLogged) else onSlip()
+            } },
             {
-                QuietButton(stringResource(Res.string.used_medication), it) {
-                    model.change {
-                        val logged = logNow(EventKind.Medication) ?: return@change
-                        scope.launch {
-                            val result = snackbar.showSnackbar(medicationLogged, undo, duration = SnackbarDuration.Short)
-                            if (result == SnackbarResult.ActionPerformed) model.change { delete(listOf(logged)) }
-                        }
-                    }
-                }
+                QuietButton(stringResource(Res.string.used_medication), it) { logWithUndo(EventKind.Medication, medicationLogged) }
             },
         )
     }
@@ -74,7 +84,7 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
         title = null,
         top = {
             FlowRow(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(formatDay(model.today), style = MaterialTheme.typography.titleMedium)
+                Text(formatDay(day), style = MaterialTheme.typography.titleMedium)
                 Row {
                     TextButton({ open(Routes.HELP) }) { Text(stringResource(Res.string.help_title)) }
                     TextButton({ open(Routes.SETTINGS) }) { Text(stringResource(Res.string.settings)) }
@@ -88,12 +98,14 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
             }
             if (!cramped) lesserActions()
         },
+        messages = snackbar,
     ) {
         // Everything appears together, so nothing moves just as it is tapped.
         val log = events ?: return@Page
         val totals = stats ?: return@Page
+        val cutting = picture ?: return@Page
         val today = model.today
-        val reached = remember(habit, log, today) { wins(habit, log, model.device.now(), model.zone) }
+        val reached = remember(habit, log, cutting.limits, today) { wins(habit, log, model.device.now(), model.zone, cutting.limits) }
         val newWin = settings?.let { unseenWin(reached, it) }
         val asking = alerts.firstOrNull { it.shouldAskToChange }
         if (held > 0) {
@@ -105,6 +117,10 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
                     QuietButton(stringResource(Res.string.discard)) { model.change { discardHeldEvents() } }
                 }
             }
+        } else if (cutting.askAbout != null) {
+            AskAboutDay(model, habit, cutting.askAbout)
+        } else if (settings != null && cutting.offerToStay(habit, today, settings?.get(Settings.STAY_ASKED))) {
+            OfferToStay(model, habit, cutting, cutting.today!!.limit)
         } else if (newWin != null) {
             WinCard(model, newWin) { open(Routes.WINS) }
         } else if (asking != null) {
@@ -119,7 +135,14 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
             }
         }
 
-        Hero(habit, totals, lastWeek(habit, log, model.device.now(), model.zone)) { open(Routes.SETTINGS) }
+        val scheduled = cutting.today
+        if (scheduled != null) ScheduleHero(habit, cutting, scheduled) { open(Routes.SCHEDULE) }
+        else Hero(habit, totals, lastWeek(habit, log, model.device.now(), model.zone), cutting.startsOn(today).takeIf { !habit.vaping }, settings?.get(Settings.WANTS_SCHEDULE) == "true", cutting.loggedPerDay) { open(Routes.SCHEDULE) }
+        // Only the later of the two, so there is one time to look at.
+        if (cutting.waitUntil != null) PanelButton({ open(Routes.SCHEDULE) }) {
+            Text(stringResource(Res.string.wait_until, formatTime(cutting.waitUntil)), style = MaterialTheme.typography.titleMedium)
+            Label(stringResource(Res.string.wait_until_note))
+        } else cutting.freeUntil?.let { Text(words(Res.string.free_until, Res.string.free_until_vape, formatTime(it)), style = MaterialTheme.typography.titleMedium) }
         if (cramped) lesserActions()
         Tiles(totals) { open(Routes.SETTINGS) }
         val plan = plans.firstOrNull()
@@ -137,17 +160,30 @@ fun Today(model: AppModel, habit: Habit, snackbar: SnackbarHostState, open: (Str
                 Text(winText(it.kind, it.count), style = MaterialTheme.typography.titleMedium)
             }
         }
-        if (totals.days != null) HowCounted()
+        if (totals.days != null || scheduled != null) HowCounted(scheduled != null)
     }
 }
 
 @Composable
-private fun Hero(habit: Habit, stats: Stats, week: List<Pair<LocalDate, DayMark>>, onSetDate: () -> Unit) = Panel {
+private fun Hero(
+    habit: Habit, stats: Stats, week: List<Pair<LocalDate, DayMark>>, firstStep: DailyLimit?, wantsSchedule: Boolean, loggedPerDay: Double?, onSchedule: () -> Unit,
+) = Panel {
     val days = stats.days
     if (days == null) {
+        if (firstStep?.perDay != null) {
+            Heading(stringResource(Res.string.schedule_title))
+            Text(stringResource(Res.string.schedule_starts, formatDate(firstStep.from), firstStep.perDay!!))
+            QuietButton(stringResource(Res.string.schedule_see), onClick = onSchedule)
+            return@Panel
+        }
         Heading(stringResource(Res.string.practice_title))
+        if (wantsSchedule) {
+            Text(if (loggedPerDay == null) stringResource(Res.string.schedule_log_first) else stringResource(Res.string.schedule_suggest, formatAmount(loggedPerDay)))
+            if (loggedPerDay != null) QuietButton(stringResource(Res.string.schedule_see), onClick = onSchedule)
+            return@Panel
+        }
         Text(habit.quitDate?.let { stringResource(Res.string.practice_starts, formatDate(it)) } ?: stringResource(Res.string.practice_unset))
-        if (habit.quitDate == null) QuietButton(stringResource(Res.string.date_choose), onClick = onSetDate)
+        if (habit.quitDate == null) QuietButton(stringResource(Res.string.date_choose), onClick = onSchedule)
         return@Panel
     }
     if (days.completed == 0) {
@@ -238,14 +274,14 @@ private fun Tile(value: String, label: String, modifier: Modifier, small: Boolea
     }
 
 @Composable
-private fun HowCounted() {
+private fun HowCounted(scheduled: Boolean) {
     var open by remember { mutableStateOf(false) }
     TextButton({ open = true }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(Res.string.counts_title)) }
     if (open) AlertDialog(
         { open = false },
         confirmButton = { TextButton({ open = false }) { Text(stringResource(Res.string.done)) } },
         title = { Text(stringResource(Res.string.counts_title)) },
-        text = { Text(words(Res.string.counts_body, Res.string.counts_body_vape), Modifier.verticalScroll(rememberScrollState())) },
+        text = { Text(if (scheduled) stringResource(Res.string.counts_body_schedule) else words(Res.string.counts_body, Res.string.counts_body_vape), Modifier.verticalScroll(rememberScrollState())) },
     )
 }
 

@@ -5,10 +5,21 @@ import androidx.room3.immediateTransaction
 import androidx.room3.useWriterConnection
 import dev.steadyon.domain.Alert
 import dev.steadyon.domain.CravingOutcome
+import dev.steadyon.domain.DailyLimit
 import dev.steadyon.domain.Event
 import dev.steadyon.domain.EventKind
 import dev.steadyon.domain.Habit
 import dev.steadyon.domain.Stats
+import dev.steadyon.domain.FreeKind
+import dev.steadyon.domain.FreeTime
+import dev.steadyon.domain.GROWTH_MINUTES
+import dev.steadyon.domain.GROWTH_WEEKS
+import dev.steadyon.domain.Growth
+import dev.steadyon.domain.WAIT_MINUTES
+import dev.steadyon.domain.Wait
+import dev.steadyon.domain.timeOfDay
+import dev.steadyon.domain.WakingHours
+import dev.steadyon.domain.minuteOfDay
 import dev.steadyon.domain.calculateStats
 import dev.steadyon.domain.timeZoneOrUtc
 import dev.steadyon.protocol.DeviceContext
@@ -27,6 +38,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toLocalDateTime
 
 enum class ReceiveResult {
@@ -50,6 +63,56 @@ sealed interface ImportResult {
     data object MadeByNewerApp : ImportResult
 }
 
+/** How the schedule is shown. Unlike other settings these are part of a saved copy, because setting them up takes effort. */
+data class ScheduleSettings(val hours: WakingHours = WakingHours(), val showNext: Boolean = true, val freeTimes: List<FreeTime> = emptyList(), val wait: Wait? = null)
+
+private const val WAKE_MINUTE = "wake_minute"
+private const val BED_MINUTE = "bed_minute"
+private const val SHOW_NEXT = "show_next"
+private const val FREE_TIMES = "free_times"
+private const val WAIT = "wait_between"
+private val SCHEDULE_KEYS = listOf(WAKE_MINUTE, BED_MINUTE, SHOW_NEXT, FREE_TIMES, WAIT)
+
+private fun scheduleSettings(value: (String) -> String?): ScheduleSettings {
+    fun time(text: String?, other: LocalTime) = text?.toIntOrNull()?.takeIf { it in 0 until 24 * 60 }?.let { LocalTime(it / 60, it % 60) } ?: other
+    val usual = WakingHours()
+    return ScheduleSettings(
+        WakingHours(time(value(WAKE_MINUTE), usual.wake), time(value(BED_MINUTE), usual.bed)), value(SHOW_NEXT) != "false",
+        value(FREE_TIMES).orEmpty().split(',').mapNotNull(::freeTimeOrNull), value(WAIT)?.let(::waitOrNull),
+    )
+}
+
+/** Such as "2026-01-12/30/12": since when, minutes a week and for how many weeks. */
+private fun Growth.toText() = "$since/$minutes/$weeks"
+
+private fun growthOrNull(text: String): Growth? {
+    val parts = text.split('/')
+    val since = runCatching { LocalDate.parse(parts[0]) }.getOrNull() ?: return null
+    return Growth(since, parts.getOrNull(1)?.toIntOrNull() ?: return null, parts.getOrNull(2)?.toIntOrNull() ?: return null)
+        .takeIf { it.minutes in GROWTH_MINUTES && it.weeks in GROWTH_WEEKS }
+}
+
+/** Such as "420;600;Between;false", in minutes of the day, with the growth at the end if it has one. */
+private fun FreeTime.toText() = listOfNotNull(from.minuteOfDay, until.minuteOfDay, kind, growsEarlier, growth?.toText()).joinToString(";")
+
+private fun freeTimeOrNull(text: String): FreeTime? {
+    val parts = text.split(';')
+    if (parts.size !in 4..5) return null
+    val (from, until) = parts.take(2).map { part -> part.toIntOrNull()?.takeIf { it in 0 until 24 * 60 } ?: return null }
+    val kind = FreeKind.entries.firstOrNull { it.name == parts[2] } ?: return null
+    val growth = parts.getOrNull(4)?.let { growthOrNull(it) ?: return null }
+    return FreeTime(timeOfDay(from), timeOfDay(until), growth, kind, parts[3].toBooleanStrictOrNull() ?: return null).takeIf { from != until }
+}
+
+/** Such as "30", with the growth after a ";" if it has one. */
+private fun Wait.toText() = listOfNotNull(minutes, growth?.toText()).joinToString(";")
+
+private fun waitOrNull(text: String): Wait? {
+    val parts = text.split(';')
+    val growth = parts.getOrNull(1)?.let { growthOrNull(it) ?: return null }
+    return parts[0].toIntOrNull()?.takeIf { it in WAIT_MINUTES }?.let { Wait(it, growth) }
+}
+
 /** The only full copy of the data. Every change raises the snapshot revision in the same transaction. */
 class Repository(private val db: SteadyOnDatabase, private val device: DeviceContext) {
     private val dao = db.dao()
@@ -63,8 +126,8 @@ class Repository(private val db: SteadyOnDatabase, private val device: DeviceCon
     }
 
     /** [ticks] should emit when the time or time zone changes enough to matter. */
-    fun stats(ticks: Flow<Unit>): Flow<Stats?> = combine(habit, events, ticks) { h, e, _ ->
-        h?.let { calculateStats(it, e, device.now(), timeZoneOrUtc(device.zoneId())) }
+    fun stats(ticks: Flow<Unit>): Flow<Stats?> = combine(habit, events, limits, ticks) { h, e, l, _ ->
+        h?.let { calculateStats(it, e, device.now(), timeZoneOrUtc(device.zoneId()), l) }
     }
 
     suspend fun saveHabit(habit: Habit) = write { dao.saveHabit(habit.toRow()) }
@@ -82,6 +145,33 @@ class Repository(private val db: SteadyOnDatabase, private val device: DeviceCon
     val alerts: Flow<List<Alert>> = dao.watchAlerts().map { rows -> rows.map { it.toAlert() } }
     val session: Flow<CravingSessionRow?> = dao.watchSession()
     val settings: Flow<Map<String, String>> = dao.watchSettings().map { rows -> rows.associate { it.key to it.value } }
+
+    val limits: Flow<List<DailyLimit>> = forHabit(dao::watchLimits).map { rows -> rows.map { it.toLimit() } }.distinctUntilChanged()
+    val scheduleSettings: Flow<ScheduleSettings> =
+        settings.map { scheduleSettings(it::get) }.distinctUntilChanged()
+
+    /** Saves the goal and replaces every step from [from] on. Earlier steps stay, because those days were lived by them. */
+    suspend fun saveSchedule(habit: Habit, from: LocalDate, limits: List<DailyLimit>) = write {
+        require(limits.all { it.from >= from })
+        dao.saveHabit(habit.toRow())
+        dao.deleteLimitsFrom(habit.id, from.toString())
+        dao.saveLimits(limits.map { it.toRow(habit.id) })
+    }
+
+    /** For use inside a transaction, such as the snapshot. */
+    private suspend fun currentScheduleSettings() = storedScheduleSettings().let { scheduleSettings(it::get) }
+
+    private suspend fun storedScheduleSettings(): Map<String, String> =
+        buildMap { for (key in SCHEDULE_KEYS) dao.setting(key)?.let { put(key, it) } }
+
+    /** Free times that follow waking up or bedtime move along with those hours. */
+    suspend fun saveScheduleSettings(settings: ScheduleSettings) = write {
+        dao.saveSetting(SettingRow(WAKE_MINUTE, settings.hours.wake.minuteOfDay.toString()))
+        dao.saveSetting(SettingRow(BED_MINUTE, settings.hours.bed.minuteOfDay.toString()))
+        dao.saveSetting(SettingRow(SHOW_NEXT, settings.showNext.toString()))
+        dao.saveSetting(SettingRow(FREE_TIMES, settings.freeTimes.joinToString(",") { it.movedTo(settings.hours).toText() }))
+        dao.saveSetting(SettingRow(WAIT, settings.wait?.toText().orEmpty()))
+    }
 
     suspend fun deletePlan(id: String) = write { dao.deletePlan(id) }
 
@@ -234,8 +324,12 @@ class Repository(private val db: SteadyOnDatabase, private val device: DeviceCon
             datasetId = requireNotNull(dao.currentDatasetId()),
             revision = revision,
             habit = habit?.let { h ->
-                val prompt = dao.plans(h.id).firstOrNull()?.response
-                snapshotHabit(h, dao.events(h.id).mapNotNull { it.toEvent() }, today, prompt)
+                val plan = dao.plans(h.id).firstOrNull()
+                val schedule = currentScheduleSettings()
+                snapshotHabit(
+                    h, dao.events(h.id).mapNotNull { it.toEvent() }, today, plan?.response, plan?.trigger,
+                    dao.limits(h.id).map { it.toLimit() }, schedule.hours.takeIf { schedule.showNext && schedule.freeTimes.isEmpty() }, // The watch doesn't know free times.
+                )
             },
             ackedEventIds = dao.recentReceipts(MAX_ACKNOWLEDGED_IDS),
             erasedDatasetIds = dao.erasedDatasetIds(),
@@ -247,9 +341,12 @@ class Repository(private val db: SteadyOnDatabase, private val device: DeviceCon
         val content = write(raiseRevision = false) {
             val habit = dao.habit()
             val id = habit?.id.orEmpty()
+            val limits = dao.limits(id)
+            val schedule = storedScheduleSettings()
             ExportContent(
+                version = if (limits.isEmpty() && schedule.isEmpty()) 1 else CONTENT_VERSION,
                 datasetIds = dao.ownDatasetIds(), habit = habit, events = dao.events(id), plans = dao.plans(id),
-                reasons = dao.reasons(id), alerts = dao.alerts(id),
+                reasons = dao.reasons(id), alerts = dao.alerts(id), limits = limits, scheduleSettings = schedule,
             )
         }
         return ExportFile.seal(content, passphrase)
@@ -266,7 +363,11 @@ class Repository(private val db: SteadyOnDatabase, private val device: DeviceCon
 
     private suspend fun merge(content: ExportContent): Int = write {
         // This phone's settings win. Without any, the file's are used.
-        val habit = dao.habit() ?: content.habit?.also { dao.saveHabit(it) } ?: return@write 0
+        val habit = dao.habit() ?: content.habit?.also {
+            dao.saveHabit(it)
+            dao.saveLimits(content.limits.map { limit -> limit.copy(habitId = it.id) })
+            for ((key, value) in content.scheduleSettings) if (key in SCHEDULE_KEYS) dao.saveSetting(SettingRow(key, value))
+        } ?: return@write 0
         val added = content.events.count { dao.insertEvent(it.copy(habitId = habit.id)) != -1L }
         dao.addPlans(content.plans.map { it.copy(habitId = habit.id) })
         dao.addReasons(content.reasons.map { it.copy(habitId = habit.id) })
@@ -293,6 +394,7 @@ class Repository(private val db: SteadyOnDatabase, private val device: DeviceCon
             dao.eraseReasons()
             dao.eraseAlerts()
             dao.eraseSettings()
+            dao.eraseLimits()
             dao.clearSession()
             dao.eraseReceipts()
             refuseHeldDatasets()

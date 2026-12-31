@@ -63,6 +63,8 @@ private struct ViewCase: Decodable {
         var days: Int?
         var cravingsPassed: Int
         var waiting: Bool
+        var usedToday: Double?
+        var limit: Int?
     }
 
     var name: String
@@ -83,5 +85,39 @@ private struct ViewCase: Decodable {
         #expect(view.days == item.expected.days, "\(item.name)")
         #expect(view.cravingsPassed == item.expected.cravingsPassed, "\(item.name)")
         #expect(view.waitingToSync == item.expected.waiting, "\(item.name)")
+        #expect(view.usedToday == item.expected.usedToday, "\(item.name)")
+        #expect(view.limit == item.expected.limit, "\(item.name)")
+    }
+}
+
+private struct NextCase: Decodable {
+    var name: String
+    var zone: String
+    var limit: Int
+    var usedToday: Double
+    var lastMs: Int64
+    var nowMs: Int64
+    var wake: Int
+    var bed: Int
+    var expected: String?
+}
+
+@Test func nextFitsCases() throws {
+    let data = try Data(contentsOf: root.appendingPathComponent("next_fits_cases.json"))
+    let cases = try JSONDecoder().decode([NextCase].self, from: data)
+    try #require(!cases.isEmpty)
+    for item in cases {
+        var view = WatchView(configured: true, cravingsPassed: 0, waitingToSync: false)
+        view.usedToday = item.usedToday
+        view.limit = item.limit
+        view.lastToday = Date(timeIntervalSince1970: Double(item.lastMs) / 1000)
+        view.hours = WakingHours(wake: item.wake, bed: item.bed)
+        let next = view.nextFits(at: Date(timeIntervalSince1970: Double(item.nowMs) / 1000), zone: item.zone)
+        let minute = next.map { minuteOfDay($0, zone: item.zone) }
+        let expected = item.expected.map { text in
+            let parts = text.split(separator: ":").map { Int($0)! }
+            return parts[0] * 60 + parts[1]
+        }
+        #expect(minute == expected, "\(item.name)")
     }
 }

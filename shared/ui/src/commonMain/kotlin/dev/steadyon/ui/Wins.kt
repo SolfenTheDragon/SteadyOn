@@ -5,6 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.steadyon.domain.*
 import dev.steadyon.ui.resources.*
@@ -37,12 +38,18 @@ fun winText(kind: WinKind, count: Int): String = pluralStringResource(
     when (kind) {
         WinKind.DaysWithout -> if (LocalVaping.current) Res.plurals.win_days_vape else Res.plurals.win_days
         WinKind.DaysUnderUsual -> Res.plurals.win_days_under
+        WinKind.DaysWithinNumber -> Res.plurals.win_days_within
         WinKind.CravingsPassed -> Res.plurals.win_cravings
     },
     count, count,
 )
 
-private fun seenKey(kind: WinKind) = if (kind == WinKind.CravingsPassed) Settings.SEEN_CRAVINGS else Settings.SEEN_DAYS
+private fun seenKey(kind: WinKind) = when (kind) {
+    WinKind.CravingsPassed -> Settings.SEEN_CRAVINGS
+    // Apart from the days without smoking, so the first of those is still marked after weeks of cutting down.
+    WinKind.DaysWithinNumber -> Settings.SEEN_WITHIN
+    else -> Settings.SEEN_DAYS
+}
 
 fun AppModel.markSeen(win: Win) = change { saveSetting(seenKey(win.kind), win.count.toString()) }
 
@@ -81,9 +88,10 @@ private fun TellSomeone(model: AppModel, win: Win) {
 fun WinsPage(model: AppModel, habit: Habit, onBack: () -> Unit) {
     // An unread log would look like one without slips, and show too many days for a moment.
     val events = remember { model.history }.collectAsState(null).value ?: return Page(stringResource(Res.string.wins_title), onBack) {}
+    val limits = model.repository.limits.collectAsState(null).value ?: return Page(stringResource(Res.string.wins_title), onBack) {}
     val stats by remember { model.stats }.collectAsState(null)
     val today = model.today
-    val wins = remember(habit, events, today) { wins(habit, events, model.device.now(), model.zone) }
+    val wins = remember(habit, events, limits, today) { wins(habit, events, model.device.now(), model.zone, limits) }
     Page(stringResource(Res.string.wins_title), onBack) {
         val largest = wins.distinctBy { it.kind }
         if (largest.isEmpty()) Text(stringResource(Res.string.wins_empty)) else Panel {
@@ -101,19 +109,8 @@ fun WinsPage(model: AppModel, habit: Habit, onBack: () -> Unit) {
             Subheading(stringResource(Res.string.helped_before))
             helped.forEach { Text(it) }
         }
-        val passed = remember(events) {
-            events.filter { it.kind == EventKind.Craving && it.outcome == CravingOutcome.Passed }.mapNotNull { it.trigger }
-                .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
-        }
-        if (passed.isNotEmpty()) Panel {
-            Subheading(stringResource(Res.string.wins_by_trigger))
-            passed.forEach { (trigger, count) ->
-                Row(Modifier.fillMaxWidth()) {
-                    Text(triggerName(trigger), Modifier.weight(1f))
-                    Text(count.toString())
-                }
-            }
-        }
+        val passed = remember(events) { passedByTrigger(events) }
+        if (passed.isNotEmpty()) Panel { GotThrough(passed) }
         val earlier = wins - largest.toSet()
         if (earlier.isNotEmpty()) Panel {
             Subheading(stringResource(Res.string.wins_reached))
@@ -121,13 +118,26 @@ fun WinsPage(model: AppModel, habit: Habit, onBack: () -> Unit) {
                 EntryRow({ Text(winText(win.kind, win.count), it) }) { Label(formatDate(win.on)) }
             }
         }
-        val days = wins.filter { it.kind != WinKind.CravingsPassed }
-        if (stats?.days != null) {
-            val kind = days.firstOrNull()?.kind ?: if (habit.countsUnderUsual) WinKind.DaysUnderUsual else WinKind.DaysWithout
-            Label(stringResource(Res.string.wins_next, winText(kind, nextDayStep(days.maxOfOrNull { it.count } ?: 0))))
+        val scheduled = limitOn(habit, limits, today) != null
+        if (stats?.days != null || scheduled) {
+            val kind = if (scheduled) WinKind.DaysWithinNumber else if (habit.countsUnderUsual) WinKind.DaysUnderUsual else WinKind.DaysWithout
+            Label(stringResource(Res.string.wins_next, winText(kind, nextDayStep(wins.filter { it.kind == kind }.maxOfOrNull { it.count } ?: 0))))
         }
         if (wins.isNotEmpty()) Label(stringResource(Res.string.wins_kept))
     }
+}
+
+/** Used here and in History, so both always say the same. */
+@Composable
+fun GotThrough(passed: List<Pair<String, Int>>) {
+    Subheading(stringResource(Res.string.wins_by_trigger))
+    passed.forEach { (trigger, count) -> CountRow(triggerName(trigger), count) }
+}
+
+@Composable
+fun CountRow(name: String, count: Int) = Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp)) {
+    Text(name, Modifier.weight(1f))
+    Text(count.toString())
 }
 
 /** The person's own reward from the person's own money. The app gives nothing for logging. */

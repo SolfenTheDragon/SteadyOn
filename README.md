@@ -42,11 +42,13 @@ the steps for [Android and Wear OS](docs/ANDROID_INSTALL.md) or [iPhone and Appl
 
 Setup asks a few short questions. You can skip all but the first, and change anything later in Settings.
 
-1. **What you use** (cigarettes or vapes), and whether you want to stop or cut down.
+1. **What you use** (cigarettes or vapes), and how you want to go about it: stop all at once, cut down and then stop, or just cut
+   down. With vapes there are no daily numbers, so you can stop or just cut down.
 2. **How much you usually use and what it costs,** to work out the money you save. You can choose your currency.
 3. **When cravings usually come,** such as with coffee or after a meal.
 4. **One reason** you want this. You will see it during a craving.
-5. **Your start date:** today, another day, or "Not sure yet".
+5. **Your start date or schedule.** To stop all at once, pick today, another day or "Not sure yet". To cut down, SteadyOn suggests
+   a schedule (see below).
 
 Until your start date you are in a **practice period**. You just log what happens, which shows you what sets cravings off.
 
@@ -64,6 +66,21 @@ Tap **Craving right now**. A 3-minute timer starts at once, with no questions fi
 
 Then tap **It passed**, **Still here** for another round with something different to try, or **I smoked**. You can note what
 set it off and what helped, or skip that. The timer keeps going if you leave the app.
+
+### If you are cutting down
+
+SteadyOn suggests a smaller number for each week. Four weeks is suggested, and you can choose 2 or 6 weeks or any date. If you
+don't know how much you smoke, log for three full days and the app suggests a schedule from that.
+
+Today shows how many you smoked, such as "7 of 12", and when the next one fits. You can turn that time off. **SteadyOn never sends
+an alert to smoke.** Going over your number resets nothing.
+
+You can also keep parts of the day smoke-free or vape-free, such as the first 30 minutes after you wake up or the last 2 hours
+before bed. If you vape, you can also set a wait between vapes. Today then shows "Waiting until 2:40 PM", with no alert when it ends.
+You choose every length, and whether it grows each week and by how much.
+
+Under **Plan > How I am doing this** you can change any number, stay at one for another week, move your stop day, or change to
+another way.
 
 ### If you slip
 
@@ -98,13 +115,23 @@ has been asleep. With **Discreet alerts**, which is on at first, alerts never me
 
 ### On the watch
 
-Set up the phone app first. Then the watch can start the craving timer, with gentle taps to breathe along to, and log a slip or
-medication. You can add SteadyOn to your watch face, and on Wear OS also as a tile. Without the phone nearby, the watch
-keeps what you log and sends it later.
+Set up the phone app first. Then the watch can:
+
+- **Start the craving timer.** Swipe up or turn the crown to move between breathing with gentle taps, your own plan and moving a
+  little. "Still here" opens the next one.
+- **Ask what set it off** after a craving or slip. One tap answers, or you skip it.
+- **Log a slip or medication,** and undo what you logged by mistake for 15 seconds.
+- **Show today's number** if you are cutting down, and when the next one fits. It never alerts you.
+
+You can add SteadyOn to your watch face, and on Wear OS also as a tile. If you leave a running timer on Wear OS, a small icon on the
+watch face takes you back. Newer watches ask for permission first: the button is at the bottom of the watch app's first
+screen. Without the phone nearby, the watch keeps what you log and sends it later.
 
 <p>
-  <img src="docs/images/watch-timer.png" width="190" alt="The craving timer on the watch, with a breathing guide">
+  <img src="docs/images/watch-timer.png" width="190" alt="The craving timer on the watch, with a circle that grows as you breathe in">
   <img src="docs/images/watch-answer.png" width="190" alt="The watch asks how it went: It passed, Still here or I smoked">
+  <img src="docs/images/watch-question.png" width="190" alt="After a craving: You got through it, 4 cravings passed. What set it off? Coffee, After a meal">
+  <img src="docs/images/watch-cutting-down.png" width="190" alt="Cutting down on the watch: 1 of 9 today, next one fits after 3:06 PM">
 </p>
 
 ## Your privacy

@@ -78,14 +78,21 @@ val Event.localDate: LocalDate get() = occurredAt.toLocalDateTime(timeZoneOrUtc(
 val Event.unitsUsed: Double
     get() = if (kind == EventKind.Use) max(0.0, quantity ?: 1.0) else 0.0
 
-fun calculateStats(habit: Habit, events: Collection<Event>, now: Instant, zone: TimeZone): Stats {
+/** Money counts from the start of a cutting-down schedule, days only from the quit date. */
+fun calculateStats(habit: Habit, events: Collection<Event>, now: Instant, zone: TimeZone, limits: List<DailyLimit> = emptyList()): Stats {
     val effective = effectiveEvents(events).filter { it.habitId == habit.id }
     val passed = effective.count { it.kind == EventKind.Craving && it.outcome == CravingOutcome.Passed }
     val today = now.toLocalDateTime(zone).date
     val quitDate = habit.quitDate
-    if (quitDate == null || quitDate > today) return Stats(null, null, passed, Savings.NotStarted, null)
+    val used = effective.filter { it.unitsUsed > 0 }
+    val scheduled = scheduleStart(limits)?.takeIf { !habit.vaping && it <= today }
+    val savingFrom = listOfNotNull(quitDate?.takeIf { it <= today }, scheduled).minOrNull()
+    val savings = if (savingFrom == null) Savings.NotStarted else {
+        savings(habit, used.filter { it.localDate >= savingFrom }, savingFrom.daysUntil(today) + fractionOfDay(today, now, zone))
+    }
+    if (quitDate == null || quitDate > today) return Stats(null, null, passed, savings, null)
 
-    val uses = effective.filter { it.unitsUsed > 0 && it.localDate >= quitDate }
+    val uses = used.filter { it.localDate >= quitDate }
     val completed = quitDate.daysUntil(today)
     val daysWithUse = uses.map { it.localDate }.filter { it < today }.distinct().size
 
@@ -96,7 +103,7 @@ fun calculateStats(habit: Habit, events: Collection<Event>, now: Instant, zone: 
         // A use dated in the future by a wrong clock reads as "just now", never as a negative time.
         currentRun = (now - runStart).coerceAtLeast(Duration.ZERO),
         cravingsPassed = passed,
-        savings = savings(habit, uses, completed + fractionOfDay(today, now, zone)),
+        savings = savings,
         cutDown = if (habit.goal == Goal.CutDown) {
             CutDownProgress(
                 used = uses.filter { it.localDate < today }.sumOf { it.unitsUsed },

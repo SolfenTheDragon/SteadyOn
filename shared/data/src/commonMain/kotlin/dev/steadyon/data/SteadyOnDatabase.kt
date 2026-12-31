@@ -23,9 +23,9 @@ const val DATABASE_FILE_NAME = "steadyon.db"
     entities = [
         HabitRow::class, EventRow::class, PlanRow::class, ReasonRow::class, AlertRow::class, SettingRow::class,
         DatasetRow::class, HeldEventRow::class, ReceiptRow::class, SyncStateRow::class,
-        CravingSessionRow::class,
+        CravingSessionRow::class, DailyLimitRow::class,
     ],
-    version = 2,
+    version = 3,
 )
 @ConstructedBy(SteadyOnDatabaseConstructor::class)
 abstract class SteadyOnDatabase : RoomDatabase() {
@@ -48,6 +48,16 @@ object Migration1To2 : Migration(1, 2) {
     }
 }
 
+/** Adds the steps of a cutting-down schedule. */
+object Migration2To3 : Migration(2, 3) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `daily_limit` " +
+                "(`habitId` TEXT NOT NULL, `fromDate` TEXT NOT NULL, `perDay` INTEGER, PRIMARY KEY(`habitId`, `fromDate`))",
+        )
+    }
+}
+
 /** On an iPhone, SQLite's usual wait ends while data is still in the drive's own memory. Other systems ignore this. */
 private class DurableDriver(private val bundled: BundledSQLiteDriver = BundledSQLiteDriver()) : SQLiteDriver by bundled {
     override fun open(fileName: String): SQLiteConnection =
@@ -60,7 +70,7 @@ fun RoomDatabase.Builder<SteadyOnDatabase>.buildSteadyOn(context: CoroutineConte
         // deleted its own copy. In this mode every entry is on the disk before saving counts as done.
         .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
         .setQueryCoroutineContext(context)
-        .addMigrations(Migration1To2)
+        .addMigrations(Migration1To2, Migration2To3)
         .build()
 
 @Dao
@@ -84,6 +94,22 @@ interface SteadyOnDao {
 
     @Query("SELECT * FROM habit ORDER BY id LIMIT 1")
     fun watchHabit(): Flow<HabitRow?>
+
+    @Query("SELECT * FROM daily_limit WHERE habitId = :habitId ORDER BY fromDate")
+    suspend fun limits(habitId: String): List<DailyLimitRow>
+
+    @Query("SELECT * FROM daily_limit WHERE habitId = :habitId ORDER BY fromDate")
+    fun watchLimits(habitId: String): Flow<List<DailyLimitRow>>
+
+    @Upsert
+    suspend fun saveLimits(limits: List<DailyLimitRow>)
+
+    /** Dates are stored as YYYY-MM-DD, which sort as text. */
+    @Query("DELETE FROM daily_limit WHERE habitId = :habitId AND fromDate >= :from")
+    suspend fun deleteLimitsFrom(habitId: String, from: String)
+
+    @Query("DELETE FROM daily_limit")
+    suspend fun eraseLimits()
 
     @Upsert
     suspend fun savePlan(plan: PlanRow)
