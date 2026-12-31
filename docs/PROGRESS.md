@@ -57,7 +57,8 @@ the review before going public, the app's privacy page was corrected: it left ou
 
 **Open-source licenses: built (2026-12-31).** Settings > Open-source licenses shows the notices of the 236 libraries in the two Android apps. The watch
 app carries the same file but has no page for it. `scripts/licenses.py` writes it and stops at a license it doesn't know. **Before sharing the Apple apps,**
-their own libraries, such as Skia, must be added. The project itself still has no license; that is the user's choice.
+their own libraries, such as Skia, must be added. The project itself has no license, by the user's decision (2026-12-31).
+**Never describe a real person's habits in this repository,** not even without a name (user, 2026-12-31).
 On GitHub, secret scanning, push protection and private security reports are on, and an issue form asks people to leave out health details.
 
 **README pictures:** all phone pictures and two of the watch were taken again on 2026-12-31 from the real screens, with made-up data.
