@@ -203,6 +203,8 @@ am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set
 - Check free disk space before starting emulators. Each new one takes 7 to 8 GB. On 2026-12-29 the disk filled up. The
   `SteadyOn_Watch_API30` emulator was scrambled (reset since) and Docker stopped answering, probably for the same reason.
 - UI tests must not close their database while a screen is still open. That crashes SQLite.
+- A watch emulator that is plugged in opens its charging screen a few seconds after starting, on top of any test ("No compose hierarchies found").
+  CI first runs `adb shell dumpsys battery unplug`. With that, 8 of 8 runs passed; without it, 5 of 8 failed, four of them for this reason.
 - To save a picture of each screen while testing, add `-e shots true` after `-w`. They land in the app's `files/shots`.
 
 ## Where things are
