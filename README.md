@@ -6,9 +6,10 @@ already done, and never sets your totals back to zero after a slip.
 - **Private.** No account, ads or tracking. Your history stays on your phone.
 - **Works offline,** on the phone and on the watch.
 - **Kind.** No guilt, no streaks to lose.
+- **At your own pace.** Stop all at once, cut down step by step and then stop, or just cut down.
 
 <p>
-  <img src="docs/images/today.png" width="230" alt="The Today page: 20 smoke-free days out of 21, 27 cravings passed, $133 saved, and a large Craving right now button">
+  <img src="docs/images/today.png" width="230" alt="The Today page: 20 smoke-free days out of 21, 27 cravings passed, $149 saved, and a large Craving right now button">
   <img src="docs/images/craving.png" width="230" alt="The craving timer with a breathing guide, and the buttons It passed, Still here and I smoked">
   <img src="docs/images/watch-today.png" width="190" alt="The watch app: 20 smoke-free days, with the buttons Craving and Slipped">
 </p>
@@ -43,7 +44,7 @@ the steps for [Android and Wear OS](docs/ANDROID_INSTALL.md) or [iPhone and Appl
 Setup asks a few short questions. You can skip all but the first, and change anything later in Settings.
 
 1. **What you use** (cigarettes or vapes), and how you want to go about it: stop all at once, cut down and then stop, or just cut
-   down. With vapes there are no daily numbers, so you can stop or just cut down.
+   down. Vapes have no daily numbers, so with them you can stop or cut down (see [If you vape](#if-you-vape)).
 2. **How much you usually use and what it costs,** to work out the money you save. You can choose your currency.
 3. **When cravings usually come,** such as with coffee or after a meal.
 4. **One reason** you want this. You will see it during a craving.
@@ -73,14 +74,34 @@ SteadyOn suggests a smaller number for each week. Four weeks is suggested, and y
 don't know how much you smoke, log for three full days and the app suggests a schedule from that.
 
 Today shows how many you smoked, such as "7 of 12", and when the next one fits. You can turn that time off. **SteadyOn never sends
-an alert to smoke.** Going over your number resets nothing.
+an alert to smoke or vape.** Going over your number resets nothing.
 
-You can also keep parts of the day smoke-free or vape-free, such as the first 30 minutes after you wake up or the last 2 hours
-before bed. If you vape, you can also set a wait between vapes. Today then shows "Waiting until 2:40 PM", with no alert when it ends.
-You choose every length, and whether it grows each week and by how much.
+<p>
+  <img src="docs/images/schedule.png" width="230" alt="Setting up a schedule: stop in 4 weeks, with 16, 12, 8 and then 5 a day, and a stop day">
+  <img src="docs/images/cutting-down.png" width="230" alt="Today while cutting down: 7 of 12 smoked, next one fits after 3:25 PM, and the stop day">
+</p>
 
-Under **Plan > How I am doing this** you can change any number, stay at one for another week, move your stop day, or change to
-another way.
+Under **Plan > How I am doing this** you can:
+
+- Change any number, stay at one for another week, or move your stop day
+- Keep parts of the day **smoke-free**: after you wake up, before bed, or any time you choose
+- Change to another way
+
+A smoke-free time can get longer each week. You choose by how much and for how many weeks.
+
+### If you vape
+
+Puffs are hard to count, so there are no daily numbers. If you choose to cut down, these are under **Plan > How I am doing this**:
+
+- **Vape-free times,** such as the first hour after you wake up or the last hour before bed.
+- **A wait between vapes.** It starts when you tap **I vaped**, and Today shows when it ends. There is no sound or alert.
+
+Both can get longer each week, by as much as you choose. There is little research on cutting down vaping, so go by what works for you.
+
+<p>
+  <img src="docs/images/vape-times.png" width="230" alt="Vape-free times after waking up and before bed, and a 45-minute wait between vapes, each a little longer every week">
+  <img src="docs/images/vape-wait.png" width="230" alt="Today for someone who vapes: 2 days without vaping, 3 times today, waiting until 2:55 PM">
+</p>
 
 ### If you slip
 
@@ -100,12 +121,13 @@ plan. Naming something to do works better than "I will not smoke".
 
 - **Today** shows your days, cravings passed, money saved and the last seven days. "How this is counted" explains each number.
 - **What you have done** lists your milestones with their dates. You can also pick something to save up for.
-- **History** shows every entry, and you can edit or delete any of them. After 10 cravings it also shows when they tend to come.
+- **History** shows every entry, and you can edit or delete any of them. After 10 cravings it also
+  shows how many you got through, when they tend to come, and a plan for that moment.
 
 <p>
   <img src="docs/images/plan.png" width="230" alt="The Plan page: if coffee, then take a short walk, with two personal reasons below">
-  <img src="docs/images/done.png" width="230" alt="What you have done: milestones with dates, and savings toward concert tickets">
-  <img src="docs/images/history.png" width="230" alt="The History page: cravings by time of day and by trigger">
+  <img src="docs/images/done.png" width="230" alt="What you have done: milestones with dates, and $149 of $150 saved for concert tickets">
+  <img src="docs/images/history.png" width="230" alt="The History page: You got through 27 cravings, most often in the morning, with coffee as the most common trigger and your plan">
 </p>
 
 ### Check-in alerts
@@ -122,6 +144,7 @@ Set up the phone app first. Then the watch can:
 - **Ask what set it off** after a craving or slip. One tap answers, or you skip it.
 - **Log a slip or medication,** and undo what you logged by mistake for 15 seconds.
 - **Show today's number** if you are cutting down, and when the next one fits. It never alerts you.
+  Smoke-free times, vape-free times and the wait between vapes show only on the phone.
 
 You can add SteadyOn to your watch face, and on Wear OS also as a tile. If you leave a running timer on Wear OS, a small icon on the
 watch face takes you back. Newer watches ask for permission first: the button is at the bottom of the watch app's first
@@ -150,8 +173,8 @@ Your history is **not** in your phone's cloud backup. If you lose the phone, onl
 2. Keep the file somewhere other than this phone.
 3. To bring it back, use **Restore a copy** in Settings, or **I have a saved copy** during setup.
 
-**Nobody can recover a forgotten passphrase,** so write it down somewhere safe. The copy leaves out some settings, such as
-what you are saving for.
+**Nobody can recover a forgotten passphrase,** so write it down somewhere safe. The copy includes your schedule, but
+leaves out some settings, such as what you are saving for.
 
 ## Common questions
 
@@ -159,9 +182,10 @@ what you are saving for.
 | --- | --- |
 | Why isn't today counted yet? | A day joins your total once it is over |
 | Why does it say "Not started yet" for money? | You are in the practice period. Choose a start date in Settings |
-| The money saved looks wrong | Check your amounts and price in Settings, under "My goal and amounts" |
+| The money saved looks wrong | Check your amounts and price in Settings, under "My usual amount and costs" |
 | The watch says "Open SteadyOn on your phone" | Finish setup on the phone, and keep the two close together for a moment |
 | The watch says "Waiting to sync" | Your entry is safe on the watch. It is sent when the phone is in reach |
+| Why is there no alert when the next one fits, or a wait ends? | It would remind you to smoke or vape. Open the app to see the time |
 | No alerts appear | Allow notifications for SteadyOn in your phone's settings |
 | Can I use it for alcohol or other drugs? | No. Stopping alcohol or some medicines suddenly can be dangerous. Talk to a doctor first |
 
@@ -170,5 +194,6 @@ what you are saving for.
 - **Where things stand and how to build and test:** [docs/PROGRESS.md](docs/PROGRESS.md)
 - The original brief: [docs/BRIEF.md](docs/BRIEF.md), and the [decisions](docs/DECISIONS.md) made since
 - Research behind the design: [interface](docs/UX_RESEARCH.md), [psychology](docs/PSYCHOLOGY_RESEARCH.md),
+  [cutting down](docs/CUTTING_DOWN_RESEARCH.md), [statistics](docs/STATS_RESEARCH.md), [watch](docs/WATCH_RESEARCH.md),
   [other habits](docs/GENERALIZING_RESEARCH.md)
 - Sources for the app's health statements: [docs/CONTENT_SOURCES.md](docs/CONTENT_SOURCES.md)

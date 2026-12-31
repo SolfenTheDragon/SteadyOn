@@ -43,11 +43,13 @@ Last updated 2026-12-31. **Milestone 4 (hardening) is finished as far as emulato
 down. Four weeks is suggested and can be changed, as can every number. Today shows the count and when the next one fits. The user decided that
 the app must never remind anyone to smoke. Reasons and rules: [CUTTING_DOWN_RESEARCH.md](CUTTING_DOWN_RESEARCH.md) and D60 to D65. Smoke-free and
 vape-free times, a button for the stop day, and keeping these in a saved copy were added the same day (D66 to D68). The watch does not know smoke-free
-times, so it then shows only the count. The README pictures of the phone were not taken again.
+times, so it then shows only the count.
 
 **Free times and waits for vaping: built (2026-12-31).** Free times can follow waking up or bedtime, every free time has its own weekly
 steps, and people who vape can set a wait between vapes. It is shown only on Today, never as an alert (D73, D74). "After I wake up" uses the usual
 wake-up time. The watch shows neither. **Open question for users:** does a wait without a sound still help?
+
+**README pictures:** all phone pictures and two of the watch were taken again on 2026-12-31 from the real screens, with made-up data.
 
 **Waiting for a decision:** whether to support other habits. The research and a proposal are in
 [GENERALIZING_RESEARCH.md](GENERALIZING_RESEARCH.md). Only its two plan improvements are built (D47, D48), and they were checked at 200% text on a
@@ -55,7 +57,7 @@ wake-up time. The watch shows neither. **Open question for users:** does a wait 
 
 **New cravings card in History: built (2026-12-30).** It starts with "You got through 27 cravings", then says when they come and offers a
 plan. The chart is behind "See the details". Reasons: [STATS_RESEARCH.md](STATS_RESEARCH.md) and D70 to D72. No study shows that it helps people quit, so ask the
-first users how the page makes them feel. The History picture in the README still shows the old card.
+first users how the page makes them feel.
 
 ## What was actually run
 
