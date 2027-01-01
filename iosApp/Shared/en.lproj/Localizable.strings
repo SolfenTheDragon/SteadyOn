@@ -44,6 +44,8 @@
 "trigger_social" = "Being with others";
 "trigger_drinks" = "Having a drink";
 "trigger_waking" = "Waking up";
+"trigger_low" = "Feeling low";
+"trigger_nearby" = "One nearby";
 "waiting_to_sync" = "Waiting to sync";
 "widget_description" = "Your days. Tap to start the craving timer.";
 "widget_open" = "Start the craving timer";

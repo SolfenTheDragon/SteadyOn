@@ -290,7 +290,7 @@ private struct Advice: View {
 }
 
 /// The phone's stored IDs, which never change.
-private let standardTriggers = ["coffee", "meal", "stress", "boredom", "driving", "social", "drinks", "waking"]
+private let standardTriggers = ["coffee", "meal", "stress", "boredom", "driving", "social", "drinks", "waking", "low", "nearby"]
 
 /// An unknown ID is the person's own words, or comes from a newer phone app.
 private func triggerName(_ id: String) -> String {

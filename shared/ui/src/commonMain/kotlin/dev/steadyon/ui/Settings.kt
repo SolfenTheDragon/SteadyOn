@@ -7,9 +7,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import dev.steadyon.data.ImportResult
 import dev.steadyon.data.MIN_PASSPHRASE_LENGTH
+import dev.steadyon.data.ScheduleSettings
 import dev.steadyon.domain.Alert
 import dev.steadyon.domain.Goal
 import dev.steadyon.domain.Habit
+import dev.steadyon.domain.covers
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
@@ -26,12 +28,13 @@ import org.jetbrains.compose.resources.stringResource
 fun SettingsPage(model: AppModel, habit: Habit, open: (String) -> Unit, onBack: () -> Unit) {
     val settings by model.repository.settings.collectAsState(emptyMap())
     val limits by model.repository.limits.collectAsState(emptyList())
+    val schedule by model.repository.scheduleSettings.collectAsState(ScheduleSettings())
     var editingAmounts by rememberSaveable { mutableStateOf(false) }
     Page(stringResource(Res.string.settings), onBack) {
         Group(stringResource(Res.string.settings_quit_title)) {
             ListRow(
                 stringResource(Res.string.settings_way),
-                "${wayText(habit, limits, model.today)}. " + stringResource(
+                "${wayText(habit, limits, schedule, model.today)}. " + stringResource(
                     if (habit.goal == Goal.Stop) Res.string.settings_stop_day else Res.string.settings_date, habit.quitDate?.let(::formatDate) ?: stringResource(Res.string.settings_no_date),
                 ),
             ) { open(Routes.SCHEDULE) }
@@ -75,7 +78,8 @@ private fun Alerts(model: AppModel, habit: Habit) {
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.padding(20.dp, 8.dp)) { Label(stringResource(Res.string.alerts_note)) }
     alerts.forEach { alert ->
-        SwitchRow(formatTime(alert.time), null, alert.enabled) { on -> model.change { saveAlert(alert.copy(enabled = on, ignoredCount = 0)) } }
+        val note = if (alert.isMedicine) stringResource(Res.string.medicine_remind) else if (alert.isWeekly) stringResource(Res.string.alert_weekly, formatWeekday(alert.days.first())) else null
+        SwitchRow(formatTime(alert.time), note, alert.enabled) { on -> model.change { saveAlert(alert.copy(enabled = on, ignoredCount = 0)) } }
         FlowRow(Modifier.padding(horizontal = 8.dp)) {
             val time = formatTime(alert.time)
             EntryButton(stringResource(Res.string.alert_move), stringResource(Res.string.alert_move_named, time)) { picking = alert.id }
@@ -88,10 +92,11 @@ private fun Alerts(model: AppModel, habit: Habit) {
             if (!denied) picking = ""
         }
     }
-    if (denied) Text(stringResource(Res.string.alert_denied), Modifier.padding(20.dp, 4.dp))
+    if (denied) ListNote(stringResource(Res.string.alert_denied))
     picking?.let { id ->
         val existing = alerts.firstOrNull { it.id == id }
-        TimeDialog(existing?.time ?: LocalTime(9, 0), { picking = null }) { time ->
+        // The evening first. With one there already, the morning.
+        TimeDialog(existing?.time ?: if (alerts.covers(CHECK_IN_TIME)) LocalTime(9, 0) else CHECK_IN_TIME, { picking = null }) { time ->
             val alert = existing?.copy(time = time, ignoredCount = 0, asked = false)
                 ?: Alert(model.device.newId(), habit.id, time, DayOfWeek.entries.toSet(), enabled = true)
             model.change { saveAlert(alert) }
@@ -215,7 +220,7 @@ fun HelpPage(model: AppModel, habit: Habit, onBack: () -> Unit) = Page(stringRes
         ListRow(stringResource(Res.string.help_988)) { platform.dial("988") }
         ListRow(stringResource(Res.string.help_911)) { platform.dial("911") }
     }
-    Text(stringResource(Res.string.help_best_chance))
+    Text(words(Res.string.help_best_chance, Res.string.help_best_chance_vape))
     Group(stringResource(Res.string.help_read)) {
         ListRow(stringResource(Res.string.help_cdc)) { platform.openUrl(SmokingPack.CDC_URL) }
         ListRow(stringResource(Res.string.help_smokefree)) { platform.openUrl(SmokingPack.SMOKEFREE_URL) }

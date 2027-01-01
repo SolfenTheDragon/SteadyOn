@@ -1,7 +1,7 @@
 # What would make SteadyOn more effective, and the best defaults
 
 Looked up 2027-01-01. Two questions: which features would most improve someone's chances, and what should be filled in before they
-change anything? **Nothing here is built yet.**
+change anything? **Built the same day**, on the phone, with the recommended answers to the three questions at the end. Where the app differs, see D75 to D84.
 
 **How far each source was read:** "full text" means the relevant parts of the paper, "page" the official web page, "abstract" only that.
 It builds on [PSYCHOLOGY_RESEARCH.md](PSYCHOLOGY_RESEARCH.md) and [CUTTING_DOWN_RESEARCH.md](CUTTING_DOWN_RESEARCH.md) and doesn't repeat them.
@@ -147,7 +147,7 @@ the slip page is closed. Programs that worked answered a slip with several messa
 They now have no "Cut down, then stop", only free times and waits with no end in view. Offer the same choice with a stop day, the growing times as the way there. The
 evidence supports quitting programs for vaping. For vaping less, there is [one trial with 17 people](https://pubmed.ncbi.nlm.nih.gov/41288132/).
 
-## Fix first: two findings in the current app
+## Fix first: two findings in the app of that day (both fixed)
 
 1. **Stop day.** Someone who chooses to stop and taps through setup ends up with no date, in a practice period that never ends.
 2. **Medicine and vaping.** Help tells everyone that counseling plus medication "gives you the best chance of quitting". The source is about smoking. For vaping it

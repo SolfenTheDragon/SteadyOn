@@ -1,5 +1,8 @@
 package dev.steadyon.ui
 
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -83,6 +86,7 @@ private fun Cravings(model: AppModel, habit: Habit, events: List<Event>) = Panel
     }
     val part = patterns.clearPart
     if (part != null) Text(stringResource(mostly.getValue(part)))
+    patterns.timeToCheckIn()?.let { CheckInBefore(model, habit, it) }
     patterns.clearTrigger?.let { TriggerStep(model, habit, it) }
     var open by rememberSaveable { mutableStateOf(false) }
     TextButton({ open = !open }, Modifier.heightIn(min = 52.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
@@ -108,6 +112,22 @@ private val partNames = mapOf(
     DayPart.Night to Res.string.time_night, DayPart.Morning to Res.string.time_morning,
     DayPart.Afternoon to Res.string.time_afternoon, DayPart.Evening to Res.string.time_evening,
 )
+
+/** A check-in shortly before the hardest hour. Only offered, and not beside two others or one close by. */
+@Composable
+private fun CheckInBefore(model: AppModel, habit: Habit, time: LocalTime) {
+    val alerts = model.repository.alerts.collectAsState(null).value ?: return
+    val scope = rememberCoroutineScope()
+    var denied by rememberSaveable { mutableStateOf(false) }
+    if (alerts.covers(time) || alerts.count { it.enabled && !it.isMedicine } >= SUGGESTED_MAX_ALERTS) return
+    QuietButton(stringResource(Res.string.pattern_check_in, formatTime(time))) {
+        scope.launch {
+            denied = !model.platform.requestNotificationPermission()
+            if (!denied) model.change { saveAlert(Alert(model.device.newId(), habit.id, time, DayOfWeek.entries.toSet(), enabled = true)) }
+        }
+    }
+    Label(stringResource(if (denied) Res.string.alert_denied else Res.string.pattern_check_in_note))
+}
 
 /** The plan for this trigger, or an offer to make one. */
 @Composable

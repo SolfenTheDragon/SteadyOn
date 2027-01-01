@@ -57,6 +57,9 @@
     <string name="trigger_social">Being with others</string>
     <string name="trigger_drinks">Having a drink</string>
     <string name="trigger_waking">Waking up</string>
+    <string name="trigger_low">Feeling low</string>
+    <!-- Cigarettes or a vape: short, and right for both. -->
+    <string name="trigger_nearby">One nearby</string>
     <string name="timer_running">Timer</string>
     <string name="timer_channel">Running timer</string>
     <string name="show_timer">Show a running timer on the watch face</string>

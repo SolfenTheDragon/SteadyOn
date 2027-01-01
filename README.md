@@ -45,14 +45,15 @@ needs a computer. For iPhone and Apple Watch there is no download, only [steps t
 Setup asks a few short questions. You can skip all but the first, and change anything later in Settings.
 
 1. **What you use** (cigarettes or vapes), and how you want to go about it: stop all at once, cut down and then stop, or just cut
-   down. Vapes have no daily numbers, so with them you can stop or cut down (see [If you vape](#if-you-vape)).
+   down.
 2. **How much you usually use and what it costs,** to work out the money you save. You can choose your currency.
-3. **When cravings usually come,** such as with coffee or after a meal.
+3. **When cravings usually come,** such as with coffee or after a meal. You can also decide right there what you will do instead.
 4. **One reason** you want this. You will see it during a craving.
-5. **Your start date or schedule.** To stop all at once, pick today, another day or "Not sure yet". To cut down, SteadyOn suggests
-   a schedule (see below).
+5. **Your stop day or schedule.** To stop all at once, one week from today is suggested. Today, another day or "Not sure yet" work
+   too. To cut down, SteadyOn suggests a schedule (see below).
+6. **Whether you want one check-in a day,** at 8 PM. Say "No thanks" and there are no alerts at all.
 
-Until your start date you are in a **practice period**. You just log what happens, which shows you what sets cravings off.
+Until your stop day or start date you are in a **practice period**. You just log what happens, which shows you what sets cravings off.
 
 Moving from another phone? Tap **I have a saved copy** on the first screen.
 
@@ -63,11 +64,17 @@ Moving from another phone? Tap **I have a saved copy** on the first screen.
 Tap **Craving right now**. A 3-minute timer starts at once, with no questions first. While it runs you can:
 
 - **Breathe** along with the circle
-- **Notice it:** watch the craving rise and fade without fighting it
+- **Notice it:** one of four short exercises, such as picturing the craving as a wave
 - Look at your own **Reasons** and **Plan**, once you have added them
 
 Then tap **It passed**, **Still here** for another round with something different to try, or **I smoked**. You can note what
-set it off and what helped, or skip that. The timer keeps going if you leave the app.
+set it off and what helped, or skip that. Next time the timer opens on what helped you most. It keeps going if you leave the app.
+
+### Around your stop day
+
+- **Day by day:** from a week before your stop day, Today shows one short card a day, such as what withdrawal feels like or what to do when
+  someone offers you one. After two weeks they come less often, and after eight weeks they end. Earlier cards are under **Plan > Day by day**.
+- **Getting ready:** a short list for the two weeks before, such as throwing things away and telling someone. All of it is optional.
 
 ### If you are cutting down
 
@@ -92,10 +99,12 @@ A smoke-free time can get longer each week. You choose by how much and for how m
 
 ### If you vape
 
-Puffs are hard to count, so there are no daily numbers. If you choose to cut down, these are under **Plan > How I am doing this**:
+Puffs are hard to count, so there are no daily numbers. **Cut down, then stop** instead uses vape-free times and waits that grow each week
+until your stop day. You can change these under **Plan > How I am doing this**:
 
 - **Vape-free times,** such as the first hour after you wake up or the last hour before bed.
-- **A wait between vapes.** It starts when you tap **I vaped**, and Today shows when it ends. There is no sound or alert.
+- **A wait between vapes.** It starts when you tap **I vaped**, and Today shows when it ends. There is no sound or alert. After three
+  days of logging, SteadyOn suggests a wait a little longer than your usual one.
 
 Both can get longer each week, by as much as you choose. There is little research on cutting down vaping, so go by what works for you.
 
@@ -107,7 +116,7 @@ Both can get longer each week, by as much as you choose. There is little researc
 ### If you slip
 
 Tap **I slipped**. A slip takes away that one day and nothing else: your other days, cravings passed and milestones stay.
-The app then offers one next step, such as a plan for next time. Tapped it by mistake? Tap **Undo**.
+The app then offers one next step, such as a plan for next time, and once more the day after. Tapped it by mistake? Tap **Undo**.
 
 <p>
   <img src="docs/images/slip.png" width="230" alt="After a slip: Thanks for logging it, 20 of 21 days smoke-free, and the question What set it off">
@@ -117,6 +126,11 @@ The app then offers one next step, such as a plan for next time. Tapped it by mi
 
 On the **Plan** page, choose a hard moment and what you will do instead: "If coffee, then take a short walk." Start with one
 plan. Naming something to do works better than "I will not smoke".
+
+### If you use medicine
+
+Under **Plan > Medicine to help** you can say whether you use medicine to quit. If you do, you can set a daily reminder. If you use gum or
+lozenges, the craving timer also reminds you that you have them. SteadyOn gives no advice about doses.
 
 ### See how far you have come
 
@@ -133,7 +147,8 @@ plan. Naming something to do works better than "I will not smoke".
 
 ### Check-in alerts
 
-There are none unless you add them in **Settings**. An alert can come some minutes late, or up to an hour late if the phone
+There are none unless you say yes in setup or add them in **Settings**. Tapping one opens the app, and **Start timer** starts a timer.
+After five weeks of daily check-ins, SteadyOn asks whether you still want them. An alert can come some minutes late, or up to an hour late if the phone
 has been asleep. With **Discreet alerts**, which is on at first, alerts never mention smoking.
 
 ### On the watch

@@ -23,11 +23,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.steadyon.ui.resources.*
+import dev.steadyon.domain.EventKind
 import dev.steadyon.domain.WinKind
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private enum class Tool { Breathe, Notice, Reasons, Plan }
+
+private val exercises = listOf(Res.string.notice_text, Res.string.notice_wave, Res.string.notice_senses, Res.string.notice_thought)
 
 private const val IN_MS = 4000
 private const val OUT_MS = 6000
@@ -60,13 +63,23 @@ fun Craving(model: AppModel, lessMotion: Boolean, onLeave: () -> Unit, onSmoked:
             delay(200)
         }
     }
-    var tool by rememberSaveable { mutableStateOf(Tool.Breathe) }
+    var picked by rememberSaveable { mutableStateOf<Tool?>(null) }
+    val settings by model.repository.settings.collectAsState(emptyMap())
     val reasons by model.repository.reasons.collectAsState(emptyList())
     val plans by model.repository.plans.collectAsState(emptyList())
-    val events by remember { model.history }.collectAsState(emptyList())
+    val log by remember { model.history }.collectAsState(null)
+    val events = log.orEmpty()
     val helped = helpedBefore(events)
     // An empty tool would only disappoint at a hard moment.
     val tools = Tool.entries.filter { (it != Tool.Reasons || reasons.isNotEmpty()) && (it != Tool.Plan || plans.isNotEmpty() || helped.isNotEmpty()) }
+    // Opens on what helped this person most often, so it is there without looking for it.
+    val best = mapOf(
+        stringResource(Res.string.helped_breathing) to Tool.Breathe, stringResource(Res.string.helped_waiting) to Tool.Notice,
+        stringResource(Res.string.helped_reasons) to Tool.Reasons, stringResource(Res.string.helped_moving) to Tool.Plan, stringResource(Res.string.helped_talking) to Tool.Plan,
+    )[helped.firstOrNull()]
+    val tool = picked ?: best?.takeIf { it in tools } ?: Tool.Breathe
+    // A different one each time, and again with "Another one".
+    var skipped by rememberSaveable { mutableStateOf(0) }
 
     Page(
         null, centered = true,
@@ -82,7 +95,7 @@ fun Craving(model: AppModel, lessMotion: Boolean, onLeave: () -> Unit, onSmoked:
                 QuietButton(stringResource(Res.string.still_here), Modifier.weight(1f)) {
                     again = true
                     // What was tried didn't help enough, so offer the next thing.
-                    tool = tools[(tools.indexOf(tool) + 1) % tools.size]
+                    picked = tools[(tools.indexOf(tool) + 1) % tools.size]
                     model.change { stillHere() }
                 }
                 QuietButton(words(Res.string.i_smoked, Res.string.i_vaped), Modifier.weight(1f), onSmoked)
@@ -97,27 +110,29 @@ fun Craving(model: AppModel, lessMotion: Boolean, onLeave: () -> Unit, onSmoked:
             stringResource(if (again) Res.string.still_here_note else Res.string.craving_fact),
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
+        // Until the log is read, the best tool isn't known, and changing it would move the buttons.
+        if (log == null) return@Page
         TimerRing(left, breathing = tool == Tool.Breathe, lessMotion)
-        ToolPicker(tools, tool) { tool = it }
+        ToolPicker(tools, tool) { picked = it }
         when (tool) {
             Tool.Breathe -> Unit
-            Tool.Notice -> Panel { Text(stringResource(Res.string.notice_text), style = MaterialTheme.typography.bodyLarge) }
+            Tool.Notice -> Panel {
+                Text(stringResource(exercises[(events.count { it.kind == EventKind.Craving && it.id != session?.cravingId } + skipped) % exercises.size]), style = MaterialTheme.typography.bodyLarge)
+                QuietButton(stringResource(Res.string.notice_another)) { skipped++ }
+            }
             Tool.Reasons -> Panel {
                 reasons.forEach { Text(it.text, style = MaterialTheme.typography.titleLarge) }
             }
             Tool.Plan -> Panel {
-                plans.forEach {
-                    Text(
-                        stringResource(Res.string.plan_short, midSentence(triggerName(it.trigger)), midSentence(it.response)),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
+                plans.forEach { PlanText(it) }
                 if (helped.isNotEmpty()) {
                     Label(stringResource(Res.string.helped_before))
                     helped.forEach { Text(it, style = MaterialTheme.typography.titleMedium) }
                 }
             }
         }
+        // Only for someone who said they use these. Never how much or how often.
+        if (settings[Settings.MEDICINE] == "yes" && settings[Settings.MEDICINE_FAST] == "true") Label(stringResource(Res.string.craving_medicine))
     }
 }
 

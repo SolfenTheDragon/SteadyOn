@@ -1,5 +1,6 @@
 package dev.steadyon.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
@@ -247,12 +248,36 @@ fun SwitchRow(text: String, note: String?, checked: Boolean, onChange: (Boolean)
 fun Choice(text: String, selected: Boolean, onClick: () -> Unit) =
     FilterChip(selected, onClick, { Text(text) }, Modifier.heightIn(min = 48.dp), leadingIcon = if (selected) ({ Text("✓") }) else null, shape = RoundedCornerShape(12.dp))
 
+/** The usual ones, then the person's own, then a way to add another. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TriggerChoices(selected: Set<String>, onToggle: (String) -> Unit) =
+fun TriggerChoices(selected: Set<String>, onToggle: (String) -> Unit) {
+    var adding by rememberSaveable { mutableStateOf(false) }
+    val all = (SmokingPack.triggers.keys + LocalOwnTriggers.current + selected).distinct()
+    val names = all.associateWith { triggerName(it) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SmokingPack.triggers.keys.forEach { id -> Choice(triggerName(id), id in selected) { onToggle(id) } }
+        names.forEach { (id, name) -> Choice(name, id in selected) { onToggle(id) } }
+        Choice(stringResource(Res.string.trigger_other), false) { adding = true }
     }
+    if (adding) {
+        var text by rememberSaveable { mutableStateOf("") }
+        // A comma separates triggers where several are stored, and the watch leaves out longer ones.
+        val typed = text.replace(',', ' ').trim()
+        FormDialog(stringResource(Res.string.trigger_other), typed.isNotEmpty() && typed.length <= MAX_OWN_TRIGGER, { adding = false }, onSave = {
+            val id = names.entries.firstOrNull { it.value.equals(typed, ignoreCase = true) }?.key ?: typed
+            if (id !in selected) onToggle(id)
+        }, onDelete = null) {
+            OutlinedTextField(
+                text, { text = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.trigger_own)) }, singleLine = true,
+                isError = typed.length > MAX_OWN_TRIGGER, supportingText = { Text(stringResource(Res.string.trigger_own_note, MAX_OWN_TRIGGER)) },
+            )
+        }
+    }
+}
+
+/** A line of text inside a [Group]. */
+@Composable
+fun ListNote(text: String) = Text(text, Modifier.padding(20.dp, 4.dp))
 
 @Composable
 fun NumberField(text: String, label: String, note: String? = null, onChange: (String) -> Unit) {

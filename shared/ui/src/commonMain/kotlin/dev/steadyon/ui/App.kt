@@ -41,6 +41,9 @@ object Routes {
     const val PRIVACY = "privacy"
     const val LICENSES = "licenses"
     const val LICENSE = "license"
+    const val DAYS = "days"
+    const val READY = "ready"
+    const val MEDICINE = "medicine"
 }
 
 /** [openCraving] rises each time an alert or tile asks for the timer. */
@@ -54,8 +57,11 @@ fun App(model: AppModel, openCraving: Int = 0) {
             // Shown for an instant while the database opens.
             habit == null -> Stack(Modifier.fillMaxSize())
             habit.value == null -> Onboarding(model)
-            else -> CompositionLocalProvider(LocalVaping provides habit.value.vaping) {
-                Main(model, habit.value, settings[Settings.LESS_MOTION] == "true", openCraving)
+            else -> {
+                val own by remember { model.ownTriggers }.collectAsState(emptyList())
+                CompositionLocalProvider(LocalVaping provides habit.value.vaping, LocalOwnTriggers provides own) {
+                    Main(model, habit.value, settings[Settings.LESS_MOTION] == "true", openCraving)
+                }
             }
         }
     }
@@ -98,6 +104,9 @@ private fun Main(model: AppModel, habit: Habit, lessMotion: Boolean, openCraving
             composable(Routes.SCHEDULE) { SchedulePage(model, habit) { nav.popBackStack() } }
             composable(Routes.WINS) { WinsPage(model, habit) { nav.popBackStack() } }
             composable(Routes.HELP) { HelpPage(model, habit) { nav.popBackStack() } }
+            composable(Routes.DAYS) { DaysPage(model, habit, open) { nav.popBackStack() } }
+            composable(Routes.READY) { ReadyPage(model, habit, open) { nav.popBackStack() } }
+            composable(Routes.MEDICINE) { MedicinePage(model, habit, open) { nav.popBackStack() } }
             composable(Routes.EXPORT) { ExportPage(model) { nav.popBackStack() } }
             composable(Routes.IMPORT) { ImportPage(model) { nav.popBackStack() } }
             composable(Routes.PRIVACY) { PrivacyPage { nav.popBackStack() } }

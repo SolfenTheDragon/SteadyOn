@@ -28,7 +28,6 @@ import platform.UserNotifications.UNNotification
 import platform.UserNotifications.UNNotificationAction
 import platform.UserNotifications.UNNotificationActionOptionForeground
 import platform.UserNotifications.UNNotificationCategory
-import platform.UserNotifications.UNNotificationDefaultActionIdentifier
 import platform.UserNotifications.UNNotificationPresentationOptionBanner
 import platform.UserNotifications.UNNotificationPresentationOptions
 import platform.UserNotifications.UNNotificationRequest
@@ -39,6 +38,8 @@ import platform.UserNotifications.UNUserNotificationCenterDelegateProtocol
 import platform.darwin.NSObject
 
 private const val CATEGORY = "check_in"
+private const val MEDICINE_CATEGORY = "medicine"
+private const val TAKEN = "taken"
 private const val START = "start_timer"
 private const val ALL_GOOD = "all_good"
 private const val NOT_TODAY = "not_today"
@@ -80,13 +81,19 @@ class IosAlerts(private val repository: Repository, private val scope: Coroutine
             UNNotificationAction.actionWithIdentifier(ALL_GOOD, texts.allGood, 0u),
             UNNotificationAction.actionWithIdentifier(NOT_TODAY, texts.notToday, 0u),
         )
-        center.setNotificationCategories(setOf(UNNotificationCategory.categoryWithIdentifier(CATEGORY, actions, emptyList<String>(), 0u)))
+        val taken = listOf(UNNotificationAction.actionWithIdentifier(TAKEN, texts.taken, 0u))
+        center.setNotificationCategories(
+            setOf(
+                UNNotificationCategory.categoryWithIdentifier(CATEGORY, actions, emptyList<String>(), 0u),
+                UNNotificationCategory.categoryWithIdentifier(MEDICINE_CATEGORY, taken, emptyList<String>(), 0u),
+            ),
+        )
         center.removeAllPendingNotificationRequests()
         val quiet = settings[Settings.ALERTS_QUIET_DATE]?.let(LocalDate::parse)
         for ((alert, at) in upcoming(repository.alerts.first(), IosDevice.now(), timeZoneOrUtc(IosDevice.zoneId()), quiet, MOST_WAITING)) {
             val content = UNMutableNotificationContent()
-            content.setTitle(alertText(discreet, alert.time))
-            content.setCategoryIdentifier(CATEGORY)
+            content.setTitle(alertText(discreet, alert))
+            content.setCategoryIdentifier(if (alert.isMedicine) MEDICINE_CATEGORY else CATEGORY)
             content.setSound(UNNotificationSound.defaultSound)
             val on = NSDateComponents()
             // Phones set to another calendar, such as the Buddhist one, would read 2026 as a year long gone. Others
@@ -125,11 +132,13 @@ class IosAlerts(private val repository: Repository, private val scope: Coroutine
         ) {
             val alertId = didReceiveNotificationResponse.notification.request.identifier.substringBefore('/')
             val action = didReceiveNotificationResponse.actionIdentifier
-            if (action == START || action == UNNotificationDefaultActionIdentifier) openTimer()
+            // A daily check-in is not always a craving, so a plain tap only opens the app.
+            if (action == START) openTimer()
             scope.launch {
                 try {
                     repository.alertAnswered(alertId)
                     if (action == ALL_GOOD) repository.logNow(EventKind.CheckIn)
+                    if (action == TAKEN) repository.logNow(EventKind.Medication)
                     if (action == NOT_TODAY) {
                         val today = IosDevice.now().toLocalDateTime(timeZoneOrUtc(IosDevice.zoneId())).date
                         repository.saveSetting(Settings.ALERTS_QUIET_DATE, today.toString())

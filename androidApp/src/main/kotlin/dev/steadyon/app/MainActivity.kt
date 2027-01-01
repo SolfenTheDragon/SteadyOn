@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent) {
         val alertId = intent.getStringExtra(AlertReceiver.EXTRA_ALERT) ?: return
-        openCraving++
+        if (intent.getBooleanExtra(AlertReceiver.EXTRA_TIMER, false)) openCraving++
         app.scope.launch { AlertReceiver.answer(app, alertId) }
     }
 }

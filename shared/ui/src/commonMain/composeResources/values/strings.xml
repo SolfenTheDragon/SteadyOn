@@ -23,6 +23,12 @@
     <string name="trigger_social">Being with others</string>
     <string name="trigger_drinks">Having a drink</string>
     <string name="trigger_waking">Waking up</string>
+    <string name="trigger_low">Feeling low</string>
+    <string name="trigger_nearby">Cigarettes nearby</string>
+    <string name="trigger_nearby_vape">A vape nearby</string>
+    <string name="trigger_other">Something else</string>
+    <string name="trigger_own">In your own words</string>
+    <string name="trigger_own_note">Up to %1$d characters.</string>
 
     <!-- Onboarding -->
     <string name="welcome_title">Welcome</string>
@@ -91,9 +97,12 @@
     <string name="goal_stop_note">All at once, today or on a day you choose.</string>
     <string name="goal_cut_down_note">Use less than usual, at your own pace.</string>
     <string name="goal_cut_then_stop_note">A smaller number each week, then a stop day.</string>
+    <string name="goal_cut_then_stop_note_vape">Longer vape-free times each week, then a stop day.</string>
     <string name="usual_note">Used only to work out the money you save.</string>
     <string name="usual_note_schedule">Used for your schedule and the money you save.</string>
     <string name="triggers_note">Choose any that fit.</string>
+    <string name="setup_plan">If %1$s, what could you do instead?</string>
+    <string name="setup_plan_note">Optional. Deciding ahead can make a hard moment easier.</string>
     <string name="reason_note">You will see it during a craving.</string>
     <string name="number_error">Enter a number, or leave it empty.</string>
     <string name="triggers_title">When do cravings usually come?</string>
@@ -105,11 +114,17 @@
     <string name="reason_label">Your reason</string>
     <string name="date_title">When would you like to start?</string>
     <string name="date_today">Today</string>
+    <string name="date_week">In one week</string>
+    <string name="date_two_weeks">In two weeks</string>
+    <string name="date_note">A day within the next week or two leaves time to get ready. Today works too.</string>
     <string name="date_choose">Choose a date</string>
     <string name="date_unsure">Not sure yet</string>
     <string name="practice_note">Until then you will be in a practice period. You can log cravings, and each time you smoke or vape. This shows what sets them off, so you can plan for it.</string>
-    <string name="finish">Finish</string>
-
+    <string name="check_in_title">Would one check-in a day help?</string>
+    <string name="check_in_body">A quiet notification at %1$s. On your lock screen it only says "Time for a quick check-in?"</string>
+    <string name="check_in_note">You can change the time or turn it off in Settings.</string>
+    <string name="check_in_yes">Yes</string>
+    <string name="check_in_no">No thanks</string>
     <!-- Today -->
     <string name="days_stop">Smoke-free days</string>
     <string name="days_stop_vape">Vape-free days</string>
@@ -137,6 +152,8 @@
     <string name="cut_down_total_only">%1$s smoked so far</string>
     <string name="practice_title">Practice period</string>
     <string name="practice_starts">Your start date is %1$s.</string>
+    <string name="practice_stops">Your stop day is %1$s.</string>
+    <string name="practice_unset_stop">Choose a stop day when you are ready.</string>
     <string name="practice_unset">Choose a start date when you are ready.</string>
     <string name="plan_short">If %1$s, then %2$s</string>
     <string name="plan_sentence">If: %1$s\nThen: %2$s</string>
@@ -205,6 +222,10 @@
     <string name="schedule_weeks">%1$d weeks</string>
     <string name="schedule_too_soon">Choose a later date, so there is at least one full day before it. To stop sooner, choose to stop all at once.</string>
     <string name="schedule_preview">Your numbers</string>
+    <string name="schedule_hours">Your waking hours</string>
+    <string name="growing_title">What grows until then?</string>
+    <string name="growing_none">Choose at least one.</string>
+    <string name="growing_wait">%1$d min between vapes</string>
     <string name="schedule_from">From %1$s</string>
     <string name="schedule_now">Now</string>
     <string name="schedule_a_day">%1$d a day</string>
@@ -258,6 +279,7 @@
     <string name="wait_add">Set a wait</string>
     <string name="wait_add_note">A pause after each time you vape. You could aim for one puff each time.</string>
     <string name="wait_minutes">Minutes to wait</string>
+    <string name="wait_suggested">Your log shows about %1$d minutes between vapes. This is a little longer.</string>
     <string name="wait_length">%1$d min</string>
     <string name="wait_no_alert">It starts when you tap "I vaped" and shows only on Today. SteadyOn never alerts you when it ends.</string>
     <string name="wait_until">Waiting until %1$s</string>
@@ -301,6 +323,10 @@
     <string name="breathe_in">Breathe in</string>
     <string name="breathe_out">Breathe out</string>
     <string name="notice_text">Where in your body do you feel it?\n\nYou don't have to fight it or act on it. Watch it rise, and watch it fade.</string>
+    <string name="notice_wave">Picture the craving as a wave. It grows, and then it gets smaller, like every wave does.\n\nBreathe slowly and let it roll past.</string>
+    <string name="notice_senses">Look around you. Name five things you can see.\n\nThen three you can hear, and one you can smell.</string>
+    <string name="notice_thought">What is the thought saying? Put "I notice the thought that" in front of it.\n\nIt is a thought, not an order. It can be there while you do something else.</string>
+    <string name="notice_another">Another one</string>
     <string name="it_passed">It passed</string>
     <string name="still_here">Still here</string>
     <string name="still_here_note">That's okay. The timer has started again. Here is something different to try.</string>
@@ -391,6 +417,8 @@
     <string name="mostly_evening">They came most often in the evening.</string>
     <string name="common_trigger">Most common trigger: %1$s</string>
     <string name="pattern_plan">Make a plan for this</string>
+    <string name="pattern_check_in">Add a check-in at %1$s</string>
+    <string name="pattern_check_in_note">Shortly before the hour when cravings came most often.</string>
     <string name="pattern_details">See the details</string>
     <string name="pattern_details_hide">Hide the details</string>
     <string name="patterns_wait">After 10 logged cravings, you will see when they tend to come. So far: %1$d.</string>
@@ -406,7 +434,10 @@
 
     <!-- Alerts. The discreet text must never mention smoking. -->
     <string name="alert_text_discreet">Time for a quick check-in?</string>
-    <string name="alert_text_open">%1$s is often a tough time. Want a head start on it?</string>
+    <string name="alert_text_open">How are the cravings today?</string>
+    <string name="alert_medicine_discreet">Your daily reminder</string>
+    <string name="alert_medicine_open">Time for your medicine?</string>
+    <string name="alert_taken">Done</string>
     <string name="alert_start_timer">Start timer</string>
     <string name="alert_all_good">All good</string>
     <string name="alert_not_today">Not today</string>
@@ -420,6 +451,7 @@
     <string name="help_message_note">Opens your messages app. Nothing is sent until you choose a person and press send.</string>
     <string name="help_message_text">Hi, I could use some support right now. Do you have a few minutes?</string>
     <string name="help_best_chance">Combining counseling with medication gives you the best chance of quitting. Ask a doctor or pharmacist which medication is right for you.</string>
+    <string name="help_best_chance_vape">Medicines made for quitting smoking are not approved in the US for quitting vaping. A doctor can tell you whether one might be right for you.</string>
     <string name="help_cdc">CDC: How to quit</string>
     <string name="help_smokefree">Smokefree.gov</string>
     <string name="help_outside_us">The phone numbers here work only in the US. Elsewhere, use your local emergency number, and ask a doctor or pharmacist about help to quit.</string>
@@ -444,6 +476,7 @@
     <string name="alert_move">Change time</string>
     <string name="alert_move_named">Change time: %1$s</string>
     <string name="alert_keep">Keep it</string>
+    <string name="alert_weekly">Once a week, on %1$s</string>
     <string name="remove">Remove</string>
     <string name="remove_named">Remove: %1$s</string>
     <string name="discreet">Discreet alerts</string>
@@ -474,4 +507,134 @@
     <string name="licenses_note">SteadyOn's phone and watch apps are built with the work of these projects. Tap one to read its license.</string>
     <string name="privacy_title">Privacy</string>
     <string name="privacy_body">Your data stays on your phone. There is no account, advertising or tracking, and the app has no server. The person who gave you this app can't see any of it unless you send them something.\n\nIf you use the watch app, your phone and watch share only what the watch needs: your start date, the days and amounts you logged recently, your usual amount, schedule and waking hours, cravings passed, your common triggers, one plan, and what you log on the watch. On Android, when Bluetooth is unavailable, this may pass through Google's servers. It is end-to-end encrypted, so Google can't read it.\n\nYour data is kept out of cloud backups. If you lose this phone, only a copy you saved yourself can bring it back.\n\nDeleting all data erases everything here. One random code stays, so an old watch can't bring erased logs back. It says nothing about you.</string>
+
+    <!-- Day by day. One short card a day around the stop day. Every health statement is in docs/CONTENT_SOURCES.md. No "must", no blame. -->
+    <string name="days_title">Day by day</string>
+    <string name="days_note">Short cards for the days around your stop day.</string>
+    <string name="days_empty">The first card comes a week before your stop day.</string>
+    <string name="day_put_away">Put away</string>
+    <string name="day_see_plans">See my plans</string>
+    <plurals name="day_before">
+        <item quantity="one">%1$d day until your stop day</item>
+        <item quantity="other">%1$d days until your stop day</item>
+    </plurals>
+    <string name="day_zero">Your stop day</string>
+    <string name="day_after">Day %1$d</string>
+    <string name="day_week_title">A week to get ready</string>
+    <string name="day_week">Being prepared can make the first days easier. Each day brings one small idea here. Take the ones that suit you.</string>
+    <string name="day_tell_title">Let someone know</string>
+    <string name="day_tell">People who get support from family and friends may have an easier time. A short message is enough.</string>
+    <string name="day_tell_message">I plan to stop smoking on %1$s. Your support would mean a lot to me.</string>
+    <string name="day_tell_message_vape">I plan to stop vaping on %1$s. Your support would mean a lot to me.</string>
+    <string name="day_medicine_title">Ask about medicine</string>
+    <string name="day_medicine">Medicine can make withdrawal easier. A doctor or pharmacist can tell you which one might suit you, and it is good to have it ready before your stop day.</string>
+    <string name="day_plan_title">Your hardest moment</string>
+    <string name="day_plan">When is not having one going to be hardest? Deciding now what you will do then can make it easier.</string>
+    <string name="day_hands_title">Something for your hands</string>
+    <string name="day_hands">Sugar-free gum, crunchy snacks, a straw, or something to squeeze can help when a craving comes. You could pick some up this week.</string>
+    <string name="day_hands_vape">Crunchy snacks such as carrots or nuts keep your hands and mouth busy when a craving comes. You could pick some up this week.</string>
+    <string name="day_routine_title">Change one routine</string>
+    <string name="day_routine">Cravings often follow habits. Coffee at another time, or another way to work, can loosen the link. Is there one you could try?</string>
+    <string name="day_eve_title">The evening before</string>
+    <string name="day_eve">Tonight is a good time to throw away cigarettes, lighters and ashtrays. Coat pockets and the car are easy to forget.</string>
+    <string name="day_eve_vape">Tonight is a good time to get rid of vapes, pods, e-liquid and chargers. Bags and the car are easy to forget.</string>
+    <string name="day_stop_title">One craving at a time</string>
+    <string name="day_stop">Keeping busy helps today: a walk, a movie, seeing people. Throw away any cigarettes you still find. When a craving comes, start the timer.</string>
+    <string name="day_stop_vape">Keeping busy helps today: a walk, a movie, seeing people. Get rid of any vape you still find. When a craving comes, start the timer.</string>
+    <string name="day_restless_title">Restless or irritable?</string>
+    <string name="day_restless">That is common right now. It is withdrawal, and it gets weaker with time. A short walk can take the edge off.</string>
+    <string name="day_hardest_title">The hardest stretch</string>
+    <string name="day_hardest">Withdrawal is usually strongest in the first days. The worst of it usually lasts less than two weeks.</string>
+    <string name="day_hardest_vape">The first few weeks are usually the hardest. Taking it one day at a time can help.</string>
+    <string name="day_sleep_title">Trouble sleeping?</string>
+    <string name="day_sleep">That is common at first. It can help to go to bed at the same time each day, and to have less caffeine later in the day.</string>
+    <string name="day_alcohol_title">Drinks</string>
+    <string name="day_alcohol">Alcohol makes a slip more likely. Staying away from it for the first few weeks may make this easier.</string>
+    <string name="day_alcohol_vape">Drinking alcohol can set off a craving to vape. Before you go out, think of what you will do if one comes.</string>
+    <string name="day_food_title">Hungrier than usual?</string>
+    <string name="day_food">That is common too. Healthy snacks within reach can help, such as carrots or nuts. They also keep your hands busy.</string>
+    <string name="day_focus_title">Hard to concentrate?</string>
+    <string name="day_focus">Some people notice this in the first days. It passes. Short breaks and enough sleep can help.</string>
+    <string name="day_one_week_title">A week since your stop day</string>
+    <string name="day_one_week">Think of one moment this week that you got through. What did you do? That can help you again.</string>
+    <string name="day_just_one_title">"Just one"</string>
+    <string name="day_just_one">That thought is a common one. There is no need to argue with it. Notice it, start the timer, and let it pass.</string>
+    <string name="day_slip_title">If you slip</string>
+    <string name="day_slip">A slip is a temporary setback. It doesn't undo what you have done. What set it off shows you what to plan for next.</string>
+    <string name="day_others_title">Around others</string>
+    <string name="day_others">It is fine to ask friends not to smoke around you for now. If someone offers, a short answer is enough: "No, thanks. I quit."</string>
+    <string name="day_others_vape">It is fine to ask friends not to vape around you for now. If someone offers, a short answer is enough: "No, thanks. I quit."</string>
+    <string name="day_low_title">Feeling low?</string>
+    <string name="day_low">Feeling down or irritable is common for a while. Getting out, moving and seeing people can help. If it gets worse or doesn't go away, talk to a health professional.</string>
+    <string name="day_caffeine_title">Coffee and energy drinks</string>
+    <string name="day_caffeine">Caffeine can make you feel tense and jittery. If you have been on edge, a little less of it may help.</string>
+    <string name="day_reason_title">Why you started</string>
+    <string name="day_reason">On a hard day it can help to go back to your reason. Is it still the same one?</string>
+    <string name="day_two_weeks_title">Two weeks since your stop day</string>
+    <string name="day_two_weeks">The worst of withdrawal usually lasts less than two weeks. Cravings can still come, and they fade the longer you go without.</string>
+    <string name="day_two_weeks_vape">The longer you go without vaping, the more your body gets used to being free of nicotine.</string>
+    <string name="day_money_title">Something for yourself</string>
+    <string name="day_money">The money you don't spend adds up. Is there something small you would enjoy?</string>
+    <string name="day_stress_title">When stress comes</string>
+    <string name="day_stress">Slow breaths, stretching, or a short walk can ease it. Trying one on a calm day makes it easier to find on a hard one.</string>
+    <string name="day_next_plan_title">What is still hard?</string>
+    <string name="day_next_plan">Some moments get easier before others. Is there one that could use a plan?</string>
+    <string name="day_thank_title">Someone who helped</string>
+    <string name="day_thanks">If someone has been there for you, they may like to hear how it is going.</string>
+    <string name="day_thank">Send a thank-you</string>
+    <string name="day_thank_message">Thank you for your support these last weeks. It helps.</string>
+    <string name="day_enjoy_title">More of what you enjoy</string>
+    <string name="day_enjoy">Small things you look forward to can lift your mood: music, a hobby, time with a friend. Could you plan one for this week?</string>
+    <string name="day_month_title">A month since your stop day</string>
+    <string name="day_month">This is what you have done so far. It stays yours, whatever a single day brings.</string>
+    <string name="day_trips_title">Trips and celebrations</string>
+    <string name="day_trips">Days outside your routine can bring old cravings back. Before the next one, think of what you will do if that happens.</string>
+    <string name="day_five_weeks_title">Five weeks</string>
+    <string name="day_five_weeks">From here on there is one card a week. Do your plans still fit the moments that are hard now?</string>
+    <string name="day_surprise_title">A craving out of nowhere</string>
+    <string name="day_surprise">A place, a person or a smell can still set one off, even much later. That is normal. Your timer and plans stay right here.</string>
+    <string name="day_worked_title">What worked for you</string>
+    <string name="day_worked">You know more now about what helps you than you did at the start. It is good to remember for a hard day.</string>
+    <string name="day_last_title">Eight weeks</string>
+    <string name="day_last">This is the last card. Everything else stays: the timer, your plans, and what you have done.</string>
+
+    <!-- Getting ready. Ticking is optional, and nothing is ever called missing. -->
+    <string name="ready_title">Getting ready</string>
+    <string name="ready_see">See ideas to get ready</string>
+    <string name="ready_note">A few things that can make your stop day easier.</string>
+    <string name="ready_done">Done so far: %1$d</string>
+    <string name="ready_intro">Pick what suits you. None of it is required.</string>
+    <string name="ready_throw">Throw away cigarettes, lighters and ashtrays</string>
+    <string name="ready_throw_vape">Get rid of vapes, pods, e-liquid and chargers</string>
+    <string name="ready_throw_note">The evening before is a good time.</string>
+    <string name="ready_tell">Let someone know</string>
+    <string name="ready_medicine">Ask a doctor or pharmacist about medicine</string>
+    <string name="ready_plan">Make a plan for a hard moment</string>
+    <string name="ready_hands">Have something for your hands and mouth</string>
+    <string name="ready_hands_note">Such as crunchy snacks or sugar-free gum.</string>
+
+    <!-- Medicine. Never a dose, a number allowed, or a product to buy. -->
+    <string name="medicine_title">Medicine to help</string>
+    <string name="medicine_question">Are you using, or thinking about, medicine to help?</string>
+    <string name="medicine_yes">Yes, I use it</string>
+    <string name="medicine_thinking">I am thinking about it</string>
+    <string name="medicine_no">No</string>
+    <string name="medicine_unanswered">What it can do, and a daily reminder if you use it.</string>
+    <string name="medicine_support">Support for it</string>
+    <string name="medicine_fast">I use gum or lozenges</string>
+    <string name="medicine_fast_note">The craving timer then reminds you that you have them.</string>
+    <string name="medicine_remind">Medicine reminder</string>
+    <string name="medicine_remind_note">Once a day, at a time you choose.</string>
+    <string name="medicine_follow">Follow the package, or the advice of your doctor or pharmacist. SteadyOn gives no advice about doses.</string>
+    <string name="craving_medicine">If you use gum or lozenges, this may be a moment for one. Follow the package or your pharmacist's advice.</string>
+
+    <!-- Questions asked once on Today -->
+    <string name="after_slip">Yesterday was hard. Everything you have done still counts.</string>
+    <string name="ask_date_stop">It has been a week since you set this up. Would you like to pick a stop day now?</string>
+    <string name="ask_date_start">It has been a week since you set this up. Would you like to pick a start date now?</string>
+    <string name="ask_date_yes">Pick a day</string>
+    <string name="review_check_in">You have had a daily check-in at %1$s for five weeks. How would you like to go on?</string>
+    <string name="review_weekly">Once a week</string>
+    <string name="review_daily">Every day</string>
+    <string name="review_stop">Stop them</string>
 </resources>

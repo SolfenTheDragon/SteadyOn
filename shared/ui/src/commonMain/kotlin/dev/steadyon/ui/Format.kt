@@ -3,6 +3,7 @@ package dev.steadyon.ui
 import kotlin.math.roundToLong
 import kotlin.time.Duration
 import kotlin.time.Instant
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -10,6 +11,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format.DayOfWeekNames
 import kotlinx.datetime.format.MonthNames
 import kotlinx.datetime.format.char
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.toLocalDateTime
 
 private val dateFormat = LocalDate.Format {
@@ -27,6 +29,11 @@ private val dayFormat = LocalDate.Format {
     char(' ')
     day(kotlinx.datetime.format.Padding.NONE)
 }
+
+private val weekdayFormat = LocalDate.Format { dayOfWeek(DayOfWeekNames.ENGLISH_FULL) }
+
+/** January 1, 2024 was a Monday. */
+fun formatWeekday(day: DayOfWeek): String = weekdayFormat.format(LocalDate(2024, 1, day.isoDayNumber))
 
 /** Without the year, for days close to today. */
 fun formatDay(date: LocalDate): String = dayFormat.format(date)

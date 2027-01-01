@@ -32,11 +32,19 @@ object SmokingPack {
         "social" to Res.string.trigger_social,
         "drinks" to Res.string.trigger_drinks,
         "waking" to Res.string.trigger_waking,
+        "low" to Res.string.trigger_low,
+        "nearby" to Res.string.trigger_nearby,
     )
 }
 
 /** Whether the person vapes rather than smokes. Only the wording and the cost questions differ. */
 val LocalVaping = staticCompositionLocalOf { false }
+
+/** The longest the watch accepts, see MAX_TRIGGER_LENGTH in the protocol. */
+const val MAX_OWN_TRIGGER = 40
+
+/** Triggers in the person's own words, used before. */
+val LocalOwnTriggers = staticCompositionLocalOf { emptyList<String>() }
 
 @Composable
 fun words(smoking: StringResource, vaping: StringResource, vararg values: Any): String =
@@ -44,4 +52,5 @@ fun words(smoking: StringResource, vaping: StringResource, vararg values: Any): 
 
 /** An unknown ID is the person's own words, or comes from a newer version. */
 @Composable
-fun triggerName(id: String): String = SmokingPack.triggers[id]?.let { stringResource(it) } ?: id
+fun triggerName(id: String): String =
+    if (id == "nearby") words(Res.string.trigger_nearby, Res.string.trigger_nearby_vape) else SmokingPack.triggers[id]?.let { stringResource(it) } ?: id

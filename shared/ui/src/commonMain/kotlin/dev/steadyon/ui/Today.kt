@@ -17,6 +17,8 @@ import dev.steadyon.domain.DayMark
 import dev.steadyon.domain.formatMoneyShort
 import dev.steadyon.domain.lastWeek
 import dev.steadyon.domain.wins
+import dev.steadyon.domain.localDate
+import dev.steadyon.domain.slipYesterday
 import kotlinx.datetime.LocalDate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
@@ -39,11 +41,11 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun Today(model: AppModel, habit: Habit, open: (String) -> Unit, onSlip: () -> Unit) {
     val stats by remember { model.stats }.collectAsState(null)
-    val plans by model.repository.plans.collectAsState(emptyList())
+    val storedPlans by model.repository.plans.collectAsState(null)
     val session by model.repository.session.collectAsState(null)
     val held by model.repository.heldCount.collectAsState(0)
     val exportDue by remember { model.exportDue }.collectAsState(false)
-    val alerts by model.repository.alerts.collectAsState(emptyList())
+    val storedAlerts by model.repository.alerts.collectAsState(null)
     val settings by model.repository.settings.collectAsState(null)
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -104,10 +106,18 @@ fun Today(model: AppModel, habit: Habit, open: (String) -> Unit, onSlip: () -> U
         val log = events ?: return@Page
         val totals = stats ?: return@Page
         val cutting = picture ?: return@Page
-        val today = model.today
+        val plans = storedPlans ?: return@Page
+        val alerts = storedAlerts ?: return@Page
+        val known = settings ?: return@Page
+        // Follows midnight while the screen stays open.
+        val today = day
         val reached = remember(habit, log, cutting.limits, today) { wins(habit, log, model.device.now(), model.zone, cutting.limits) }
-        val newWin = settings?.let { unseenWin(reached, it) }
+        val newWin = unseenWin(reached, known)
         val asking = alerts.firstOrNull { it.shouldAskToChange }
+        val slip = slipYesterday(habit, log, today)?.takeIf { known[Settings.SLIP_SEEN] != it.localDate.toString() }
+        val review = checkInToReview(habit, alerts, known, today)
+        // One question at a time. The day's card waits until there is none.
+        var quiet = false
         if (held > 0) {
             Panel {
                 Subheading(stringResource(Res.string.held_title))
@@ -119,12 +129,18 @@ fun Today(model: AppModel, habit: Habit, open: (String) -> Unit, onSlip: () -> U
             }
         } else if (cutting.askAbout != null) {
             AskAboutDay(model, habit, cutting.askAbout)
-        } else if (settings != null && cutting.offerToStay(habit, today, settings?.get(Settings.STAY_ASKED))) {
+        } else if (cutting.offerToStay(habit, today, known[Settings.STAY_ASKED])) {
             OfferToStay(model, habit, cutting, cutting.today!!.limit)
+        } else if (slip != null) {
+            AfterSlip(model, habit, slip, plans, open)
         } else if (newWin != null) {
             WinCard(model, newWin) { open(Routes.WINS) }
         } else if (asking != null) {
             AskAboutAlert(model, asking)
+        } else if (shouldAskForDate(habit, known, today)) {
+            AskForDate(model, habit, open)
+        } else if (review != null) {
+            ReviewCheckIn(model, review)
         } else if (exportDue) {
             Panel {
                 Text(stringResource(Res.string.export_reminder))
@@ -133,26 +149,29 @@ fun Today(model: AppModel, habit: Habit, open: (String) -> Unit, onSlip: () -> U
                     QuietButton(stringResource(Res.string.not_now)) { model.restartExportReminder() }
                 }
             }
-        }
+        } else quiet = true
 
         val scheduled = cutting.today
         if (scheduled != null) ScheduleHero(habit, cutting, scheduled) { open(Routes.SCHEDULE) }
-        else Hero(habit, totals, lastWeek(habit, log, model.device.now(), model.zone), cutting.startsOn(today).takeIf { !habit.vaping }, settings?.get(Settings.WANTS_SCHEDULE) == "true", cutting.loggedPerDay) { open(Routes.SCHEDULE) }
+        else if (habit.vaping && habit.isCuttingToStop(cutting.limits, cutting.settings, today)) Panel {
+            Heading(stringResource(Res.string.schedule_title))
+            Text(stringResource(Res.string.schedule_stop_day, formatDate(habit.quitDate!!)))
+            QuietButton(stringResource(Res.string.schedule_see)) { open(Routes.SCHEDULE) }
+        } else Hero(habit, totals, lastWeek(habit, log, model.device.now(), model.zone), cutting.startsOn(today).takeIf { !habit.vaping }, known[Settings.WANTS_SCHEDULE] == "true", cutting.loggedPerDay) { open(Routes.SCHEDULE) }
         // Only the later of the two, so there is one time to look at.
         if (cutting.waitUntil != null) PanelButton({ open(Routes.SCHEDULE) }) {
             Text(stringResource(Res.string.wait_until, formatTime(cutting.waitUntil)), style = MaterialTheme.typography.titleMedium)
             Label(stringResource(Res.string.wait_until_note))
         } else cutting.freeUntil?.let { Text(words(Res.string.free_until, Res.string.free_until_vape, formatTime(it)), style = MaterialTheme.typography.titleMedium) }
         if (cramped) lesserActions()
+        val card = if (quiet) cardToShow(habit, today, known) else null
+        if (card != null) TodayCard(model, habit, card, open)
+        if (gettingReady(habit, today) && (card == null || !dayCards.getValue(card).leadsToReady)) ReadyButton(known, open)
         Tiles(totals) { open(Routes.SETTINGS) }
         val plan = plans.firstOrNull()
         PanelButton({ open(Routes.PLAN) }) {
             Label(stringResource(Res.string.plan_label))
-            Text(
-                if (plan == null) stringResource(Res.string.no_plan)
-                else stringResource(Res.string.plan_short, midSentence(triggerName(plan.trigger)), midSentence(plan.response)),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            if (plan == null) Text(stringResource(Res.string.no_plan), style = MaterialTheme.typography.titleMedium) else PlanText(plan)
         }
         if (newWin == null) reached.firstOrNull()?.let {
             PanelButton({ open(Routes.WINS) }) {
@@ -182,7 +201,7 @@ private fun Hero(
             if (loggedPerDay != null) QuietButton(stringResource(Res.string.schedule_see), onClick = onSchedule)
             return@Panel
         }
-        Text(habit.quitDate?.let { stringResource(Res.string.practice_starts, formatDate(it)) } ?: stringResource(Res.string.practice_unset))
+        Text(habit.quitDate?.let { stringResource(if (habit.goal == Goal.Stop) Res.string.practice_stops else Res.string.practice_starts, formatDate(it)) } ?: stringResource(if (habit.goal == Goal.Stop) Res.string.practice_unset_stop else Res.string.practice_unset))
         if (habit.quitDate == null) QuietButton(stringResource(Res.string.date_choose), onClick = onSchedule)
         return@Panel
     }

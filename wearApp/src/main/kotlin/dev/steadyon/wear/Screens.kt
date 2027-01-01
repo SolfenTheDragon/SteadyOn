@@ -416,6 +416,7 @@ private val triggers = linkedMapOf(
     "coffee" to R.string.trigger_coffee, "meal" to R.string.trigger_meal, "stress" to R.string.trigger_stress,
     "boredom" to R.string.trigger_boredom, "driving" to R.string.trigger_driving, "social" to R.string.trigger_social,
     "drinks" to R.string.trigger_drinks, "waking" to R.string.trigger_waking,
+    "low" to R.string.trigger_low, "nearby" to R.string.trigger_nearby,
 )
 
 /** An unknown ID is the person's own words, or comes from a newer phone app. */

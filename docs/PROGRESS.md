@@ -64,8 +64,16 @@ On GitHub, secret scanning, push protection and private security reports are on,
 
 **README pictures:** all phone pictures and two of the watch were taken again on 2026-12-31 from the real screens, with made-up data.
 
-**Research on features and defaults (2027-01-01), nothing built yet:** [EFFECTIVENESS_RESEARCH.md](EFFECTIVENESS_RESEARCH.md). It found two things to fix first: setup
-pre-selects "Not sure yet" as the stop day, and Help gives people who vape medicine advice meant for smoking. Three questions in it wait for the user.
+**Features from the effectiveness research: built on the phone (2027-01-01).** What and why: [EFFECTIVENESS_RESEARCH.md](EFFECTIVENESS_RESEARCH.md) and D75 to D84.
+
+- Setup suggests a stop day in one week, makes the first plan, and offers one check-in a day. Help no longer gives people who vape the advice meant for smoking.
+- Around the stop day: 33 short cards (some worded differently for vaping), a "Getting ready" list, and one card the day after a slip.
+- Medicine: one question, an optional daily reminder, and a line about gum or lozenges during a craving for people who use them.
+- New triggers and triggers in the person's own words, four exercises that take turns, and a timer that opens on what helped before.
+- "Cut down, then stop" for vaping, and a wait suggested from the person's own log.
+
+Left for later: the watch has the two new triggers but no cards, exercises or medicine. The README pictures of setup show the older steps.
+No study tested these features in SteadyOn, so ask the first users whether one card a day feels helpful or like too much.
 
 **Waiting for a decision:** whether to support other habits. The research and a proposal are in
 [GENERALIZING_RESEARCH.md](GENERALIZING_RESEARCH.md). Only its two plan improvements are built (D47, D48), and they were checked at 200% text on a
@@ -79,6 +87,7 @@ first users how the page makes them feel.
 
 | Check | Result |
 | --- | --- |
+| Features from the effectiveness research (2027-01-01) | 88 domain, 50 storage and 9 protocol tests pass, 7 of them new. All 48 phone UI tests pass on Android 16, 15 of them new, one of which opens all 33 cards as someone who vapes and looks for words about smoking. Eight screen checks also pass on 320 x 533 dp at 200% text. All 17 watch UI tests pass on Wear OS 5, and lint passes. By hand on the emulator: setup, the 8 PM alarm, and both notifications with their buttons. They were set off by a command, not by waiting for the time. Found and fixed: a screen left open past midnight kept yesterday's card. Setup tests were changed to the new steps, and the check for reading room now skips dialogs that fit without scrolling. The shared code compiles for iPhone, and the 27 Swift tests pass, but the iPhone reminder was **not run** and the changed trigger list on Apple Watch was **not compiled**. **Not run:** Android 8, Wear OS 3, TalkBack, real devices, setup time by a person |
 | Shared logic tests | 123 pass, 0 fail (2026-12-30, before smoke-free times and the cravings card). They include 3,000 random trips across 11 time zones where watch and phone must count the same days, and an update from the first database version with habits, events, plans, reasons and settings in it |
 | UI tests on the emulators | Phone 24 pass on Android 16 (2026-12-30). An earlier set of 13 also passed on Android 8, the oldest supported; it was not run again since. Watch 17 pass on Wear OS 5 and 3, the oldest supported |
 | Times after waking and before bed, and the wait between vapes (2026-12-31) | 81 domain, 50 storage and 9 protocol tests pass. All 32 phone UI tests pass on Android 16, 3 of them new. The five screen checks pass on 320 x 533 dp at 200% text, and the new pages were looked at. A label was then shortened, and only the 3 new tests ran again. The shared code compiles for iPhone but was **not run** there. **Not run:** Android 8, TalkBack, a real phone, turning the phone in the new dialogs |

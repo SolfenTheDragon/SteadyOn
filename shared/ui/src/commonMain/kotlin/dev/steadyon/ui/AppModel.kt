@@ -6,6 +6,7 @@ import dev.steadyon.data.ReasonRow
 import dev.steadyon.data.Repository
 import dev.steadyon.data.ScheduleSettings
 import dev.steadyon.domain.DAYS_OVER_BEFORE_ASKING
+import dev.steadyon.domain.Alert
 import dev.steadyon.domain.DailyLimit
 import dev.steadyon.domain.Event
 import dev.steadyon.domain.EventKind
@@ -20,6 +21,7 @@ import dev.steadyon.domain.daysOver
 import dev.steadyon.domain.effectiveEvents
 import dev.steadyon.domain.freeUntil
 import dev.steadyon.domain.usesFreeTimes
+import dev.steadyon.domain.usualGap
 import dev.steadyon.domain.waitUntil
 import dev.steadyon.domain.loggedPerDay
 import dev.steadyon.domain.scheduleStart
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalTime
@@ -70,6 +73,17 @@ object Settings {
     const val EXPORT_REMINDER_FROM = "export_reminder_from"
     /** The day the person answered an alert with "Not today". */
     const val ALERTS_QUIET_DATE = "alerts_quiet_date"
+    /** The day the person chose no stop or start day yet. Emptied once they were asked again. */
+    const val UNDATED_SINCE = "undated_since"
+    /** The check-in added in setup and its day, as "id/date". Emptied once the person said how to go on. */
+    const val CHECK_IN_ADDED = "check_in_added"
+    /** The last day card put away, as "stop day/card", so a moved stop day starts the cards again. */
+    const val CARD_SEEN = "card_seen"
+    const val READY_DONE = "ready_done"
+    /** The day of a slip whose card was put away. */
+    const val SLIP_SEEN = "slip_seen"
+    const val MEDICINE = "medicine"
+    const val MEDICINE_FAST = "medicine_fast"
 }
 
 /** Tells "no habit yet" apart from "still reading the database". */
@@ -90,6 +104,8 @@ data class SchedulePicture(
     val waits: Boolean = false,
     /** When that wait ends, while it runs and lasts longer than the free time. */
     val waitUntil: LocalTime? = null,
+    /** Minutes between one logged use and the next, once the log shows it. */
+    val usualGap: Int? = null,
 ) {
     /** The first step, while it is still to come. */
     fun startsOn(date: LocalDate): DailyLimit? = scheduleStart(limits)?.takeIf { it > date }?.let { start -> limits.first { it.from == start } }
@@ -106,7 +122,13 @@ data class OnboardingAnswers(
     val amounts: Amounts = Amounts(),
     val triggers: Set<String> = emptySet(),
     val reason: String = "",
+    /** What to do when the first trigger comes. */
+    val plan: String = "",
+    val checkIn: Boolean = false,
 )
+
+/** When most of a day is behind you. In a trial, a message at this time was often opened. See docs/EFFECTIVENESS_RESEARCH.md. */
+val CHECK_IN_TIME = LocalTime(20, 0)
 
 /**
  * Behind every screen. Changes run in [scope], which outlives the screens, so a tap is saved even if the person
@@ -143,7 +165,14 @@ class AppModel(val repository: Repository, val device: DeviceContext, val platfo
             limits, scheduleToday(habit, limits, events, now, zone, settings.hours, settings.freeTimes), settings,
             dayToAskAbout(habit, limits, events, date), daysOver(habit, limits, events, date), loggedPerDay(habit, events, date),
             freeEnd?.toLocalDateTime(zone)?.time, wait != null, waitEnd?.toLocalDateTime(zone)?.time,
+            if (habit.vaping) usualGap(habit, effectiveEvents(events), date) else null,
         )
+    }.distinctUntilChanged()
+
+    /** Triggers in the person's own words, newest first, so they can be chosen again without typing. */
+    val ownTriggers: Flow<List<String>> = combine(history, repository.plans, repository.settings) { events, plans, settings ->
+        (events.mapNotNull { it.trigger } + plans.map { it.trigger } + settings[Settings.COMMON_TRIGGERS].orEmpty().split(','))
+            .filter { it.isNotBlank() && it !in SmokingPack.triggers }.distinct().take(6)
     }.distinctUntilChanged()
 
     /** Two weeks after setup or after the last copy. */
@@ -175,6 +204,14 @@ class AppModel(val repository: Repository, val device: DeviceContext, val platfo
         saveSetting(Settings.EXPORT_REMINDER_FROM, device.now().toEpochMilliseconds().toString())
         apply(habit, answers.schedule.copy(now = answers.amounts.perDay))
         if (answers.reason.isNotBlank()) saveReason(ReasonRow(device.newId(), habit.id, answers.reason.trim(), 0))
+        val trigger = answers.triggers.firstOrNull()
+        if (trigger != null && answers.plan.isNotBlank()) savePlan(PlanRow(device.newId(), habit.id, trigger, answers.plan.trim(), 0))
+        // Last, because the phone's own question waits for an answer and everything else is saved by then.
+        if (answers.checkIn && platform.requestNotificationPermission()) {
+            val alert = Alert(device.newId(), habit.id, CHECK_IN_TIME, DayOfWeek.entries.toSet(), enabled = true)
+            saveAlert(alert)
+            saveSetting(Settings.CHECK_IN_ADDED, "${alert.id}/$today")
+        }
     }
 
     private suspend fun Repository.saveAmountTexts(amounts: Amounts) {
@@ -188,7 +225,9 @@ class AppModel(val repository: Repository, val device: DeviceContext, val platfo
         val date = today
         val start = ScheduleDraft.firstDay(date)
         val steps = if (draft.usesNumbers(habit.vaping)) draft.steps(date, habit.baselineUnitsPerDay) else emptyList()
+        val growing = draft.growsToStop(habit.vaping)
         val quitDate = when {
+            growing -> draft.lastDay(date)
             draft.way == Way.CutThenStop -> if (steps.isEmpty()) null else draft.lastDay(date)
             // Totals already counted from an earlier start stay.
             steps.isNotEmpty() -> habit.quitDate?.takeIf { it <= date } ?: start
@@ -198,7 +237,15 @@ class AppModel(val repository: Repository, val device: DeviceContext, val platfo
             goal = if (draft.way == Way.CutDown) Goal.CutDown else Goal.Stop, quitDate = quitDate,
             baselineUnitsPerDay = habit.baselineUnitsPerDay ?: draft.amount.takeIf { steps.isNotEmpty() },
         )
-        saveSetting(Settings.WANTS_SCHEDULE, (draft.way == Way.CutThenStop && steps.isEmpty()).toString())
+        val wanted = draft.way == Way.CutThenStop && !growing && steps.isEmpty()
+        saveSetting(Settings.WANTS_SCHEDULE, wanted.toString())
+        saveSetting(Settings.UNDATED_SINCE, if (quitDate == null && !wanted) date.toString() else "")
+        val before = scheduleSettings.first()
+        val hours = draft.hours ?: before.hours
+        if (growing) saveScheduleSettings(draft.growingSettings(before.copy(hours = hours), date))
+        // For vapes, free times before a stop day are what "cut down, then stop" means.
+        else if (habit.vaping && draft.way == Way.StopOnDay) saveScheduleSettings(before.copy(freeTimes = emptyList(), wait = null))
+        else if (steps.isNotEmpty() && hours != before.hours) saveScheduleSettings(before.copy(hours = hours))
         if (steps.isNotEmpty()) saveSchedule(changed, start, steps)
         // A stop day that has come ends the schedule by itself, and the money saved on the way there stays counted.
         else if (changed.goal == Goal.Stop && quitDate != null && quitDate <= date) saveSchedule(changed, date, emptyList())

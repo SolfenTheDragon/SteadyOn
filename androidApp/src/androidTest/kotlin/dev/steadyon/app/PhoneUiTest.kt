@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -42,6 +43,7 @@ import dev.steadyon.domain.Wait
 import dev.steadyon.domain.WakingHours
 import dev.steadyon.domain.Goal
 import dev.steadyon.domain.Habit
+import dev.steadyon.domain.MEDICINE_ALERT
 import dev.steadyon.domain.Savings
 import dev.steadyon.domain.VAPE_UNIT
 import dev.steadyon.domain.effectiveEvents
@@ -50,6 +52,7 @@ import dev.steadyon.ui.App
 import dev.steadyon.ui.AppModel
 import dev.steadyon.ui.Platform
 import dev.steadyon.ui.Settings
+import dev.steadyon.ui.dayCards
 import java.io.File
 import java.util.UUID
 import kotlin.time.Duration.Companion.hours
@@ -172,6 +175,23 @@ class PhoneUiTest {
         compose.onNode(hasText(label) and editable).performScrollTo().performTextReplacement(text)
     }
 
+    /** The last question is whether to have a daily check-in. */
+    private fun finishSetup(checkIn: Boolean = false) {
+        tap("Next")
+        see("Would one check-in a day help?")
+        tap(if (checkIn) "Yes" else "No thanks")
+    }
+
+    private fun gone(text: String) = assertTrue("$text is shown", compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isEmpty())
+
+    private fun setting(key: String) = runBlocking { repository.settings.first() }[key]
+
+    /** A person who vapes and stopped, or will stop, on [quit]. */
+    private fun setUpVaping(quit: String?, goal: Goal = Goal.Stop) {
+        setUp(quit, goal)
+        runBlocking { repository.saveHabit(repository.habit.first()!!.copy(unit = VAPE_UNIT)) }
+    }
+
     private fun events(): List<Event> = runBlocking { effectiveEvents(repository.events.first()) }
 
     @Test
@@ -185,7 +205,7 @@ class PhoneUiTest {
         tap("My family")
         tap("Next")
         tap("Today")
-        tap("Finish")
+        finishSetup()
         see("Your first day")
 
         tap("Craving right now")
@@ -211,12 +231,282 @@ class PhoneUiTest {
         start()
         tap("Just cut down")
         repeat(3) { tap("Skip") }
-        tap("Finish")
-        see("Practice period")
+        finishSetup()
+        // Counting starts at once: with no start date nothing would ever be counted.
+        see("Your first day")
         val saved = runBlocking { repository.habit.first()!! }
         assertEquals(Goal.CutDown, saved.goal)
-        assertNull(saved.quitDate)
+        assertEquals(LocalDate(2026, 1, 12), saved.quitDate)
         assertNull(saved.baselineUnitsPerDay)
+        assertTrue(runBlocking { repository.alerts.first() }.isEmpty())
+        assertEquals(0, platform.askedForNotifications)
+    }
+
+    @Test
+    fun stoppingIsSuggestedInAWeekAndAPlanAndCheckInCanBeMadeInSetup() {
+        start()
+        tap("Stop smoking")
+        tap("Skip")
+        tap("Coffee")
+        see("If coffee, what could you do instead?")
+        tap("Take a short walk")
+        tap("Next")
+        tap("Skip")
+        see("When would you like to stop?")
+        see("Monday, Jan 19")
+        finishSetup(checkIn = true)
+        see("Your stop day is Jan 19, 2026.")
+        see("A week to get ready")
+        compose.waitUntil(10_000) { !setting(Settings.CHECK_IN_ADDED).isNullOrEmpty() }
+        assertEquals(LocalDate(2026, 1, 19), runBlocking { repository.habit.first()!! }.quitDate)
+        assertEquals(LocalTime(20, 0), runBlocking { repository.alerts.first() }.single().time)
+        assertEquals(1, platform.askedForNotifications)
+        val plan = runBlocking { repository.plans.first() }.single()
+        assertEquals("coffee" to "Take a short walk", plan.trigger to plan.response)
+    }
+
+    @Test
+    fun withoutAStopDayOneQuestionComesAfterAWeek() {
+        start()
+        tap("Stop smoking")
+        repeat(3) { tap("Skip") }
+        tap("Not sure yet")
+        finishSetup()
+        see("Choose a stop day when you are ready.")
+        gone("Pick a day")
+        now = Instant.parse("2026-01-19T16:00:00Z")
+        compose.mainClock.advanceTimeBy(21_000)
+        see("It has been a week since you set this up. Would you like to pick a stop day now?")
+        tap("Not now")
+        waitUntilGone("Pick a day")
+        assertEquals("", setting(Settings.UNDATED_SINCE))
+    }
+
+    @Test
+    fun aVapeStopDayIsReachedThroughGrowingTimes() {
+        start()
+        tap("Vapes")
+        tap("Cut down, then stop")
+        repeat(3) { tap("Skip") }
+        see("What grows until then?")
+        see("7:00 AM to 7:30 AM")
+        tap("After I wake up")
+        see("Choose at least one.")
+        tap("After I wake up")
+        tap("Wait between vapes")
+        see("30 min between vapes")
+        see("Stop day: Feb 10, 2026")
+        finishSetup()
+        tap("See my schedule")
+        see("Cut down, then stop. Stop day: Feb 10, 2026")
+        val settings = runBlocking { repository.scheduleSettings.first() }
+        assertEquals(listOf(FreeTime(LocalTime(7, 0), LocalTime(7, 30), Growth(LocalDate(2026, 1, 12), 30, 5), FreeKind.AfterWaking)), settings.freeTimes)
+        assertEquals(Wait(30, Growth(LocalDate(2026, 1, 12), 5, 5)), settings.wait)
+        assertEquals(Goal.Stop to LocalDate(2026, 2, 10), runBlocking { repository.habit.first()!! }.let { it.goal to it.quitDate })
+
+        // Stopping at once takes the steps away.
+        tap("Change my schedule")
+        tap("Stop vaping")
+        tap("Today")
+        tap("Save")
+        see("Your first day")
+        assertEquals(ScheduleSettings(), runBlocking { repository.scheduleSettings.first() })
+    }
+
+    @Test
+    fun aCardADayCanBePutAwayAndReadAgain() {
+        setUp("2026-01-08")
+        start()
+        see("Day 4")
+        see("Alcohol makes a slip more likely. Staying away from it for the first few weeks may make this easier.")
+        tap("Put away")
+        waitUntilGone("Day 4")
+        now = Instant.parse("2026-01-13T16:00:00Z")
+        compose.mainClock.advanceTimeBy(21_000)
+        see("Hungrier than usual?")
+        tap("Plan")
+        tap("Day by day")
+        see("Day 4")
+        see("A week to get ready")
+        gone("Day 6")
+    }
+
+    @Test
+    fun everyCardFitsSmokingAndVapingAndMakesNoDemands() {
+        assertEquals((-7..14).toList() + listOf(16, 18, 21, 24, 27, 30, 33, 35, 42, 49, 56), dayCards.keys.toList())
+        setUpVaping("2026-01-20")
+        start()
+        for (day in dayCards.keys) {
+            now = Instant.parse("2026-01-20T17:00:00Z") + (day * 24).hours
+            compose.mainClock.advanceTimeBy(21_000)
+            see(if (day < 0) "${-day} day${if (day == -1) "" else "s"} until your stop day" else if (day == 0) "Your stop day" else "Day $day")
+            // A word about smoking would be wrong for someone who vapes. Medicine made for it is the one exception.
+            val texts = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes().flatMap { it.config[SemanticsProperties.Text] }.map { it.text }
+            for (text in texts) {
+                val checked = text.replace("quitting smoking", "")
+                for (word in listOf("smok", "cigar", "lighter", "must ", "should ")) assertTrue("day $day: $text", !checked.contains(word, ignoreCase = true))
+            }
+        }
+    }
+
+    @Test
+    fun gettingReadyIsOptionalAndEndsOnTheStopDay() {
+        setUp("2026-01-18")
+        start()
+        tap("Getting ready")
+        tap("Throw away cigarettes, lighters and ashtrays")
+        compose.waitUntil(10_000) { setting(Settings.READY_DONE) == "throw" }
+        tap("Tell someone")
+        assertEquals("message:I plan to stop smoking on Jan 18, 2026. Your support would mean a lot to me.", platform.opened.single())
+        tap("Back")
+        see("Done so far: 1")
+        now = Instant.parse("2026-01-18T16:00:00Z")
+        compose.mainClock.advanceTimeBy(21_000)
+        waitUntilGone("Getting ready")
+        see("One craving at a time")
+    }
+
+    @Test
+    fun theDayAfterASlipOffersAPlanOnce() {
+        setUp()
+        runBlocking {
+            now = Instant.parse("2026-01-11T16:00:00Z")
+            val use = repository.logNow(EventKind.Use)!!
+            repository.correct(use.id, trigger = "stress")
+            now = Instant.parse("2026-01-12T16:00:00Z")
+        }
+        start()
+        see("Yesterday was hard. Everything you have done still counts.")
+        // One thing at a time.
+        gone("Put away")
+        tap("Plan for next time")
+        tap("Take a short walk")
+        tap("Save")
+        see("If stress, then take a short walk")
+        waitUntilGone("Plan for next time")
+        assertEquals("stress", runBlocking { repository.plans.first() }.single().trigger)
+        tap("Done")
+        waitUntilGone("Yesterday was hard. Everything you have done still counts.")
+        see("Put away")
+    }
+
+    @Test
+    fun medicineIsMentionedInACravingOnlyToThoseWhoUseIt() {
+        val line = "If you use gum or lozenges, this may be a moment for one. Follow the package or your pharmacist's advice."
+        setUp()
+        start()
+        tap("Craving right now")
+        see("Breathe in")
+        gone(line)
+        tap("Stop timer")
+        tap("Plan")
+        tap("Medicine to help")
+        gone("I use gum or lozenges")
+        tap("Yes, I use it")
+        tap("I use gum or lozenges")
+        tap("Medicine reminder")
+        tap("Done")
+        see("9:00 AM")
+        val reminder = runBlocking { repository.alerts.first() }.single()
+        assertEquals(MEDICINE_ALERT to LocalTime(9, 0), reminder.id to reminder.time)
+        tap("Back")
+        tap("Today")
+        tap("Craving right now")
+        see(line)
+    }
+
+    @Test
+    fun aTriggerInOwnWordsIsOfferedAgain() {
+        setUp()
+        start()
+        tap("Plan")
+        tap("Add a plan")
+        tap("Something else")
+        type("In your own words", "The bus stop, mornings")
+        compose.onAllNodes(hasText("Save") and hasClickAction()).onLast().performClick()
+        tap("Drink a glass of water")
+        tap("Save")
+        see("The bus stop  mornings")
+        tap("Add another plan")
+        see("The bus stop  mornings")
+        // A usual one typed by hand is that one.
+        tap("Something else")
+        type("In your own words", "feeling LOW")
+        compose.onAllNodes(hasText("Save") and hasClickAction()).onLast().performClick()
+        tap("Text a friend")
+        tap("Save")
+        compose.waitUntil(10_000) { runBlocking { repository.plans.first() }.size == 2 }
+        assertEquals("low", runBlocking { repository.plans.first() }.last().trigger)
+    }
+
+    @Test
+    fun theTimerOpensOnWhatHelpedBeforeAndTheExerciseChanges() {
+        setUp()
+        runBlocking {
+            val habit = repository.habit.first()!!.id
+            repository.log(listOf(Event(device.newId(), habit, EventKind.Craving, now - 30.hours, device.zoneId(), "phone", outcome = CravingOutcome.Passed, note = "Waiting it out")))
+        }
+        start()
+        tap("Craving right now")
+        see("Picture the craving as a wave. It grows, and then it gets smaller, like every wave does.\n\nBreathe slowly and let it roll past.")
+        gone("Breathe in")
+        tap("Another one")
+        see("Look around you. Name five things you can see.\n\nThen three you can hear, and one you can smell.")
+    }
+
+    @Test
+    fun afterFiveWeeksTheCheckInIsNotJustKept() {
+        setUp("2026-01-08")
+        runBlocking {
+            repository.saveAlert(Alert("a1", repository.habit.first()!!.id, LocalTime(20, 0), DayOfWeek.entries.toSet(), enabled = true))
+            repository.saveSetting(Settings.CHECK_IN_ADDED, "a1/2026-01-02")
+            now = Instant.parse("2026-02-11T16:00:00Z")
+        }
+        start()
+        see("Put away")
+        gone("Once a week")
+        now = Instant.parse("2026-02-12T16:00:00Z")
+        compose.mainClock.advanceTimeBy(21_000)
+        see("You have had a daily check-in at 8:00 PM for five weeks. How would you like to go on?")
+        tap("Once a week")
+        waitUntilGone("Once a week")
+        assertEquals(setOf(DayOfWeek.THURSDAY), runBlocking { repository.alerts.first() }.single().days)
+        tap("Settings")
+        see("Once a week, on Thursday")
+    }
+
+    @Test
+    fun aHardTimeOfDayOffersACheckInButNeverAddsOne() {
+        setUp()
+        logCravings(listOf(7, 8, 8, 8, 9, 10, 13, 14, 19, 20), null, CravingOutcome.Passed)
+        start()
+        tap("History")
+        see("Add a check-in at 7:45 AM")
+        assertTrue(runBlocking { repository.alerts.first() }.isEmpty())
+        tap("Add a check-in at 7:45 AM")
+        waitUntilGone("Add a check-in at 7:45 AM")
+        assertEquals(LocalTime(7, 45), runBlocking { repository.alerts.first() }.single().time)
+        assertEquals(1, platform.askedForNotifications)
+    }
+
+    @Test
+    fun vapingGetsItsOwnMedicineAdviceAndItsOwnWait() {
+        setUpVaping("2026-01-08", Goal.CutDown)
+        runBlocking {
+            val habit = repository.habit.first()!!.id
+            repository.log((9..11).flatMap { day -> listOf(15, 16).map { hour -> Event(device.newId(), habit, EventKind.Use, Instant.parse("2026-01-${day.toString().padStart(2, '0')}T$hour:00:00Z"), device.zoneId(), "phone") } })
+        }
+        start()
+        tap("Help")
+        see("Medicines made for quitting smoking are not approved in the US for quitting vaping. A doctor can tell you whether one might be right for you.")
+        gone("Combining counseling with medication gives you the best chance of quitting. Ask a doctor or pharmacist which medication is right for you.")
+        tap("Back")
+        tap("Plan")
+        tap("How I am doing this")
+        tap("Set a wait")
+        see("Your log shows about 60 minutes between vapes. This is a little longer.")
+        tap("Save")
+        see("65 min")
     }
 
     private fun limits() = runBlocking { repository.limits.first() }
@@ -248,7 +538,7 @@ class PhoneUiTest {
         tap("2 weeks")
         see("Stop day: Jan 27, 2026")
         tap("4 weeks")
-        tap("Finish")
+        finishSetup()
         see("Starts Jan 13, 2026 with 16 a day. Until then, log as usual.")
         val saved = runBlocking { repository.habit.first()!! }
         assertEquals(Goal.Stop to LocalDate(2026, 2, 10), saved.goal to saved.quitDate)
@@ -270,7 +560,7 @@ class PhoneUiTest {
         tap("Use daily numbers")
         see("When would you like to start?")
         tap("Use daily numbers")
-        tap("Finish")
+        finishSetup()
         see("Starts Jan 13, 2026 with 16 a day. Until then, log as usual.")
         assertEquals(listOf(16, 12, 8, 4), limits().map { it.perDay })
         assertEquals(Goal.CutDown, runBlocking { repository.habit.first()!! }.goal)
@@ -282,7 +572,7 @@ class PhoneUiTest {
         tap("Cut down, then stop")
         repeat(3) { tap("Skip") }
         see("Log each cigarette for three full days. SteadyOn will then suggest a schedule based on what you logged.")
-        tap("Finish")
+        finishSetup()
         see("Practice period")
         assertTrue(limits().isEmpty())
         logEarlierDays(12.0)
@@ -790,6 +1080,8 @@ class PhoneUiTest {
         assertEquals("$screen: words broken across lines", emptyList<String>(), broken)
         for (node in compose.onAllNodes(scrolls).fetchSemanticsNodes()) {
             val height = with(node.layoutInfo.density) { node.size.height.toDp() }
+            // A short dialog that shows everything at once hides nothing, so it needs no more room.
+            if (node.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() == 0f) continue
             assertTrue("$screen: only $height left to read the page", height >= 120.dp)
         }
     }
@@ -815,14 +1107,20 @@ class PhoneUiTest {
         see("Coffee")
         opensAt("When do cravings usually come?")
         check("setup-3-triggers")
+        tap("Coffee")
+        see("If coffee, what could you do instead?")
+        check("setup-3-plan")
         tap("Skip")
         see("My family")
         opensAt("What is one reason you want this?")
         check("setup-4-reason")
         tap("Skip")
         see("Today")
-        opensAt("When would you like to start?")
+        opensAt("When would you like to stop?")
         check("setup-5-date")
+        tap("Next")
+        opensAt("Would one check-in a day help?")
+        check("setup-6-check-in")
     }
 
     @Test
@@ -834,7 +1132,7 @@ class PhoneUiTest {
         repeat(2) { tap("Skip") }
         see("When would you like to stop?")
         check("setup-5-schedule")
-        tap("Finish")
+        finishSetup()
         see("See my schedule")
         check("today-schedule-ahead")
     }
@@ -900,6 +1198,54 @@ class PhoneUiTest {
         compose.mainClock.advanceTimeBy(10_000)
         waitUntilGone("Undo")
         check("vape-today")
+    }
+
+    @Test
+    fun everyNewPageHasNamesAndIsBigEnough() {
+        setUp("2026-01-19")
+        runBlocking { repository.saveSetting(Settings.MEDICINE, "yes") }
+        start()
+        see("A week to get ready")
+        check("today-card")
+        gone("Getting ready")
+        tap("See ideas to get ready")
+        see("Pick what suits you. None of it is required.")
+        check("getting-ready")
+        tap("Back")
+        tap("Plan")
+        tap("Medicine to help")
+        see("Medicine reminder")
+        check("medicine")
+        tap("Back")
+        tap("Day by day")
+        see("7 days until your stop day")
+        checkText("day-by-day")
+        tap("Back")
+        // From a page, because over another dialog there would be two of each button, one pair out of reach.
+        tap("Today")
+        tap("I smoked")
+        tap("Something else")
+        see("In your own words")
+        check("own-trigger")
+    }
+
+    @Test
+    fun theVapeStopDayPageAndSlipCardAreBigEnough() {
+        setUpVaping("2026-01-02")
+        runBlocking {
+            now = Instant.parse("2026-01-11T16:00:00Z")
+            repository.logNow(EventKind.Use)
+            now = Instant.parse("2026-01-12T16:00:00Z")
+        }
+        start()
+        see("Yesterday was hard. Everything you have done still counts.")
+        check("today-after-slip")
+        tap("Plan")
+        tap("How I am doing this")
+        tap("Cut down, then stop")
+        tap("Wait between vapes")
+        see("30 min between vapes")
+        check("schedule-vape-stop-day")
     }
 
     @Test

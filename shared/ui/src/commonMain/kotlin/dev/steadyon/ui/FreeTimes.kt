@@ -18,6 +18,17 @@ import org.jetbrains.compose.resources.stringResource
 /** Enough for a day, and few enough to read. */
 private const val MOST = 5
 
+/** Where each one starts until the person types something else. */
+const val START_WAIT = 30
+const val START_WAIT_GROWTH = 5
+private fun startMinutes(kind: FreeKind) = if (kind == FreeKind.AfterWaking) 30 else 120
+
+fun startingPart(kind: FreeKind, hours: WakingHours, growth: Growth?): FreeTime {
+    val minutes = startMinutes(kind)
+    return if (kind == FreeKind.AfterWaking) FreeTime(hours.wake, timeOfDay(hours.wake.minuteOfDay + minutes), growth, kind)
+    else FreeTime(timeOfDay(hours.bed.minuteOfDay - minutes), hours.bed, growth, kind)
+}
+
 /** Parts of the day to keep free. There is no alert when one ends: that would be a prompt to smoke. */
 @Composable
 fun FreeTimes(model: AppModel, habit: Habit, settings: ScheduleSettings) {
@@ -60,7 +71,7 @@ private fun kindName(kind: FreeKind): String? = when (kind) {
 }
 
 @Composable
-private fun growingText(growth: Growth?, today: LocalDate): String? =
+fun growingText(growth: Growth?, today: LocalDate): String? =
     growth?.takeIf { !it.isOver(today) }?.let { stringResource(Res.string.free_growing, it.minutes) }
 
 /** What is typed about growing, as text until it is saved. */
@@ -108,7 +119,7 @@ private fun PartDialog(
     kind: FreeKind, old: FreeTime?, hours: WakingHours, today: LocalDate, onDismiss: () -> Unit, onSave: (FreeTime, WakingHours) -> Unit, onDelete: (() -> Unit)?,
 ) {
     val waking = kind == FreeKind.AfterWaking
-    val start = old?.minutesOn(today) ?: if (waking) 30 else 120
+    val start = old?.minutesOn(today) ?: startMinutes(kind)
     val edge = if (waking) hours.wake else hours.bed
     var minutes by rememberSaveable { mutableStateOf(start.toString()) }
     var time by rememberSaveable(stateSaver = timeSaver) { mutableStateOf(edge) }
@@ -164,7 +175,7 @@ private fun BetweenDialog(old: FreeTime?, hours: WakingHours, today: LocalDate, 
 
 /** A pause after each time vaping. Off until the person sets one. */
 @Composable
-fun WaitBetween(model: AppModel, wait: Wait?) {
+fun WaitBetween(model: AppModel, wait: Wait?, usualGap: Int?) {
     val today = model.today
     var editing by rememberSaveable { mutableStateOf(false) }
     Group(stringResource(Res.string.wait_title)) {
@@ -172,9 +183,10 @@ fun WaitBetween(model: AppModel, wait: Wait?) {
         else ListRow(stringResource(Res.string.wait_length, wait.minutesOn(today)), growingText(wait.growth, today)) { editing = true }
     }
     if (!editing) return
-    val start = wait?.minutesOn(today) ?: 30
+    // A little longer than usual. One number for everyone would be far too long for some and pointless for others.
+    val start = wait?.minutesOn(today) ?: usualGap?.let(::suggestedWait) ?: START_WAIT
     var minutes by rememberSaveable { mutableStateOf(start.toString()) }
-    val growth = rememberGrowth(wait?.growth, 5)
+    val growth = rememberGrowth(wait?.growth, START_WAIT_GROWTH)
     val length = whole(minutes, WAIT_MINUTES)
     FormDialog(
         stringResource(Res.string.wait_title), length != null && growth.valid, { editing = false },
@@ -182,6 +194,7 @@ fun WaitBetween(model: AppModel, wait: Wait?) {
         onDelete = if (wait == null) null else ({ model.saveWait(null) }),
     ) {
         WholeField(minutes, stringResource(Res.string.wait_minutes), WAIT_MINUTES) { minutes = it }
+        if (wait == null && usualGap != null) Label(stringResource(Res.string.wait_suggested, usualGap))
         GrowthFields(growth)
         Label(stringResource(Res.string.wait_no_alert))
     }

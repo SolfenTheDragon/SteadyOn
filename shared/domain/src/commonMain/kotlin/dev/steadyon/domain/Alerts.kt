@@ -20,6 +20,9 @@ const val IGNORED_BEFORE_ASKING = 3
 /** An alert held back longer than this is dropped: a check-in hours late is no help. */
 val LATEST_ALERT = 1.hours
 
+/** There is one medicine reminder at most, so its ID says what it is. Copies and older versions keep working. */
+const val MEDICINE_ALERT = "medicine"
+
 data class Alert(
     val id: String,
     val habitId: String,
@@ -31,6 +34,8 @@ data class Alert(
     val asked: Boolean = false,
 ) {
     val shouldAskToChange: Boolean get() = enabled && !asked && ignoredCount >= IGNORED_BEFORE_ASKING
+    val isMedicine: Boolean get() = id == MEDICINE_ALERT
+    val isWeekly: Boolean get() = days.size == 1
 }
 
 /**
@@ -55,11 +60,14 @@ fun Alert.nextAfter(now: Instant, zone: TimeZone): Instant? {
 fun Alert.nextToShow(now: Instant, zone: TimeZone, scheduled: Instant?): Instant? =
     scheduled?.takeIf { it <= now && now - it <= LATEST_ALERT && nextAfter(it - 1.milliseconds, zone) == it } ?: nextAfter(now, zone)
 
-/** The soonest [limit] times across all alerts, leaving out [quiet], the day the person asked for no more alerts. */
+/**
+ * The soonest [limit] times across all alerts, leaving out [quiet], the day the person asked for no more check-ins. That
+ * answer says nothing about medicine, so its reminder stays.
+ */
 fun upcoming(alerts: List<Alert>, now: Instant, zone: TimeZone, quiet: LocalDate?, limit: Int): List<Pair<Alert, LocalDateTime>> =
     alerts.flatMap { alert ->
         generateSequence(alert.nextAfter(now, zone)) { alert.nextAfter(it, zone) }
-            .filter { it.toLocalDateTime(zone).date != quiet }.take(limit).map { alert to it }
+            .filter { alert.isMedicine || it.toLocalDateTime(zone).date != quiet }.take(limit).map { alert to it }
     }.sortedBy { it.second }.take(limit).map { (alert, at) -> alert to at.toLocalDateTime(zone) }
 
 /** Bit 0 is Monday. */

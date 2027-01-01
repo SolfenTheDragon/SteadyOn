@@ -32,6 +32,7 @@ private const val CHANNEL = "check_ins"
 private const val ACTION_SHOW = "dev.steadyon.app.SHOW_ALERT"
 private const val ACTION_SHOW_ASLEEP = "dev.steadyon.app.SHOW_ALERT_ASLEEP"
 private const val ACTION_ALL_GOOD = "dev.steadyon.app.ALL_GOOD"
+private const val ACTION_TAKEN = "dev.steadyon.app.TAKEN"
 private const val ACTION_NOT_TODAY = "dev.steadyon.app.NOT_TODAY"
 private fun shownKey(alertId: String) = "alert_shown_$alertId"
 private const val WINDOW_MS = 10 * 60_000L
@@ -103,6 +104,10 @@ class AlertReceiver : BroadcastReceiver() {
                 answer(app, alertId)
                 app.repository.logNow(EventKind.CheckIn)
             }
+            ACTION_TAKEN -> if (alertId != null) {
+                answer(app, alertId)
+                app.repository.logNow(EventKind.Medication)
+            }
             ACTION_NOT_TODAY -> if (alertId != null) {
                 answer(app, alertId)
                 app.repository.saveSetting(Settings.ALERTS_QUIET_DATE, today())
@@ -120,30 +125,30 @@ class AlertReceiver : BroadcastReceiver() {
         if (settings[shownKey(alertId)] == at.toString()) return
         // Marked before anything else can stop here, or rescheduling would bring the same time back at once.
         app.repository.saveSetting(shownKey(alertId), at.toString())
-        if (settings[Settings.ALERTS_QUIET_DATE] == today() || !canNotify(app)) return
+        if ((settings[Settings.ALERTS_QUIET_DATE] == today() && !alert.isMedicine) || !canNotify(app)) return
         // Still unanswered since last time: that one was ignored.
         if (settings[waitingKey(alertId)] == "true") app.repository.alertIgnored(alertId)
         app.repository.saveSetting(waitingKey(alertId), "true")
 
         val texts = alertTexts()
-        val text = alertText(discreet = settings[Settings.DISCREET] != "false", alert.time)
+        val text = alertText(discreet = settings[Settings.DISCREET] != "false", alert)
         val manager = NotificationManagerCompat.from(app)
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(texts.channel).build(),
         )
-        val timer = openTimer(app, alertId)
-        val notification = NotificationCompat.Builder(app, CHANNEL)
+        val builder = NotificationCompat.Builder(app, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(text)
             .setStyle(NotificationCompat.BigTextStyle())
-            .setContentIntent(timer)
+            // A daily check-in is not always a craving, so the timer starts only when asked for.
+            .setContentIntent(openApp(app, alertId, timer = false))
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .addAction(0, texts.startTimer, timer)
+        if (alert.isMedicine) builder.addAction(0, texts.taken, broadcast(app, ACTION_TAKEN, alert.id))
+        else builder.addAction(0, texts.startTimer, openApp(app, alertId, timer = true))
             .addAction(0, texts.allGood, broadcast(app, ACTION_ALL_GOOD, alert.id))
             .addAction(0, texts.notToday, broadcast(app, ACTION_NOT_TODAY, alert.id))
-            .build()
-        manager.notify(alertId, NOTIFICATION_ID, notification)
+        manager.notify(alertId, NOTIFICATION_ID, builder.build())
     }
 
     private fun today() = AndroidDevice.now().toLocalDateTime(timeZoneOrUtc(AndroidDevice.zoneId())).date.toString()
@@ -152,10 +157,12 @@ class AlertReceiver : BroadcastReceiver() {
         private const val NOTIFICATION_ID = 1
         private val showing = Mutex()
         const val EXTRA_ALERT = "alert"
+        const val EXTRA_TIMER = "timer"
 
-        private fun openTimer(context: Context, alertId: String): PendingIntent = PendingIntent.getActivity(
+        /** The data keeps the two intents of one alert apart. Extras alone don't. */
+        private fun openApp(context: Context, alertId: String, timer: Boolean): PendingIntent = PendingIntent.getActivity(
             context, 0,
-            Intent(context, MainActivity::class.java).setData(Uri.parse("steadyon:$alertId")).putExtra(EXTRA_ALERT, alertId)
+            Intent(context, MainActivity::class.java).setData(Uri.parse("steadyon:$alertId/$timer")).putExtra(EXTRA_ALERT, alertId).putExtra(EXTRA_TIMER, timer)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
