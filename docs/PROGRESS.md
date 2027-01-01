@@ -51,8 +51,9 @@ wake-up time. The watch shows neither. **Open question for users:** does a wait 
 
 **CI and releases (2026-12-31):** CI runs the shared tests, lint, both Android builds and the Apple Watch logic on every push. Releases
 are one button on GitHub, as in DrawSplay: it picks the version, signs, checks, writes the notes and publishes ([RELEASING.md](RELEASING.md)). Test
-versions and releases made on the website work too, as in Burnout. The first test version
-is `v0.1.2-rc2`; earlier tags were removed when the history was rewritten on 2026-12-31 to take out personal details. In a public repository it also runs the phone
+versions and releases made on the website work too, as in Burnout. The newest test version is `v0.1.2-rc3` (2027-01-01), with the features
+below. Both files have the right key, version, checksums and proof of origin, and on an emulator the phone app updated from rc2 and kept its entry. The watch file was not installed. The first test version
+was `v0.1.2-rc2`; earlier tags were removed when the history was rewritten on 2026-12-31 to take out personal details. In a public repository it also runs the phone
 and watch UI tests on emulators. In
 the review before going public, the app's privacy page was corrected: it left out amounts, schedule, waking hours and triggers sent to the watch.
 
