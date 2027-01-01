@@ -1,6 +1,6 @@
 # Progress
 
-Last updated 2026-12-31. **Milestone 4 (hardening) is finished as far as emulators allow. What is left needs real devices, the real key, or approval for Apple builds.**
+Last updated 2027-01-01. **Milestone 4 (hardening) is finished as far as emulators allow. What is left needs real devices, the real key, or approval for Apple builds.**
 
 | Milestone | State |
 | --- | --- |
@@ -63,6 +63,9 @@ their own libraries, such as Skia, must be added. The project itself has no lice
 On GitHub, secret scanning, push protection and private security reports are on, and an issue form asks people to leave out health details.
 
 **README pictures:** all phone pictures and two of the watch were taken again on 2026-12-31 from the real screens, with made-up data.
+
+**Research on features and defaults (2027-01-01), nothing built yet:** [EFFECTIVENESS_RESEARCH.md](EFFECTIVENESS_RESEARCH.md). It found two things to fix first: setup
+pre-selects "Not sure yet" as the stop day, and Help gives people who vape medicine advice meant for smoking. Three questions in it wait for the user.
 
 **Waiting for a decision:** whether to support other habits. The research and a proposal are in
 [GENERALIZING_RESEARCH.md](GENERALIZING_RESEARCH.md). Only its two plan improvements are built (D47, D48), and they were checked at 200% text on a
@@ -225,6 +228,7 @@ am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set
 | Watch research and proposal | [WATCH_RESEARCH.md](WATCH_RESEARCH.md) |
 | Phone and watch messages | [PROTOCOL.md](PROTOCOL.md) |
 | Hand checks for sync | [SYNC_CHECKLIST.md](SYNC_CHECKLIST.md) (steps 3, 7, 9 and 10 not run) |
+| What would help most, and the best defaults | [EFFECTIVENESS_RESEARCH.md](EFFECTIVENESS_RESEARCH.md) |
 | Cutting down: research and rules | [CUTTING_DOWN_RESEARCH.md](CUTTING_DOWN_RESEARCH.md) |
 | Releases and the signing key | [RELEASING.md](RELEASING.md) |
 | Alerts on each platform | [ALERTS.md](ALERTS.md) |
