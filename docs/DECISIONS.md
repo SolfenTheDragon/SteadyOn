@@ -84,6 +84,8 @@ Defaults that can still be changed unless marked as chosen by the user.
 | D82 | The day after a slip, Today offers the plan for that moment once. Slips on several days in a row show it only once, and going over a daily number never does | Support that ends with the slip page ends too early, but a daily reminder of it would hurt |
 | D83 | For vapes, "Cut down, then stop" means free times or a wait that grow until a stop day. Choosing to stop at once removes them. Changes D65 only in that vapes now have this choice | They had no stop day to work toward. There is little research on it, and the app says so |
 | D84 | Triggers in the person's own words are at most 40 characters and contain no comma. On the watch, "Cigarettes nearby" and "A vape nearby" are both "One nearby" | The watch leaves out longer ones, and a comma separates stored triggers. One short text fits the smallest watch |
+| D85 | Two colors, one typeface (Figtree, packed into the app) and one drawn landscape on the phone. The landscape is decoration: it never grows or changes with progress. Every text color keeps at least 4.5 to 1 on every background, checked by a test | See "A prettier look" in UX_RESEARCH.md. A picture that grows would fade or stall after a slip. A packed font needs no internet |
+| D86 | Lesser buttons are a light tint without a border. Icons always stand beside words, and go away when large text needs the room | The solid main button stays the first thing seen (D26). Google found that leaving out labels hurt usability |
 | D72 | The chart is one color, 24 bars in a row, with its counts in text below. No red or green, no comparison with other weeks | Color that grades days made people harder on themselves, and straight bars are read best |
 
 ## Wiped phones (D9)

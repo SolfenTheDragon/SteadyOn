@@ -9,7 +9,7 @@ already done, and never sets your totals back to zero after a slip.
 - **At your own pace.** Stop all at once, cut down step by step and then stop, or just cut down.
 
 <p>
-  <img src="docs/images/today.png" width="230" alt="The Today page: 20 smoke-free days out of 21, 27 cravings passed, $149 saved, and a large Craving right now button">
+  <img src="docs/images/today.png" width="230" alt="The Today page: 20 smoke-free days out of 21 above a drawing of hills and a morning sun, a card for day 21, and a large Craving right now button">
   <img src="docs/images/craving.png" width="230" alt="The craving timer with a breathing guide, and the buttons It passed, Still here and I smoked">
   <img src="docs/images/watch-today.png" width="190" alt="The watch app: 20 smoke-free days, with the buttons Craving and Slipped">
 </p>

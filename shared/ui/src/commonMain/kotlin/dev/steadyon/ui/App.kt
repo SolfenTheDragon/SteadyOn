@@ -1,5 +1,12 @@
 package dev.steadyon.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Box as Stack
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -83,6 +90,7 @@ private fun Main(model: AppModel, habit: Habit, lessMotion: Boolean, openCraving
     LaunchedEffect(openCraving) { if (openCraving > 0) nav.navigate(Routes.CRAVING) { launchSingleTop = true } }
 
     Scaffold(
+        containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground,
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
             if (route == null || route in tabs.keys) {
@@ -90,7 +98,10 @@ private fun Main(model: AppModel, habit: Habit, lessMotion: Boolean, openCraving
             }
         },
     ) { padding ->
-        NavHost(nav, Routes.TODAY, Modifier.padding(padding).consumeWindowInsets(padding)) {
+        NavHost(
+            nav, Routes.TODAY, Modifier.padding(padding).consumeWindowInsets(padding),
+            enterTransition = { if (lessMotion) EnterTransition.None else fadeIn(tween(220)) }, exitTransition = { if (lessMotion) ExitTransition.None else fadeOut(tween(120)) },
+        ) {
             composable(Routes.TODAY) {
                 Today(model, habit, open) { model.slip(duringCraving = false) { scope.launch { showSlip(it) } } }
             }
@@ -118,26 +129,33 @@ private fun Main(model: AppModel, habit: Habit, lessMotion: Boolean, openCraving
     }
 }
 
-private val tabs = linkedMapOf(Routes.TODAY to Res.string.tab_today, Routes.PLAN to Res.string.tab_plan, Routes.HISTORY to Res.string.tab_history)
+private val tabs = linkedMapOf(
+    Routes.TODAY to (Res.string.tab_today to Icons.Sun), Routes.PLAN to (Res.string.tab_plan to Icons.Flag), Routes.HISTORY to (Res.string.tab_history to Icons.Calendar),
+)
 
-/** Words only. The current tab is shown by bold text and a shape, not only by color. */
+/** An icon and its name. The current tab is shown by bold text and a shape, not only by color. */
 @Composable
 private fun Tabs(current: String?, onOpen: (String) -> Unit) = Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
     Row(Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup()) {
-        tabs.forEach { (route, name) ->
+        tabs.forEach { (route, look) ->
+            val (name, icon) = look
             val selected = route == current
             Column(
                 Modifier.weight(1f).selectable(selected, role = Role.Tab) { onOpen(route) }.heightIn(min = 60.dp).padding(4.dp, 8.dp),
                 Arrangement.Center, Alignment.CenterHorizontally,
             ) {
+                val color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                 Surface(
                     shape = RoundedCornerShape(50), color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                ) { Text(
-                    stringResource(name), Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontWeight = if (selected) FontWeight.SemiBold else null,
+                ) { Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                    // Large text needs the width for the name.
+                    if (LocalDensity.current.fontScale < 1.3f) Icon(icon, null, Modifier.size(20.dp), tint = color)
+                    Text(
+                    stringResource(name), fontWeight = if (selected) FontWeight.SemiBold else null,
                     // Three tabs share the width, so very large text shrinks to fit instead of breaking inside a word.
                     maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp, stepSize = 0.5.sp),
-                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                ) }
+                    color = color,
+                ) } }
             }
         }
     }

@@ -55,19 +55,19 @@ fun Plan(model: AppModel, habit: Habit, open: (String) -> Unit) {
         }
         QuietButton(stringResource(Res.string.reason_add), Modifier.fillMaxWidth()) { addingReason = true }
         Spacer(Modifier.height(8.dp))
-        PanelButton({ open(Routes.SCHEDULE) }) {
+        PanelButton({ open(Routes.SCHEDULE) }, Icons.Hills) {
             Text(stringResource(Res.string.settings_way), style = MaterialTheme.typography.titleMedium)
             Label(wayText(habit, limits, schedule, model.today))
         }
-        PanelButton({ open(Routes.MEDICINE) }) {
+        PanelButton({ open(Routes.MEDICINE) }, Icons.Pill) {
             Text(stringResource(Res.string.medicine_title), style = MaterialTheme.typography.titleMedium)
             Label(medicineText(settings))
         }
-        if (daysSinceStop(habit, model.today)?.let { it >= dayCards.keys.first() } == true) PanelButton({ open(Routes.DAYS) }) {
+        if (daysSinceStop(habit, model.today)?.let { it >= dayCards.keys.first() } == true) PanelButton({ open(Routes.DAYS) }, Icons.Calendar) {
             Text(stringResource(Res.string.days_title), style = MaterialTheme.typography.titleMedium)
             Label(stringResource(Res.string.days_note))
         }
-        PanelButton({ open(Routes.HELP) }) {
+        PanelButton({ open(Routes.HELP) }, Icons.Heart) {
             Text(stringResource(Res.string.slip_get_help), style = MaterialTheme.typography.titleMedium)
             Label(stringResource(Res.string.help_quitline_note))
         }

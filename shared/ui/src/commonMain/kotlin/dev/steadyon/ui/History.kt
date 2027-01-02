@@ -45,13 +45,20 @@ fun History(model: AppModel, habit: Habit) {
                             event.strength?.let { stringResource(Res.string.strength_value, it) }, event.note,
                             if (event.occurredAt > model.device.now() + 5.minutes) stringResource(Res.string.future_event) else null,
                         )
-                        ListRow(eventName(event), details.joinToString(" · ")) { editingId = event.id }
+                        ListRow(eventName(event), details.joinToString(" · "), eventIcon(event.kind)) { editingId = event.id }
                     }
                 }
             }
         }
     }
     events.firstOrNull { it.id == editingId }?.let { event -> EditDialog(model, event) { editingId = null } }
+}
+
+private fun eventIcon(kind: EventKind) = when (kind) {
+    EventKind.Craving -> Icons.Wave
+    EventKind.Use -> Icons.Dot
+    EventKind.Medication -> Icons.Pill
+    else -> Icons.Check
 }
 
 @Composable

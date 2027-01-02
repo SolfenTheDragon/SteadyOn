@@ -1,5 +1,11 @@
 package dev.steadyon.app
 
+import dev.steadyon.ui.darkScene
+import dev.steadyon.ui.lightScene
+import dev.steadyon.ui.darkColors
+import dev.steadyon.ui.lightColors
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
 import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -1335,5 +1341,23 @@ class PhoneUiTest {
         tap("I slipped")
         see("Thanks for logging it")
         check("slip")
+    }
+
+    /** At least 4.5 to 1, the WCAG AA level for normal text, everywhere text can stand. */
+    @Test
+    fun textIsReadableOnEveryColor() {
+        fun contrast(a: Color, b: Color): Float {
+            val (low, high) = listOf(a.luminance(), b.luminance()).sorted()
+            return (high + .05f) / (low + .05f)
+        }
+        listOf(lightColors to lightScene, darkColors to darkScene).forEach { (colors, scene) ->
+            val plain = listOf(colors.surfaceContainerLow, colors.surfaceContainerHigh, colors.secondaryContainer) + scene.sky + scene.page
+            val pairs = listOf(colors.onSurface, colors.onSurfaceVariant, colors.primary).flatMap { text -> plain.map { text to it } } + listOf(
+                colors.onPrimary to colors.primary, colors.onPrimaryContainer to colors.primaryContainer, colors.onSecondaryContainer to colors.secondaryContainer,
+                colors.onSurface to colors.primaryContainer, colors.onSurface to colors.tertiaryContainer, colors.onTertiaryContainer to colors.tertiaryContainer,
+                colors.tertiary to colors.tertiaryContainer,
+            )
+            pairs.forEach { (text, ground) -> assertTrue("$text on $ground: ${contrast(text, ground)}", contrast(text, ground) >= 4.5f) }
+        }
     }
 }

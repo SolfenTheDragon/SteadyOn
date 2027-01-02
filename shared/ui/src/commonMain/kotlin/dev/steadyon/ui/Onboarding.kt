@@ -65,7 +65,7 @@ fun Onboarding(model: AppModel) {
             top = {
                 if (step > 0) Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Label(stringResource(Res.string.step_of, step + 1, LAST_STEP + 1))
-                    LinearProgressIndicator({ (step + 1f) / (LAST_STEP + 1) }, Modifier.fillMaxWidth().clearAndSetSemantics {}, drawStopIndicator = {})
+                    LinearProgressIndicator({ (step + 1f) / (LAST_STEP + 1) }, Modifier.fillMaxWidth().height(6.dp).clearAndSetSemantics {}, drawStopIndicator = {})
                 }
             },
             bottom = {
@@ -85,6 +85,7 @@ fun Onboarding(model: AppModel) {
         ) {
             when (step) {
                 0 -> {
+                    SkyBand(model.hour)
                     Text(stringResource(Res.string.welcome_body))
                     Subheading(stringResource(Res.string.product_title))
                     ProductChoices(amounts.vaping) { amounts = amounts.withVaping(it) }

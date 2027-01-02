@@ -73,3 +73,26 @@ The layouts are our own judgment, guided by the findings. They have not been tri
 - **Community or advisor chat:** needs a server and accounts. Help links to a phone line and a chosen person instead.
 - **Running clock as the main number:** it returns to zero after a slip.
 - **Health recovery bars:** popular, but percentages like "Lung function 100%" are medical claims we can't support.
+
+## A prettier look (2027-01-01)
+
+Second round, only about looks. The findings were read in each source unless marked "summary".
+
+| Finding | Source | In SteadyOn |
+| --- | --- | --- |
+| First impressions of 450 websites, rated by 548 people, followed mostly from how simple they looked, then from color | [Reinecke and others, 2013](https://www.eecs.harvard.edu/~kgajos/papers/2013/reinecke13predicting.shtml), the order from a summary | Two colors only. The landscape is the one picture on a page |
+| The same app made attractive was rated easier to use, and people did better with it. 281 people, an event agency's app, and the ugly version was made very ugly | [Experiment, 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10306164/) | Looks are worth the work. One typeface, everything lined up |
+| Smooth curves were found more pleasant than angles | [Two experiments, 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4603793/) | Rounder cards and buttons, hills instead of straight lines |
+| Young adults testing a quit app preferred lighter colors | [Mentioned in a 2021 study](https://pmc.ncbi.nlm.nih.gov/articles/PMC8295834/) | The light version stays light: pale sky, white cards |
+| Less saturated colors go with lower arousal | [Wilms and Oberfeld, 2018](https://pubmed.ncbi.nlm.nih.gov/28612080/), summary | Soft tints. Strong color only on the main button |
+| Bold design was preferred at all ages, but "a strong minority of users preferred calmer, less intense versions" | [Google, 2025](https://design.google/library/expressive-material-design-google-research) | Shape, size and grouping from it, without its loud colors |
+| Headspace's drawings and colors are meant to feel "warm and friendly" | [Apple, Behind the Design](https://developer.apple.com/news/?id=fkfnhq8u) | A warm second color. No characters: the brief rules out mascots |
+
+**Nature pictures don't clearly calm people.** Studies disagree, and one small trial found the opposite (summary). So the
+landscape is there because it looks nice, and nothing says it helps with cravings.
+
+What changed: a landscape whose sun, or moon in dark mode, follows the time of day. The [Figtree](https://github.com/erikdkennedy/figtree)
+typeface. A warm color for money and milestones. Icons beside the words on tabs, tiles and rows. A breathing circle of three soft
+layers on a sky. A short fade between pages, off with "Less motion". The watch keeps its look: it needs black and large text.
+
+The look is our own judgment, guided by the findings. No real user has seen it.

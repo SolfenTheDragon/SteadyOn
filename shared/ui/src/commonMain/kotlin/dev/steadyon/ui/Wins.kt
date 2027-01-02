@@ -63,8 +63,9 @@ fun unseenWin(wins: List<Win>, settings: Map<String, String>): Win? =
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WinCard(model: AppModel, win: Win, onSeeAll: () -> Unit) =
-    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.extraLarge, MaterialTheme.colorScheme.primaryContainer) {
+    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.extraLarge, MaterialTheme.colorScheme.tertiaryContainer) {
         Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) {
+            if (!isCramped()) Badge(Icons.Hills)
             Text(winText(win.kind, win.count), style = MaterialTheme.typography.headlineMedium)
             Text(stringResource(Res.string.win_note), style = MaterialTheme.typography.bodyLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -73,7 +74,7 @@ fun WinCard(model: AppModel, win: Win, onSeeAll: () -> Unit) =
                 TextButton({
                     model.markSeen(win)
                     onSeeAll()
-                }, Modifier.heightIn(min = 52.dp)) { Text(stringResource(Res.string.win_see_all)) }
+                }, Modifier.heightIn(min = 52.dp)) { Text(stringResource(Res.string.win_see_all), color = MaterialTheme.colorScheme.onTertiaryContainer) }
             }
         }
     }
@@ -156,7 +157,7 @@ private fun SavingFor(model: AppModel, savings: Savings?) {
         } else {
             val target = (price * 1_000_000).toLong()
             Text(name, style = MaterialTheme.typography.titleLarge)
-            LinearProgressIndicator({ (savings.micros.toFloat() / target).coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), drawStopIndicator = {})
+            LinearProgressIndicator({ (savings.micros.toFloat() / target).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(8.dp), color = LocalScene.current.bar, drawStopIndicator = {})
             Text(
                 if (savings.micros >= target) stringResource(Res.string.saving_reached)
                 else stringResource(Res.string.saving_progress, formatMoneyShort(savings.micros, savings.currency), formatMoneyShort(target, savings.currency)),

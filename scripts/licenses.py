@@ -111,6 +111,7 @@ if "net.java.dev.jna:jna" in found: sections.append(("libffi, part of JNA", tidy
 if "com.goterl:resource-loader" in found: sections.append(("Resource Loader", tidy(text("resource-loader"))))
 if "org.slf4j:slf4j-api" in found: sections.append(("SLF4J", tidy(text("slf4j"))))
 if "androidx.sqlite:sqlite-bundled" in found: sections.append(("SQLite", "SQLite is in the public domain.\n\nhttps://www.sqlite.org/copyright.html"))
+sections.append(("Figtree, the typeface", tidy(text("figtree"))))
 sections.append(("ThreeTen, part of Kotlin", tidy(text("threetenbp"))))
 sections.append(("Boost, part of Kotlin", "Derived from boost special math functions, Copyright Eric Ford & Hubert Holin 2001.\n\n" + tidy(text("boost"))))
 protobuf = "androidx.wear.protolayout:protolayout-external-protobuf"

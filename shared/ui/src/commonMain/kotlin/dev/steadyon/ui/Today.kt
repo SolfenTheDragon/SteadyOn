@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -94,7 +95,7 @@ fun Today(model: AppModel, habit: Habit, open: (String) -> Unit, onSlip: () -> U
             }
         },
         bottom = {
-            BigButton(stringResource(if (session == null) Res.string.craving_now else Res.string.craving_resume), Modifier.heightIn(min = 72.dp)) {
+            BigButton(stringResource(if (session == null) Res.string.craving_now else Res.string.craving_resume), Modifier.heightIn(min = 72.dp), icon = Icons.Wave) {
                 // The timer screen opens at once and starts the timer itself.
                 open(Routes.CRAVING)
             }
@@ -152,14 +153,14 @@ fun Today(model: AppModel, habit: Habit, open: (String) -> Unit, onSlip: () -> U
         } else quiet = true
 
         val scheduled = cutting.today
-        if (scheduled != null) ScheduleHero(habit, cutting, scheduled) { open(Routes.SCHEDULE) }
-        else if (habit.vaping && habit.isCuttingToStop(cutting.limits, cutting.settings, today)) Panel {
+        if (scheduled != null) ScheduleHero(model.hour, habit, cutting, scheduled) { open(Routes.SCHEDULE) }
+        else if (habit.vaping && habit.isCuttingToStop(cutting.limits, cutting.settings, today)) SkyPanel(model.hour) {
             Heading(stringResource(Res.string.schedule_title))
             Text(stringResource(Res.string.schedule_stop_day, formatDate(habit.quitDate!!)))
             QuietButton(stringResource(Res.string.schedule_see)) { open(Routes.SCHEDULE) }
-        } else Hero(habit, totals, lastWeek(habit, log, model.device.now(), model.zone), cutting.startsOn(today).takeIf { !habit.vaping }, known[Settings.WANTS_SCHEDULE] == "true", cutting.loggedPerDay) { open(Routes.SCHEDULE) }
+        } else Hero(model.hour, habit, totals, lastWeek(habit, log, model.device.now(), model.zone), cutting.startsOn(today).takeIf { !habit.vaping }, known[Settings.WANTS_SCHEDULE] == "true", cutting.loggedPerDay) { open(Routes.SCHEDULE) }
         // Only the later of the two, so there is one time to look at.
-        if (cutting.waitUntil != null) PanelButton({ open(Routes.SCHEDULE) }) {
+        if (cutting.waitUntil != null) PanelButton({ open(Routes.SCHEDULE) }, Icons.Clock) {
             Text(stringResource(Res.string.wait_until, formatTime(cutting.waitUntil)), style = MaterialTheme.typography.titleMedium)
             Label(stringResource(Res.string.wait_until_note))
         } else cutting.freeUntil?.let { Text(words(Res.string.free_until, Res.string.free_until_vape, formatTime(it)), style = MaterialTheme.typography.titleMedium) }
@@ -169,12 +170,12 @@ fun Today(model: AppModel, habit: Habit, open: (String) -> Unit, onSlip: () -> U
         if (gettingReady(habit, today) && (card == null || !dayCards.getValue(card).leadsToReady)) ReadyButton(known, open)
         Tiles(totals) { open(Routes.SETTINGS) }
         val plan = plans.firstOrNull()
-        PanelButton({ open(Routes.PLAN) }) {
+        PanelButton({ open(Routes.PLAN) }, Icons.Flag) {
             Label(stringResource(Res.string.plan_label))
             if (plan == null) Text(stringResource(Res.string.no_plan), style = MaterialTheme.typography.titleMedium) else PlanText(plan)
         }
         if (newWin == null) reached.firstOrNull()?.let {
-            PanelButton({ open(Routes.WINS) }) {
+            PanelButton({ open(Routes.WINS) }, Icons.Hills, warm = true) {
                 Label(stringResource(Res.string.wins_title))
                 Text(winText(it.kind, it.count), style = MaterialTheme.typography.titleMedium)
             }
@@ -185,25 +186,25 @@ fun Today(model: AppModel, habit: Habit, open: (String) -> Unit, onSlip: () -> U
 
 @Composable
 private fun Hero(
-    habit: Habit, stats: Stats, week: List<Pair<LocalDate, DayMark>>, firstStep: DailyLimit?, wantsSchedule: Boolean, loggedPerDay: Double?, onSchedule: () -> Unit,
-) = Panel {
+    hour: Int, habit: Habit, stats: Stats, week: List<Pair<LocalDate, DayMark>>, firstStep: DailyLimit?, wantsSchedule: Boolean, loggedPerDay: Double?, onSchedule: () -> Unit,
+) = SkyPanel(hour) {
     val days = stats.days
     if (days == null) {
         if (firstStep?.perDay != null) {
             Heading(stringResource(Res.string.schedule_title))
             Text(stringResource(Res.string.schedule_starts, formatDate(firstStep.from), firstStep.perDay!!))
             QuietButton(stringResource(Res.string.schedule_see), onClick = onSchedule)
-            return@Panel
+            return@SkyPanel
         }
         Heading(stringResource(Res.string.practice_title))
         if (wantsSchedule) {
             Text(if (loggedPerDay == null) stringResource(Res.string.schedule_log_first) else stringResource(Res.string.schedule_suggest, formatAmount(loggedPerDay)))
             if (loggedPerDay != null) QuietButton(stringResource(Res.string.schedule_see), onClick = onSchedule)
-            return@Panel
+            return@SkyPanel
         }
         Text(habit.quitDate?.let { stringResource(if (habit.goal == Goal.Stop) Res.string.practice_stops else Res.string.practice_starts, formatDate(it)) } ?: stringResource(if (habit.goal == Goal.Stop) Res.string.practice_unset_stop else Res.string.practice_unset))
         if (habit.quitDate == null) QuietButton(stringResource(Res.string.date_choose), onClick = onSchedule)
-        return@Panel
+        return@SkyPanel
     }
     if (days.completed == 0) {
         // A large zero would be a poor welcome to a day that takes effort.
@@ -213,8 +214,14 @@ private fun Hero(
     // Read out as one item: "Smoke-free days, 12".
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Text(if (habit.goal == Goal.Stop) words(Res.string.days_stop, Res.string.days_stop_vape) else words(Res.string.days_cut_down, Res.string.days_cut_down_vape), style = MaterialTheme.typography.titleMedium)
-        Text(days.withoutUse.toString(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.displayLarge)
-        if (days.withoutUse < days.completed) Label(stringResource(Res.string.days_of, days.completed))
+        // The second line stands beside the number while there is room, so more of the page is seen.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(days.withoutUse.toString(), Modifier.alignByBaseline(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.displayLarge)
+            if (days.withoutUse < days.completed) Text(
+                stringResource(Res.string.days_of, days.completed), Modifier.alignByBaseline(),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     Week(week)
     stats.cutDown?.let { progress ->
@@ -264,12 +271,12 @@ private fun Week(week: List<Pair<LocalDate, DayMark>>) {
 
 @Composable
 private fun Tiles(stats: Stats, onAddCosts: () -> Unit) {
-    val passed = @Composable { modifier: Modifier -> Tile(stats.cravingsPassed.toString(), stringResource(Res.string.passed_label), modifier) }
+    val passed = @Composable { modifier: Modifier -> Tile(Icons.Wave, stats.cravingsPassed.toString(), stringResource(Res.string.passed_label), modifier) }
     val money = @Composable { modifier: Modifier ->
         when (val savings = stats.savings) {
-            is Savings.Saved -> Tile(formatMoneyShort(savings.micros, savings.currency), stringResource(Res.string.saved_label), modifier)
-            Savings.NotStarted -> Tile(stringResource(Res.string.not_started), stringResource(Res.string.money_label), modifier, small = true)
-            Savings.Unknown -> Tile(stringResource(Res.string.money_unknown), stringResource(Res.string.money_label), modifier, small = true, onAddCosts)
+            is Savings.Saved -> Tile(Icons.Coins, formatMoneyShort(savings.micros, savings.currency), stringResource(Res.string.saved_label), modifier)
+            Savings.NotStarted -> Tile(Icons.Coins, stringResource(Res.string.not_started), stringResource(Res.string.money_label), modifier, small = true)
+            Savings.Unknown -> Tile(Icons.Coins, stringResource(Res.string.money_unknown), stringResource(Res.string.money_label), modifier, small = true, onAddCosts)
         }
     }
     if (LocalDensity.current.fontScale < 1.3f) {
@@ -284,8 +291,9 @@ private fun Tiles(stats: Stats, onAddCosts: () -> Unit) {
 }
 
 @Composable
-private fun Tile(value: String, label: String, modifier: Modifier, small: Boolean = false, onClick: (() -> Unit)? = null) =
+private fun Tile(icon: ImageVector, value: String, label: String, modifier: Modifier, small: Boolean = false, onClick: (() -> Unit)? = null) =
     Panel(if (onClick == null) modifier.semantics(mergeDescendants = true) {} else modifier.clickable(role = Role.Button, onClick = onClick)) {
+        if (!isCramped()) Badge(icon, warm = icon == Icons.Coins)
         Column {
             Text(value, style = if (small) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium)
             Label(label)

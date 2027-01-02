@@ -63,7 +63,7 @@ their own libraries, such as Skia, must be added. The project itself has no lice
 **Never describe a real person's habits in this repository,** not even without a name (user, 2026-12-31).
 On GitHub, secret scanning, push protection and private security reports are on, and an issue form asks people to leave out health details.
 
-**README pictures:** all phone pictures and two of the watch were taken again on 2026-12-31 from the real screens, with made-up data.
+**README pictures:** all phone pictures were taken again on 2027-01-01, and two of the watch on 2026-12-31, from the real screens, with made-up data.
 
 **Features from the effectiveness research: built on the phone (2027-01-01).** What and why: [EFFECTIVENESS_RESEARCH.md](EFFECTIVENESS_RESEARCH.md) and D75 to D84.
 
@@ -73,8 +73,12 @@ On GitHub, secret scanning, push protection and private security reports are on,
 - New triggers and triggers in the person's own words, four exercises that take turns, and a timer that opens on what helped before.
 - "Cut down, then stop" for vaping, and a wait suggested from the person's own log.
 
-Left for later: the watch has the two new triggers but no cards, exercises or medicine. The README pictures of setup show the older steps.
+Left for later: the watch has the two new triggers but no cards, exercises or medicine. 
 No study tested these features in SteadyOn, so ask the first users whether one card a day feels helpful or like too much.
+
+**A prettier look: built on the phone (2027-01-01).** What was read and why it looks this way: "A prettier look" in [UX_RESEARCH.md](UX_RESEARCH.md),
+D85 and D86. A drawn landscape that follows the time of day, a new typeface, a warm second color, icons, softer shapes and a clearer breathing
+circle, in light and dark. The README has new phone pictures. The watch looks as before.
 
 **Waiting for a decision:** whether to support other habits. The research and a proposal are in
 [GENERALIZING_RESEARCH.md](GENERALIZING_RESEARCH.md). Only its two plan improvements are built (D47, D48), and they were checked at 200% text on a
@@ -88,6 +92,7 @@ first users how the page makes them feel.
 
 | Check | Result |
 | --- | --- |
+| A prettier look (2027-01-01) | All 49 phone UI tests pass on Android 16. The new one checks that text has at least 4.5 to 1 contrast on every background, light and dark. Eight screen checks pass on 320 x 533 dp at 200% text, before a last color change to the breathing circle. Looked at by hand on the emulator in light and dark. Lint passes and the shared code compiles for iPhone. While taking the README pictures, one setup step timed out once; it then passed 10 of 10 times, and the cause was **not found**. **Not run:** Android 8, where the typeface loads differently, real devices, TalkBack, and how any of it looks on an iPhone |
 | Features from the effectiveness research (2027-01-01) | 88 domain, 50 storage and 9 protocol tests pass, 7 of them new. All 48 phone UI tests pass on Android 16, 15 of them new, one of which opens all 33 cards as someone who vapes and looks for words about smoking. Eight screen checks also pass on 320 x 533 dp at 200% text. All 17 watch UI tests pass on Wear OS 5, and lint passes. By hand on the emulator: setup, the 8 PM alarm, and both notifications with their buttons. They were set off by a command, not by waiting for the time. Found and fixed: a screen left open past midnight kept yesterday's card. Setup tests were changed to the new steps, and the check for reading room now skips dialogs that fit without scrolling. The shared code compiles for iPhone, and the 27 Swift tests pass, but the iPhone reminder was **not run** and the changed trigger list on Apple Watch was **not compiled**. **Not run:** Android 8, Wear OS 3, TalkBack, real devices, setup time by a person |
 | Shared logic tests | 123 pass, 0 fail (2026-12-30, before smoke-free times and the cravings card). They include 3,000 random trips across 11 time zones where watch and phone must count the same days, and an update from the first database version with habits, events, plans, reasons and settings in it |
 | UI tests on the emulators | Phone 24 pass on Android 16 (2026-12-30). An earlier set of 13 also passed on Android 8, the oldest supported; it was not run again since. Watch 17 pass on Wear OS 5 and 3, the oldest supported |

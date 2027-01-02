@@ -363,7 +363,7 @@ fun NumbersSwitch(on: Boolean, onChange: (Boolean) -> Unit) =
 
 /** The count, never what is "left": that would sound like something to use up. */
 @Composable
-fun ScheduleHero(habit: Habit, picture: SchedulePicture, today: ScheduleToday, onOpen: () -> Unit) = Panel {
+fun ScheduleHero(hour: Int, habit: Habit, picture: SchedulePicture, today: ScheduleToday, onOpen: () -> Unit) = SkyPanel(hour) {
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Text(stringResource(Res.string.schedule_smoked_today), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(Res.string.schedule_count, formatAmount(today.used), today.limit), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.displayMedium)

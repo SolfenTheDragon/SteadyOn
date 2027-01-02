@@ -2,6 +2,8 @@ package dev.steadyon.ui
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -81,6 +83,7 @@ fun Craving(model: AppModel, lessMotion: Boolean, onLeave: () -> Unit, onSmoked:
     // A different one each time, and again with "Another one".
     var skipped by rememberSaveable { mutableStateOf(0) }
 
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(LocalScene.current.sky)))
     Page(
         null, centered = true,
         top = {
@@ -140,9 +143,9 @@ fun Craving(model: AppModel, lessMotion: Boolean, onLeave: () -> Unit, onSmoked:
 @Composable
 private fun ToolPicker(tools: List<Tool>, chosen: Tool, onChoose: (Tool) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     listOf(
-        Tool.Breathe to Res.string.tool_breathe, Tool.Notice to Res.string.tool_notice,
-        Tool.Reasons to Res.string.tool_reasons, Tool.Plan to Res.string.tool_plan,
-    ).filter { it.first in tools }.forEach { (tool, name) -> Choice(stringResource(name), tool == chosen) { onChoose(tool) } }
+        Triple(Tool.Breathe, Res.string.tool_breathe, Icons.Breath), Triple(Tool.Notice, Res.string.tool_notice, Icons.Eye),
+        Triple(Tool.Reasons, Res.string.tool_reasons, Icons.Heart), Triple(Tool.Plan, Res.string.tool_plan, Icons.Flag),
+    ).filter { it.first in tools }.forEach { (tool, name, icon) -> Choice(stringResource(name), tool == chosen, icon) { onChoose(tool) } }
 }
 
 /** The time left and the breathing guide in one place. The words alone are enough, so it still works with motion off. */
@@ -160,6 +163,7 @@ private fun TimerRing(left: Duration, breathing: Boolean, lessMotion: Boolean) {
         }
     }
     val colors = MaterialTheme.colorScheme
+    val layers = LocalScene.current.breath
     // Smaller beside text, so the advice fits above the buttons.
     val width = if (breathing) 260.dp else 180.dp
     Box(Modifier.widthIn(max = 260.dp).fillMaxWidth().heightIn(min = width), Alignment.Center) {
@@ -167,8 +171,11 @@ private fun TimerRing(left: Duration, breathing: Boolean, lessMotion: Boolean) {
             val line = 10.dp.toPx()
             val inset = Offset(line / 2, line / 2)
             val area = Size(this.size.width - line, this.size.height - line)
-            if (running && !lessMotion) drawCircle(colors.primaryContainer, radius = (area.width / 2 - line) * size.value)
-            drawArc(colors.surfaceVariant, 0f, 360f, false, inset, area, style = Stroke(line))
+            // Three soft layers that open one after the other, like a breath.
+            if (running) listOf(1f to .22f, .84f to .30f, .68f to .45f).forEach { (part, alpha) ->
+                drawCircle(layers.copy(alpha = alpha), radius = (area.width / 2 - line) * if (lessMotion) part else part * size.value)
+            }
+            drawArc(colors.onSurface.copy(alpha = .10f), 0f, 360f, false, inset, area, style = Stroke(line))
             drawArc(colors.primary, -90f, 360f * (left / 3.minutes).toFloat(), false, inset, area, style = Stroke(line, cap = StrokeCap.Round))
         }
         Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -193,7 +200,7 @@ private fun Passed(model: AppModel, cravingId: String, onDone: () -> Unit) {
     val events by remember { model.history }.collectAsState(emptyList())
     val stats by remember { model.stats }.collectAsState(null)
     Page(
-        stringResource(Res.string.passed_title),
+        null,
         bottom = {
             BigButton(stringResource(Res.string.done)) {
                 val count = stats?.cravingsPassed
@@ -206,6 +213,8 @@ private fun Passed(model: AppModel, cravingId: String, onDone: () -> Unit) {
             }
         },
     ) {
+        SkyBand(model.hour)
+        Heading(stringResource(Res.string.passed_title))
         Text(stringResource(Res.string.passed_note))
         stats?.let { Text(winText(WinKind.CravingsPassed, it.cravingsPassed), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineSmall) }
         // This craving's own trigger isn't saved until Done.

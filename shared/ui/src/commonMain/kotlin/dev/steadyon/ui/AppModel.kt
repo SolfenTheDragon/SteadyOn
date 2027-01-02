@@ -144,6 +144,7 @@ class AppModel(val repository: Repository, val device: DeviceContext, val platfo
 
     val zone: TimeZone get() = timeZoneOrUtc(device.zoneId())
     val today: LocalDate get() = device.now().toLocalDateTime(zone).date
+    val hour: Int get() = device.now().toLocalDateTime(zone).hour
 
     val habit: Flow<Loaded<Habit?>> = repository.habit.map { Loaded(it) }
     /** Moves on at midnight, for a screen that stays open. */

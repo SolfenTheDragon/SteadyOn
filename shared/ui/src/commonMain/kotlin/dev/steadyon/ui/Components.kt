@@ -5,9 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.StringResource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,10 +20,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Density
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -39,44 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.steadyon.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-
-private val light = lightColorScheme(
-    primary = Color(0xFF17524C), onPrimary = Color.White, primaryContainer = Color(0xFFD3E9E4), onPrimaryContainer = Color(0xFF0B2F2C),
-    secondary = Color(0xFF4A625F), secondaryContainer = Color(0xFFD3E9E4), onSecondaryContainer = Color(0xFF0B2F2C),
-    background = Color(0xFFF1F5F3), surface = Color(0xFFF1F5F3), onSurface = Color(0xFF161D1B), onBackground = Color(0xFF161D1B),
-    onSurfaceVariant = Color(0xFF46514E), surfaceVariant = Color(0xFFE0E8E5), surfaceContainerLow = Color.White,
-    surfaceContainer = Color(0xFFF8FAF9), surfaceContainerHigh = Color(0xFFF8FAF9), surfaceContainerHighest = Color(0xFFE4EBE8),
-    outline = Color(0xFF6F7977), outlineVariant = Color(0xFFCBD5D2), tertiary = Color(0xFF17524C), tertiaryContainer = Color(0xFFD3E9E4),
-)
-private val dark = darkColorScheme(
-    primary = Color(0xFF9BD1CA), onPrimary = Color(0xFF003733), primaryContainer = Color(0xFF1F4540), onPrimaryContainer = Color(0xFFD3E9E4),
-    secondary = Color(0xFFB4CBC7), secondaryContainer = Color(0xFF1F4540), onSecondaryContainer = Color(0xFFD3E9E4),
-    background = Color(0xFF0E1211), surface = Color(0xFF0E1211), onSurface = Color(0xFFE3E8E6), onBackground = Color(0xFFE3E8E6),
-    onSurfaceVariant = Color(0xFFB5C1BD), surfaceVariant = Color(0xFF313B39), surfaceContainerLow = Color(0xFF1A201F),
-    surfaceContainer = Color(0xFF1E2524), surfaceContainerHigh = Color(0xFF222A28), surfaceContainerHighest = Color(0xFF313B39),
-    outline = Color(0xFF899391), outlineVariant = Color(0xFF3A4543), tertiary = Color(0xFF9BD1CA), tertiaryContainer = Color(0xFF1F4540),
-)
-
-private val type = Typography().run {
-    copy(
-        displayLarge = displayLarge.copy(fontSize = 80.sp, lineHeight = 84.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-2).sp),
-        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.SemiBold),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        labelLarge = labelLarge.copy(fontSize = 15.sp),
-    )
-}
-
-@Composable
-fun SteadyTheme(largerText: Boolean, content: @Composable () -> Unit) {
-    val density = LocalDensity.current
-    // Added on top of the size chosen in the phone's own settings.
-    val scale = density.fontScale * if (largerText) 1.2f else 1f
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) dark else light, typography = type) {
-        CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) { Surface(content = content) }
-    }
-}
 
 /** Text so large for this screen that fixed buttons would leave little room for the page itself. */
 @Composable
@@ -115,23 +74,24 @@ fun Heading(text: String) = Text(text, Modifier.semantics { heading() }, style =
 @Composable
 fun Subheading(text: String, style: TextStyle = MaterialTheme.typography.titleMedium) = Text(text, Modifier.semantics { heading() }, style = style)
 
-private val corners = RoundedCornerShape(16.dp)
-private val panelCorners = RoundedCornerShape(24.dp)
+private val corners = RoundedCornerShape(20.dp)
+private val panelCorners = RoundedCornerShape(28.dp)
 
 /** The main action on a screen: the only solid fill, so it is the first thing seen. */
 @Composable
-fun BigButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
-    Button(onClick, modifier.fillMaxWidth().heightIn(min = 64.dp), enabled, corners) {
+fun BigButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, onClick: () -> Unit) =
+    Button(onClick, modifier.fillMaxWidth().heightIn(min = 64.dp), enabled, panelCorners) {
+        if (icon != null && LocalDensity.current.fontScale < 1.3f) {
+            Icon(icon, null, Modifier.size(28.dp))
+            Spacer(Modifier.width(12.dp))
+        }
         Text(text, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
     }
 
+/** A light tint, so it never competes with the main button. */
 @Composable
 fun QuietButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    OutlinedButton(
-        onClick, modifier.heightIn(min = 52.dp), shape = corners, contentPadding = PaddingValues(16.dp, 8.dp),
-        colors = ButtonDefaults.outlinedButtonColors(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.colorScheme.onSurface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) { Text(text, textAlign = TextAlign.Center) }
+    FilledTonalButton(onClick, modifier.heightIn(min = 52.dp), shape = corners, contentPadding = PaddingValues(16.dp, 8.dp)) { Text(text, textAlign = TextAlign.Center) }
 
 /** Two lesser actions side by side, or one above the other when large text would break words. */
 @Composable
@@ -168,13 +128,20 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     }
 
 @Composable
-fun PanelButton(onClick: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+fun PanelButton(onClick: () -> Unit, icon: ImageVector? = null, warm: Boolean = false, content: @Composable ColumnScope.() -> Unit) =
     Surface(onClick, Modifier.fillMaxWidth(), shape = panelCorners, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.padding(20.dp, 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Row(Modifier.padding(20.dp, 16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            RowBadge(icon, warm)
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp), content = content)
             Chevron()
         }
     }
+
+/** Left out when large text needs the width. */
+@Composable
+private fun RowBadge(icon: ImageVector?, warm: Boolean = false) {
+    if (icon != null && LocalDensity.current.fontScale < 1.3f) Badge(icon, warm)
+}
 
 @Composable
 fun Label(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -193,11 +160,12 @@ fun Group(title: String, content: @Composable ColumnScope.() -> Unit) = Column(v
 }
 
 @Composable
-fun ListRow(title: String, note: String? = null, onClick: () -> Unit) =
+fun ListRow(title: String, note: String? = null, icon: ImageVector? = null, onClick: () -> Unit) =
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(20.dp, 10.dp),
-        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+        Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
+        RowBadge(icon)
         Column(Modifier.weight(1f)) {
             Text(title)
             if (note != null) Label(note)
@@ -209,7 +177,8 @@ fun ListRow(title: String, note: String? = null, onClick: () -> Unit) =
 @Composable
 fun OptionRow(text: String, note: String?, selected: Boolean, onClick: () -> Unit) =
     Surface(
-        Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick), corners, MaterialTheme.colorScheme.surfaceContainerLow,
+        Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick), corners,
+        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.heightIn(min = 60.dp).padding(16.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -245,8 +214,11 @@ fun SwitchRow(text: String, note: String?, checked: Boolean, onChange: (Boolean)
 
 /** The check mark, not only the color, shows what is chosen. */
 @Composable
-fun Choice(text: String, selected: Boolean, onClick: () -> Unit) =
-    FilterChip(selected, onClick, { Text(text) }, Modifier.heightIn(min = 48.dp), leadingIcon = if (selected) ({ Text("✓") }) else null, shape = RoundedCornerShape(12.dp))
+fun Choice(text: String, selected: Boolean, icon: ImageVector? = null, onClick: () -> Unit) = FilterChip(
+    selected, onClick, { Text(text) }, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp),
+    leadingIcon = if (selected) ({ Text("✓") }) else icon?.let { { Icon(it, null, Modifier.size(18.dp)) } },
+    colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, selectedContainerColor = MaterialTheme.colorScheme.primaryContainer),
+)
 
 /** The usual ones, then the person's own, then a way to add another. */
 @OptIn(ExperimentalLayoutApi::class)

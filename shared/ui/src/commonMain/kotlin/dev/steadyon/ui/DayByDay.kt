@@ -162,7 +162,7 @@ private fun readyDone(settings: Map<String, String>) = settings[Settings.READY_D
 fun gettingReady(habit: Habit, today: LocalDate): Boolean = daysSinceStop(habit, today)?.let { it < 0 && abs(it) <= READY_FROM } == true
 
 @Composable
-fun ReadyButton(settings: Map<String, String>, open: (String) -> Unit) = PanelButton({ open(Routes.READY) }) {
+fun ReadyButton(settings: Map<String, String>, open: (String) -> Unit) = PanelButton({ open(Routes.READY) }, Icons.Check) {
     Text(stringResource(Res.string.ready_title), style = MaterialTheme.typography.titleMedium)
     val done = readyDone(settings).size
     Label(if (done == 0) stringResource(Res.string.ready_note) else stringResource(Res.string.ready_done, done))
