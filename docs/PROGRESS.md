@@ -63,7 +63,7 @@ their own libraries, such as Skia, must be added. The project itself has no lice
 **Never describe a real person's habits in this repository,** not even without a name (user, 2026-12-31).
 On GitHub, secret scanning, push protection and private security reports are on, and an issue form asks people to leave out health details.
 
-**README pictures:** all phone pictures were taken again on 2027-01-01, and two of the watch on 2026-12-31, from the real screens, with made-up data.
+**README pictures:** all phone pictures were taken again on 2027-01-01, and two of the watch on 2026-12-31, from the real screens, with made-up data. Five more were added on 2027-01-02: dark mode, the day-by-day card, getting ready and medicine. An extra Wi-Fi icon in the emulator's status bar was painted over in those five.
 
 **Features from the effectiveness research: built on the phone (2027-01-01).** What and why: [EFFECTIVENESS_RESEARCH.md](EFFECTIVENESS_RESEARCH.md) and D75 to D84.
 

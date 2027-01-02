@@ -16,6 +16,13 @@ already done, and never sets your totals back to zero after a slip.
 
 *Android phone and Wear OS watch, with made-up example data.*
 
+The phone app follows your phone's light or dark setting:
+
+<p>
+  <img src="docs/images/today-dark.png" width="230" alt="Today in dark mode: 20 smoke-free days out of 21, above hills at night with a moon and stars">
+  <img src="docs/images/craving-dark.png" width="230" alt="The craving timer in dark mode, with the breathing circle and the button It passed">
+</p>
+
 SteadyOn offers support and tracking. It is not medical treatment.
 
 > **If you need help urgently (US):** call 911 in an emergency, or 988 for crisis support. For free help with quitting,
@@ -76,6 +83,11 @@ set it off and what helped, or skip that. Next time the timer opens on what help
   someone offers you one. After two weeks they come less often, and after eight weeks they end. Earlier cards are under **Plan > Day by day**.
 - **Getting ready:** a short list for the two weeks before, such as throwing things away and telling someone. All of it is optional.
 
+<p>
+  <img src="docs/images/day-by-day.png" width="230" alt="Today five days before the stop day, with a card that suggests asking about medicine">
+  <img src="docs/images/getting-ready.png" width="230" alt="Getting ready: a list to tick, such as throwing away cigarettes, letting someone know and asking about medicine">
+</p>
+
 ### If you are cutting down
 
 SteadyOn suggests a smaller number for each week. Four weeks is suggested, and you can choose 2 or 6 weeks or any date. If you
@@ -131,6 +143,10 @@ plan. Naming something to do works better than "I will not smoke".
 
 Under **Plan > Medicine to help** you can say whether you use medicine to quit. If you do, you can set a daily reminder. If you use gum or
 lozenges, the craving timer also reminds you that you have them. SteadyOn gives no advice about doses.
+
+<p>
+  <img src="docs/images/medicine.png" width="230" alt="Medicine to help: whether you use it, a switch for gum or lozenges, and a daily medicine reminder">
+</p>
 
 ### See how far you have come
 
